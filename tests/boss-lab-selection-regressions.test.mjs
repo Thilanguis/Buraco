@@ -16,10 +16,12 @@ test('all bosses preserve selected ability across phases and variants; fallback 
       const { state } = buildBossDebugScenario(null, { bossId: boss.id, abilityId: ability.id, phase, variant: variant.id, target: 'auto' });
       beginBossTurn(state, { first: true, now: 1000, debug: true });
       const selected = state.boss.currentIntent?.abilityId;
-      // 'phase_cap' ainda nomeia um cenário histórico do laboratório, mas já não limita invasões por fase.
+      // 'phase_cap' é cenário de teste com três zumbis persistentes e limite GLOBAL; a invasão é rejeitada, independentemente da fase.
       const expectsFallback = variant.id === 'no_target'
-        || (variant.id === 'persistent_corpse' && phase === 1);
-      if (expectsFallback) assert.notEqual(selected, ability.id);
+        || variant.id === 'phase_cap';
+      // A persistent zombie plus a corpse leaves an eligible invasion slot,
+      // including phase 1 now that the phase cap was removed.
+      if (expectsFallback) assert.notEqual(selected, ability.id, `${boss.id}/${ability.id}/${phase}/${variant.id}`);
       else {
         assert.equal(selected, ability.id, `${boss.id}/${ability.id}/${phase}/${variant.id}`);
         assert.equal(buildBossActionPresentation(state).name, ability.name);

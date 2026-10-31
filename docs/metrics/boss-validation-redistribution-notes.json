@@ -1,0 +1,8 @@
+{
+  "initialScheduler": "six independent boss queues",
+  "reason": "Dominadora queue was much slower; redistribute independent pairs across eight workers without changing combat",
+  "stop": {"method": "Ctrl-C through exec session", "sessionId": 91421, "exitCode": 1},
+  "processInventoryAttempt": "CIM unavailable; no process IDs were identified or stopped by the failed CIM command",
+  "preservedEvidence": ["boss-validation-1200.log", "boss-validation-1200.<boss>.json", "boss-validation-1200.journal.ndjson"],
+  "counting": "Only complete paired results count; interrupted uncommitted work is repeated. Original logs and checkpoints remain available."
+}

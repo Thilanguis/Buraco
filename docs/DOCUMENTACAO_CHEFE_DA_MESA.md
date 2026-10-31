@@ -1,5 +1,7 @@
 # DOCUMENTAÇÃO — CHEFE DA MESA
 
+> Estado vigente em 31/10/2026: avaliação do Lixo reconhece contribuições naturais longas conhecidas, preserva a referência pré-compra corrigida e não usa a proteção absoluta de dez cartas. [Fechamento e playtest local](FECHAMENTO_LIXO_PLAYTEST_2026-10-31.md). Última suíte: 1.673 testes, 1.669 aprovados (após remover três testes duplicados idênticos), zero falhas e quatro ignorados históricos. [Rodada final de 60 partidas](BALANCEAMENTO_ATUAL_60_PARTIDAS_2026-10-31.md): 55 vitórias dos chefes contra BOTs; isso não estima a meta humana de 70%. HPs e regras mantidos. Não reabrir a otimização nesta fase; próximo passo: playtest humano. Referências datadas abaixo descrevem seus respectivos lotes.
+
 Especificação funcional vigente, conferida no código local em 13/10/2026. Valores experimentais e relatos antigos estão no [histórico consolidado](ARQUIVO_HISTORICO/HISTORICO_CHEFES_2026-10.md); não competem com esta regra. [Inventário de habilidades](INVENTARIO_HABILIDADES_CHEFES.md) reúne o catálogo; [checklist](CHECKLIST_PLAYTEST_CHEFES_2026-10-10_ATUALIZADO.md) concentra status e homologação.
 
 ## Valores aprovados
@@ -2168,6 +2170,24 @@ O bot usa somente a informação disponível ao humano e não consulta respostas
 
 ---
 
+
+## 8.7 Horizonte curto do BOT cooperativo —29/10/2026
+
+Revisão de 30/10: a política ativa preserva o horizonte de três ações. A exploração suplementar de até seis contribuições é exclusiva de auditoria, desabilitada por padrão após regressões em batalhas pareadas. Cartas Mortas persistentes de Fish Eye não contam como recursos utilizáveis; o descarte da carta marcada e de Olho do Falcão entra na projeção canônica do prazo. O passe final só admite jogo sujo para a última carta natural da mão, ainda com avaliação e execução normais. O caso geral permanece limitação estratégica conhecida. [Relatório e evidências](RELATORIO_REVISAO_ESTRATEGICA_COOPERATIVA_2026-10-30.md).
+
+Especial: o motor exige um humano como ativador, embora permita um BOT como beneficiário. O BOT não ativa automaticamente nem simula ser o parceiro humano. Auditoria e planos são somente leitura e não entram em saves/Firebase.
+
+Jogo Espelhado: quando a escolha do reflexo ainda está pendente, o BOT planeja a escolha antes da contribuição. Compara os dois desfechos pelo resolvedor canônico em cópias, sem consultar o slot verdadeiro; só o ramo verdadeiro permite tentar a contribuição normal. O falso mantém perda da carta, Desorientação e Espelhos. A execução usa o fluxo existente de `executeMeldExtend`, com cancelamento/fingerprint. [Correção e validação em 100 pares novos](RELATORIO_CORRECAO_JOGO_ESPELHADO.md).
+
+O BOT compara até3 ações com orçamento finito, executa somente a primeira e recalcula após confirmação. Usa somente mão própria e informação pública; interrompe a busca ao receber Morto desconhecido, preserva descarte legal e exige Ataque Final comprovado para terminar sem Morto. Objetivos ainda abertos ao parceiro são desconhecidos, não falhas certas. A avaliação final de extensões naturais antes do descarte é ranqueada; o passe cego antigo continua desativado.
+
+Proteção de Limpa/Real/Ás-a-Ás é custo heurístico de oportunidade, não novo dano nem veto absoluto: vitória e emergência canônicas podem justificar sacrifício. Compras do Lixo mantêm a cotação legal do topo e avaliam continuações limitadas. Planos/projeções não entram em saves/Firebase; yields revalidam cancelamento/fingerprint. O BOT clássico e as Amigas não mudaram.
+
+O horizonte mantém até três ações e 120 verificações por expansão. O teto adaptativo é de 12 nós adicionais para mãos de até cinco cartas, 16 para mãos de pelo menos 20 e 24 nos demais casos; pressão crítica preserva 24. O orçamento fornecido pelo chamador continua limitando a busca. A terceira camada pode ser interrompida pelo orçamento.
+
+Siga o Reflexo reserva vagas para contribuições com a quantidade exata ainda devida. Obrigações exclusivas do próprio jogador na Nehelenia são avaliadas mesmo quando cobradas ao fim da rodada, sem declarar derrota do parceiro. Ordens de alimentar/evoluir jogo da Dominadora passam por análise de jogadas legais conhecidas, incluindo pontes de duas cartas e saída segura; uma compra desconhecida não é sucesso garantido. As probabilidades usadas nessa escolha são pesos heurísticos, não taxas medidas.
+
+Cópias independentes e projeções de raízes/compra do Lixo são reaproveitadas somente dentro da mesma decisão; não existe cache persistente de planos. Cancelamento, fingerprint e barreira de cartas ocultas continuam vigentes. Não há homologação de tablet físico. [Lote inicial](ARQUIVO_HISTORICO/BOT_COOPERATIVO_2026-10-29.md) e [diagnóstico/otimização](ARQUIVO_HISTORICO/BOT_COOPERATIVO_OTIMIZACAO_2026-10-29.md).
 
 # 9. HUD e identidade visual
 

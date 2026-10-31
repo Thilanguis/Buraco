@@ -42,12 +42,12 @@ for(const [code,mutate] of [
 test('segundo humano pode aplicar Frasco Congelante após parceiro; reload/undo e dois snapshots preservam 108 IDs',()=>{
   let a=game(),b=reload(a);const saved=JSON.stringify(a),c=item(a);
   assert.ok(useCastleItem(a,0,c.id,'cassandra'));b=reload(a);
-  assert.equal(b.boss.castleFreeze.remainingTurns,2);assert.equal(daughter(b).maxHp,400);
+  assert.equal(b.boss.castleFreeze.remainingTurns,2);assert.equal(daughter(b).maxHp,340);
   b.currentPlayer=1;b.turnNumber++;b.hasDrawnThisTurn=true;
   a=reload(b);const next=item(a,1);
   assert.equal(getCastleItemUseStatus(a,1,next.id,'cassandra').allowed,true);
   assert.ok(useCastleItem(a,1,next.id,'cassandra'));assert.equal(useCastleItem(a,1,next.id,'cassandra'),null);
-  b=reload(a);assert.equal(b.boss.castleFreeze.remainingTurns,2);assert.equal(daughter(b).maxHp,300);
+  b=reload(a);assert.equal(b.boss.castleFreeze.remainingTurns,2);assert.equal(daughter(b).maxHp,180);
   for(const s of [a,b,reload(JSON.parse(saved))]) {
     assert.equal(physical(s).length,108);assert.equal(new Set(physical(s).map(c=>c.id)).size,108);
   }

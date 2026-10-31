@@ -1,0 +1,1930 @@
+{
+  "boss": "nehelenia",
+  "seed": 401001,
+  "turn": 42,
+  "player": 1,
+  "meldIndex": 2,
+  "cardId": "deck_18",
+  "validation": {
+    "allowed": false,
+    "message": "Jogo Espelhado: escolha primeiro qual dos dois reflexos é o jogo verdadeiro."
+  },
+  "state": {
+    "mode": "boss_nehelenia",
+    "variant": "fechado",
+    "currentPlayer": 1,
+    "turnNumber": 42,
+    "hasDrawnThisTurn": true,
+    "partialDraw": false,
+    "pickedDiscardCardId": null,
+    "deadChunksTaken": [
+      0,
+      0
+    ],
+    "deadChunksMax": [
+      2,
+      0
+    ],
+    "finished": false,
+    "boss": {
+      "version": 1,
+      "cooperativeBalanceVersion": 2,
+      "phaseModel": "progress-v1",
+      "id": "nehelenia",
+      "hp": 1970,
+      "maxHp": 2400,
+      "phase": 2,
+      "dangerType": "dream_mirror",
+      "danger": 3.5,
+      "maxDanger": 5,
+      "bloom": 0,
+      "natureThreats": [],
+      "crimsonClot": null,
+      "bloodiedDead": null,
+      "mirrorReturn": null,
+      "totalEclipse": null,
+      "dreamMirrorsByPlayer": {
+        "0": "stolen",
+        "1": "stolen"
+      },
+      "dreamMirrorMarksByPlayer": {
+        "0": 2.9,
+        "1": 0.6
+      },
+      "dreamMirrorMarksMigrated": true,
+      "mirrorWorldActive": true,
+      "mirrorWorldAnnounced": false,
+      "lastMirrorWorldEventId": null,
+      "neheleniaDiscardSealRound": 0,
+      "natureHealingThisRound": 0,
+      "natureHealingRound": 1,
+      "emeraldCocoon": null,
+      "springCrown": null,
+      "rebirthUsed": false,
+      "lastBloomEventId": null,
+      "lastHealEventId": null,
+      "resolvedNatureEventIds": [],
+      "resolvedNatureRoundIds": [],
+      "propagationRound": 0,
+      "propagationUsedThisRound": false,
+      "pendingRootPropagation": null,
+      "lastPropagationEventId": null,
+      "roundNumber": 22,
+      "playersActedThisRound": [],
+      "roundFirstPlayerId": 1,
+      "currentIntent": {
+        "id": "intent_22_57_mirrored_meld",
+        "abilityId": "mirrored_meld",
+        "name": "Jogo Espelhado",
+        "description": "Nehelenia cria dois reflexos. Escolher o falso envia a carta ao fundo, deixa o jogador Desorientado e avança +14 no Mundo do Espelho.",
+        "payload": {
+          "targetPlayerId": 1,
+          "meldIndex": 2,
+          "meldId": "meld_0_3",
+          "fed": false,
+          "resolved": false,
+          "failed": false,
+          "realSlot": "left",
+          "failureMirrorPoints": 14
+        },
+        "duration": "target_turn",
+        "announcedPhase": 2,
+        "activatedRound": 22,
+        "announcedAtSequence": 56,
+        "selectionSource": "normal",
+        "phaseTransitionId": null,
+        "intentStatus": "announced",
+        "intentAnnouncedAt": 194043,
+        "intentAppliedAt": null
+      },
+      "lastAbilityId": "tiger_link",
+      "effects": [
+        {
+          "id": "nehelenia_fish_dead_card",
+          "source": "fish_marked_card",
+          "attendant": "fish",
+          "playerId": 0,
+          "cardId": "deck_107",
+          "appliedAtRound": 2
+        },
+        {
+          "id": "nehelenia_tiger_prey",
+          "source": "tiger_prey",
+          "attendant": "tiger",
+          "playerId": 0,
+          "teamId": 0,
+          "meldId": "meld_0_4",
+          "meldIndex": 3,
+          "appliedAtRound": 15
+        },
+        {
+          "id": "nehelenia_fish_dead_card",
+          "source": "fish_marked_card",
+          "attendant": "fish",
+          "playerId": 1,
+          "cardId": "deck_89",
+          "appliedAtRound": 19
+        },
+        {
+          "id": "nehelenia_tiger_claw",
+          "source": "tiger_link",
+          "attendant": "tiger",
+          "teamId": 0,
+          "meldId": "meld_0_1",
+          "meldIndex": 0,
+          "appliedAtRound": 21
+        },
+        {
+          "id": "nehelenia_tiger_claw",
+          "source": "tiger_link",
+          "attendant": "tiger",
+          "teamId": 0,
+          "meldId": "meld_0_3",
+          "meldIndex": 2,
+          "appliedAtRound": 21
+        }
+      ],
+      "chainsByPlayer": {
+        "0": 0,
+        "1": 0
+      },
+      "choiceDrawnCardIdsByPlayer": {},
+      "pendingFinancedDrawsByPlayer": {},
+      "damagedCardIds": [
+        "deck_55",
+        "deck_97",
+        "deck_42",
+        "deck_75",
+        "deck_22",
+        "deck_77",
+        "deck_15",
+        "deck_16",
+        "deck_17",
+        "deck_93",
+        "deck_40",
+        "deck_41",
+        "deck_0",
+        "deck_1",
+        "deck_2",
+        "deck_79",
+        "deck_81",
+        "deck_45",
+        "deck_67",
+        "deck_20",
+        "deck_58",
+        "deck_6",
+        "deck_5",
+        "deck_52",
+        "deck_96",
+        "deck_24",
+        "deck_65",
+        "deck_66",
+        "deck_54",
+        "deck_68",
+        "deck_13",
+        "deck_30",
+        "deck_31",
+        "deck_29",
+        "deck_62",
+        "deck_61",
+        "deck_9"
+      ],
+      "suppressedDamageCardIds": [],
+      "vaultsByPlayer": {},
+      "lastFixedInterestHolderPlayerId": null,
+      "possessions": [],
+      "activeOrders": [],
+      "interdicts": [],
+      "creditLimit": null,
+      "discardSurcharge": null,
+      "pendingChoices": [],
+      "meldProgress": {
+        "meld_0_1": {
+          "damageValue": 0,
+          "debtValue": 0,
+          "highestKind": "simple"
+        },
+        "meld_0_2": {
+          "damageValue": 100,
+          "debtValue": 0,
+          "highestKind": "suja"
+        },
+        "meld_0_3": {
+          "damageValue": 0,
+          "debtValue": 0,
+          "highestKind": "simple"
+        },
+        "meld_0_4": {
+          "damageValue": 0,
+          "debtValue": 0,
+          "highestKind": "simple"
+        },
+        "meld_0_5": {
+          "damageValue": 0,
+          "debtValue": 0,
+          "highestKind": "simple"
+        },
+        "meld_0_6": {
+          "damageValue": 0,
+          "debtValue": 0,
+          "highestKind": "simple"
+        },
+        "meld_0_7": {
+          "damageValue": 0,
+          "debtValue": 0,
+          "highestKind": "simple"
+        },
+        "meld_0_8": {
+          "damageValue": 0,
+          "debtValue": 0,
+          "highestKind": "simple"
+        }
+      },
+      "cooperativeSpecial": {
+        "version": 1,
+        "points": 0,
+        "earned": 0,
+        "ledger": {},
+        "activations": 0,
+        "cardsReceived": 0,
+        "resolvedActionIds": []
+      },
+      "meldContributions": {
+        "meld_0_1": {
+          "damageDone": 25,
+          "bankerDebtRelief": 0,
+          "dominatrixChainsBroken": 0,
+          "dominatrixResistanceTier": 0,
+          "matriarchBloomRemoved": 0,
+          "matriarchBloomTier": 0,
+          "dimitrescuBloodRelief": 0,
+          "neheleniaMirrorRelief": 0,
+          "neheleniaMirrorTier": 0
+        },
+        "meld_0_2": {
+          "damageDone": 185,
+          "bankerDebtRelief": 0,
+          "dominatrixChainsBroken": 0,
+          "dominatrixResistanceTier": 0,
+          "matriarchBloomRemoved": 0,
+          "matriarchBloomTier": 0,
+          "dimitrescuBloodRelief": 0,
+          "neheleniaMirrorRelief": 0,
+          "neheleniaMirrorTier": 0
+        },
+        "meld_0_3": {
+          "damageDone": 40,
+          "bankerDebtRelief": 0,
+          "dominatrixChainsBroken": 0,
+          "dominatrixResistanceTier": 0,
+          "matriarchBloomRemoved": 0,
+          "matriarchBloomTier": 0,
+          "dimitrescuBloodRelief": 0,
+          "neheleniaMirrorRelief": 0,
+          "neheleniaMirrorTier": 0
+        },
+        "meld_0_4": {
+          "damageDone": 35,
+          "bankerDebtRelief": 0,
+          "dominatrixChainsBroken": 0,
+          "dominatrixResistanceTier": 0,
+          "matriarchBloomRemoved": 0,
+          "matriarchBloomTier": 0,
+          "dimitrescuBloodRelief": 0,
+          "neheleniaMirrorRelief": 0,
+          "neheleniaMirrorTier": 0
+        },
+        "meld_0_5": {
+          "damageDone": 50,
+          "bankerDebtRelief": 0,
+          "dominatrixChainsBroken": 0,
+          "dominatrixResistanceTier": 0,
+          "matriarchBloomRemoved": 0,
+          "matriarchBloomTier": 0,
+          "dimitrescuBloodRelief": 0,
+          "neheleniaMirrorRelief": 0,
+          "neheleniaMirrorTier": 0
+        },
+        "meld_0_6": {
+          "damageDone": 45,
+          "bankerDebtRelief": 0,
+          "dominatrixChainsBroken": 0,
+          "dominatrixResistanceTier": 0,
+          "matriarchBloomRemoved": 0,
+          "matriarchBloomTier": 0,
+          "dimitrescuBloodRelief": 0,
+          "neheleniaMirrorRelief": 0,
+          "neheleniaMirrorTier": 0
+        },
+        "meld_0_7": {
+          "damageDone": 35,
+          "bankerDebtRelief": 0,
+          "dominatrixChainsBroken": 0,
+          "dominatrixResistanceTier": 0,
+          "matriarchBloomRemoved": 0,
+          "matriarchBloomTier": 0,
+          "dimitrescuBloodRelief": 0,
+          "neheleniaMirrorRelief": 0,
+          "neheleniaMirrorTier": 0
+        },
+        "meld_0_8": {
+          "damageDone": 15,
+          "bankerDebtRelief": 0,
+          "dominatrixChainsBroken": 0,
+          "dominatrixResistanceTier": 0,
+          "matriarchBloomRemoved": 0,
+          "matriarchBloomTier": 0,
+          "dimitrescuBloodRelief": 0,
+          "neheleniaMirrorRelief": 0,
+          "neheleniaMirrorTier": 0
+        }
+      },
+      "meldIdsByCardId": {
+        "deck_55": "meld_0_1",
+        "deck_42": "meld_0_1",
+        "deck_97": "meld_0_1",
+        "deck_75": "meld_0_2",
+        "deck_22": "meld_0_2",
+        "deck_77": "meld_0_2",
+        "deck_15": "meld_0_3",
+        "deck_16": "meld_0_3",
+        "deck_17": "meld_0_3",
+        "deck_93": "meld_0_4",
+        "deck_40": "meld_0_4",
+        "deck_41": "meld_0_4",
+        "deck_0": "meld_0_5",
+        "deck_1": "meld_0_5",
+        "deck_2": "meld_0_5",
+        "deck_81": "meld_0_2",
+        "deck_79": "meld_0_2",
+        "deck_45": "meld_0_1",
+        "deck_67": "meld_0_2",
+        "deck_20": "meld_0_2",
+        "deck_58": "meld_0_6",
+        "deck_5": "meld_0_6",
+        "deck_6": "meld_0_6",
+        "deck_52": "meld_0_5",
+        "deck_96": "meld_0_4",
+        "deck_24": "meld_0_2",
+        "deck_65": "meld_0_7",
+        "deck_66": "meld_0_7",
+        "deck_54": "meld_0_7",
+        "deck_13": "meld_0_3",
+        "deck_68": "meld_0_3",
+        "deck_29": "meld_0_8",
+        "deck_30": "meld_0_8",
+        "deck_31": "meld_0_8",
+        "deck_61": "meld_0_6",
+        "deck_62": "meld_0_6",
+        "deck_9": "meld_0_6"
+      },
+      "meldIdsByPosition": {
+        "0:0": "meld_0_1",
+        "0:1": "meld_0_2",
+        "0:2": "meld_0_3",
+        "0:3": "meld_0_4",
+        "0:4": "meld_0_5",
+        "0:5": "meld_0_6",
+        "0:6": "meld_0_7",
+        "0:7": "meld_0_8"
+      },
+      "meldIdSequence": 8,
+      "deadRewardsApplied": 0,
+      "resolvedTurnIds": [
+        "turn_22_1",
+        "turn_23_0",
+        "turn_24_1",
+        "turn_25_0",
+        "turn_26_1",
+        "turn_27_0",
+        "turn_28_1",
+        "turn_29_0",
+        "turn_30_1",
+        "turn_31_0",
+        "turn_32_1",
+        "turn_33_0",
+        "turn_34_1",
+        "turn_35_0",
+        "turn_36_1",
+        "turn_37_0",
+        "turn_38_1",
+        "turn_39_0",
+        "turn_40_1",
+        "turn_41_0"
+      ],
+      "phaseTransitions": [
+        1,
+        2
+      ],
+      "pendingPhase": null,
+      "phaseTransitionId": "phase_2_34",
+      "phaseIntroPending": null,
+      "bossFlow": {
+        "id": "boss_turn_22_56",
+        "stage": "players",
+        "queue": [],
+        "startedAt": 199044,
+        "endsAt": 0,
+        "eventActionId": null,
+        "phase": 2,
+        "phaseTransitionId": null,
+        "debugSelection": false
+      },
+      "awaitingBossTurn": false,
+      "actionSequence": 56,
+      "lastResolvedActionId": "intent_21_55_tiger_link",
+      "lastEvent": {
+        "round": 21,
+        "at": 190042,
+        "type": "bossAbility",
+        "actionId": "boss_56_tiger_link",
+        "eventId": "boss_56_tiger_link",
+        "abilityId": "tiger_link",
+        "name": "Laço do Tigre",
+        "outcome": "Laço do Tigre: 2 lados ficouram sob as garras. A próxima alimentação de cada lado rompe o efeito, mas essas cartas não causam dano individual.",
+        "dangerDelta": 0,
+        "dangerBefore": 3.5,
+        "appliedDangerDelta": 0,
+        "danger": 3.5,
+        "dangerChangeLabel": "",
+        "targetPlayerId": null,
+        "cardId": null,
+        "cardIds": [],
+        "exposureSuccess": null,
+        "attendant": "tiger",
+        "success": false,
+        "fedMeldIds": [],
+        "missingMeldIds": [
+          "meld_0_1",
+          "meld_0_3"
+        ],
+        "persistentClaws": true,
+        "mirrorEventId": "tiger_link_intent_21_55_tiger_link",
+        "presentation": {
+          "category": "Objetivo da rodada",
+          "speech": "Tiger's Eye já viu onde seus jogos se tocam. Agora eles vão sentir.",
+          "description": "Tiger's Eye liga dois jogos. Ignorar qualquer lado avança +12 no Mundo do Espelho e deixa as garras persistentes.",
+          "details": []
+        }
+      },
+      "eventLog": [
+        {
+          "round": 16,
+          "at": 145032,
+          "type": "playerTurn",
+          "actionId": "player_turn_30_1",
+          "playerId": 1,
+          "playerName": "BOT 1",
+          "cardsInHand": 11
+        },
+        {
+          "round": 16,
+          "at": 145032,
+          "type": "playerTurn",
+          "actionId": "player_turn_31_0",
+          "playerId": 0,
+          "playerName": "BOT 0",
+          "cardsInHand": 6
+        },
+        {
+          "round": 16,
+          "at": 145032,
+          "type": "bossAbility",
+          "actionId": "boss_39_hawk_watch",
+          "eventId": "boss_39_hawk_watch",
+          "abilityId": "hawk_watch",
+          "name": "Vigilância",
+          "outcome": "A Vigilância de Hawk's Eye terminou; o jogo marcado voltou a ficar disponível.",
+          "dangerDelta": 0,
+          "dangerBefore": 1.2,
+          "appliedDangerDelta": 0,
+          "danger": 1.2,
+          "dangerChangeLabel": "",
+          "targetPlayerId": 0,
+          "cardId": null,
+          "cardIds": [],
+          "exposureSuccess": null,
+          "attendant": "hawk",
+          "success": true,
+          "meldId": "meld_0_4",
+          "meldIndex": 3,
+          "presentation": {
+            "category": "Restricao ativa agora",
+            "speech": "BOT 0, Hawk's Eye fechou uma das saídas. Eu adoraria ver você insistir nela.",
+            "description": "Hawk's Eye fecha a rota para um jogo durante o turno do alvo. O jogo marcado não pode ser alimentado por esse jogador naquele turno.",
+            "details": []
+          }
+        },
+        {
+          "round": 17,
+          "at": 154034,
+          "type": "bossDamage",
+          "actionId": "meld_meld_0_7_40",
+          "damage": 35,
+          "cardDamage": 35,
+          "canastraDamage": 0,
+          "possessionReappliedDamage": 0,
+          "debtReduction": 0,
+          "bloodReduction": 0,
+          "resourceReduction": 0,
+          "targetId": "boss",
+          "appliedDamage": 35,
+          "creditLimitDebt": 0,
+          "chainsRemoved": 0,
+          "resistanceSuppressedByInterdict": false,
+          "bloomRemoved": 0,
+          "mirrorFragmentRelief": 0,
+          "dreamBonusDamage": 0,
+          "newMoonSuppressedDamage": 0,
+          "mirrorStoredDamage": 0,
+          "mirrorReleasedDamage": 0,
+          "mirrorBroken": false,
+          "absorbedDamage": 0,
+          "bloodClotAbsorbed": 0,
+          "bloodLinkAbsorbed": 0,
+          "cocoonBroken": false,
+          "bloodClotBroken": false,
+          "bloodClotRemaining": null,
+          "reborn": false,
+          "possessionProgress": null,
+          "possessionReleased": false,
+          "possessionQualifiedByTier": false,
+          "orderEventIds": [],
+          "oldKind": "simple",
+          "newKind": "simple",
+          "hp": 2040,
+          "danger": 1.2,
+          "dangerChangeLabel": "",
+          "pendingPhase": null
+        },
+        {
+          "round": 17,
+          "at": 154034,
+          "type": "playerTurn",
+          "actionId": "player_turn_32_1",
+          "playerId": 1,
+          "playerName": "BOT 1",
+          "cardsInHand": 17
+        },
+        {
+          "round": 17,
+          "at": 154034,
+          "type": "reflectionPattern",
+          "actionId": "follow_reflection_pattern_intent_17_40_follow_reflection_41",
+          "playerId": 1,
+          "patternCount": 3,
+          "outcome": "BOT 1 definiu o padrão: 3 cartas."
+        },
+        {
+          "round": 17,
+          "at": 154034,
+          "type": "neheleniaAttendantRelease",
+          "actionId": "fish_dead_release_0_42",
+          "abilityId": "fish_marked_card",
+          "attendant": "fish",
+          "playerId": 0,
+          "cardId": "deck_26",
+          "outcome": "BOT 0 descartou o Reflexo Morto e libertou a mão."
+        },
+        {
+          "round": 17,
+          "at": 154034,
+          "type": "playerTurn",
+          "actionId": "player_turn_33_0",
+          "playerId": 0,
+          "playerName": "BOT 0",
+          "cardsInHand": 6
+        },
+        {
+          "round": 17,
+          "at": 154034,
+          "type": "dreamMirror",
+          "actionId": "follow_reflection_intent_17_40_follow_reflection",
+          "playerId": 0,
+          "status": "stolen",
+          "stack": 1.7999999999999998,
+          "dangerDelta": 0.5999999999999999,
+          "mirrorProgressDelta": 12,
+          "mirrorProgress": 36,
+          "danger": 1.7999999999999998,
+          "origin": "Siga o Reflexo",
+          "dangerChangeLabel": "Siga o Reflexo: Mundo do Espelho +12",
+          "outcome": "Siga o Reflexo: Mundo do Espelho +12 para BOT 0 (36/100).",
+          "defeatEvent": null
+        },
+        {
+          "round": 17,
+          "at": 154034,
+          "type": "bossAbility",
+          "actionId": "boss_44_follow_reflection",
+          "eventId": "boss_44_follow_reflection",
+          "abilityId": "follow_reflection",
+          "name": "Siga o Reflexo",
+          "outcome": "Siga o Reflexo: Mundo do Espelho +12 para BOT 0 (36/100).",
+          "dangerDelta": 0,
+          "dangerBefore": 1.7999999999999998,
+          "appliedDangerDelta": 0,
+          "danger": 1.7999999999999998,
+          "dangerChangeLabel": "",
+          "targetPlayerId": null,
+          "cardId": null,
+          "cardIds": [],
+          "exposureSuccess": null,
+          "success": false,
+          "firstCount": 3,
+          "secondCount": 0,
+          "firstPlayerId": 1,
+          "secondPlayerId": 0,
+          "mirrorEventId": "follow_reflection_intent_17_40_follow_reflection",
+          "presentation": {
+            "category": "Objetivo da rodada",
+            "speech": "Um cria o reflexo. O outro prova que consegue imitá-lo.",
+            "description": "O segundo cooperador precisa igualar a quantidade baixada pelo primeiro; falhar avança +12 no Mundo do Espelho.",
+            "details": []
+          }
+        },
+        {
+          "round": 18,
+          "at": 163036,
+          "type": "bossDamage",
+          "actionId": "meld_meld_0_3_45",
+          "damage": 25,
+          "cardDamage": 25,
+          "canastraDamage": 0,
+          "possessionReappliedDamage": 0,
+          "debtReduction": 0,
+          "bloodReduction": 0,
+          "resourceReduction": 0,
+          "targetId": "boss",
+          "appliedDamage": 25,
+          "creditLimitDebt": 0,
+          "chainsRemoved": 0,
+          "resistanceSuppressedByInterdict": false,
+          "bloomRemoved": 0,
+          "mirrorFragmentRelief": 0,
+          "dreamBonusDamage": 0,
+          "newMoonSuppressedDamage": 0,
+          "mirrorStoredDamage": 0,
+          "mirrorReleasedDamage": 0,
+          "mirrorBroken": false,
+          "absorbedDamage": 0,
+          "bloodClotAbsorbed": 0,
+          "bloodLinkAbsorbed": 0,
+          "cocoonBroken": false,
+          "bloodClotBroken": false,
+          "bloodClotRemaining": null,
+          "reborn": false,
+          "possessionProgress": null,
+          "possessionReleased": false,
+          "possessionQualifiedByTier": false,
+          "orderEventIds": [],
+          "oldKind": "simple",
+          "newKind": "simple",
+          "hp": 2015,
+          "danger": 1.7999999999999998,
+          "dangerChangeLabel": "",
+          "pendingPhase": null
+        },
+        {
+          "round": 18,
+          "at": 163036,
+          "type": "playerTurn",
+          "actionId": "player_turn_34_1",
+          "playerId": 1,
+          "playerName": "BOT 1",
+          "cardsInHand": 15
+        },
+        {
+          "round": 18,
+          "at": 163036,
+          "type": "playerTurn",
+          "actionId": "player_turn_35_0",
+          "playerId": 0,
+          "playerName": "BOT 0",
+          "cardsInHand": 6
+        },
+        {
+          "round": 18,
+          "at": 163036,
+          "type": "dreamMirror",
+          "actionId": "mirror_prison_intent_18_45_mirror_prison",
+          "playerId": 0,
+          "status": "stolen",
+          "stack": 2.3,
+          "dangerDelta": 0.5,
+          "mirrorProgressDelta": 10,
+          "mirrorProgress": 46,
+          "danger": 2.3,
+          "origin": "Prisão no Espelho",
+          "dangerChangeLabel": "Prisão no Espelho: Mundo do Espelho +10",
+          "outcome": "Prisão no Espelho: Mundo do Espelho +10 para BOT 0 (46/100).",
+          "defeatEvent": null
+        },
+        {
+          "round": 18,
+          "at": 163036,
+          "type": "bossAbility",
+          "actionId": "boss_47_mirror_prison",
+          "eventId": "boss_47_mirror_prison",
+          "abilityId": "mirror_prison",
+          "name": "Prisão no Espelho",
+          "outcome": "Prisão no Espelho: Mundo do Espelho +10 para BOT 0 (46/100).",
+          "dangerDelta": 0,
+          "dangerBefore": 2.3,
+          "appliedDangerDelta": 0,
+          "danger": 2.3,
+          "dangerChangeLabel": "",
+          "targetPlayerId": null,
+          "cardId": null,
+          "cardIds": [],
+          "exposureSuccess": null,
+          "success": false,
+          "trappedPlayerId": 0,
+          "rescuerPlayerId": 1,
+          "fedCardIds": [],
+          "failureMirrorPoints": 10,
+          "mirrorEventId": "mirror_prison_intent_18_45_mirror_prison",
+          "presentation": {
+            "category": "Objetivo da rodada",
+            "speech": "Alguém ficou preso do lado bonito do espelho. Venham buscá-lo, se conseguirem.",
+            "description": "Nehelenia aprisiona quem está mais pressionado pelo Mundo do Espelho. O parceiro precisa alimentar um jogo válido; sucesso liberta sem penalidade, falha avança +10.",
+            "details": []
+          }
+        },
+        {
+          "round": 19,
+          "at": 172038,
+          "type": "bossDamage",
+          "actionId": "meld_meld_0_8_48",
+          "damage": 15,
+          "cardDamage": 15,
+          "canastraDamage": 0,
+          "possessionReappliedDamage": 0,
+          "debtReduction": 0,
+          "bloodReduction": 0,
+          "resourceReduction": 0,
+          "targetId": "boss",
+          "appliedDamage": 15,
+          "creditLimitDebt": 0,
+          "chainsRemoved": 0,
+          "resistanceSuppressedByInterdict": false,
+          "bloomRemoved": 0,
+          "mirrorFragmentRelief": 0,
+          "dreamBonusDamage": 0,
+          "newMoonSuppressedDamage": 0,
+          "mirrorStoredDamage": 0,
+          "mirrorReleasedDamage": 0,
+          "mirrorBroken": false,
+          "absorbedDamage": 0,
+          "bloodClotAbsorbed": 0,
+          "bloodLinkAbsorbed": 0,
+          "cocoonBroken": false,
+          "bloodClotBroken": false,
+          "bloodClotRemaining": null,
+          "reborn": false,
+          "possessionProgress": null,
+          "possessionReleased": false,
+          "possessionQualifiedByTier": false,
+          "orderEventIds": [],
+          "oldKind": "simple",
+          "newKind": "simple",
+          "hp": 2000,
+          "danger": 2.3,
+          "dangerChangeLabel": "",
+          "pendingPhase": null
+        },
+        {
+          "round": 19,
+          "at": 172038,
+          "type": "playerTurn",
+          "actionId": "player_turn_36_1",
+          "playerId": 1,
+          "playerName": "BOT 1",
+          "cardsInHand": 15
+        },
+        {
+          "round": 19,
+          "at": 172038,
+          "type": "bossAbility",
+          "actionId": "boss_49_fish_marked_card",
+          "eventId": "boss_49_fish_marked_card",
+          "abilityId": "fish_marked_card",
+          "name": "Mão no Espelho",
+          "outcome": "BOT 1 segurou a carta até o fim. Fish Eye matou o reflexo: essa carta não pode mais entrar em jogo e só sai da mão quando for descartada.",
+          "dangerDelta": 0,
+          "dangerBefore": 2.3,
+          "appliedDangerDelta": 0,
+          "danger": 2.3,
+          "dangerChangeLabel": "",
+          "targetPlayerId": 1,
+          "cardId": "deck_89",
+          "cardIds": [],
+          "exposureSuccess": null,
+          "attendant": "fish",
+          "success": false,
+          "used": false,
+          "discarded": false,
+          "deadReflection": true,
+          "presentation": {
+            "category": "Objetivo da rodada",
+            "speech": "BOT 1, Fish Eye escolheu uma carta. Vamos ver quanto tempo você consegue fingir que não percebeu.",
+            "description": "Fish Eye marca uma carta do alvo que pode ser usada com segurança. Ela precisa sair da mão — em jogo ou no descarte — antes do fim do turno; se falhar, vira um Reflexo Morto que não pode mais entrar em jogo e só sai pelo descarte.",
+            "details": []
+          }
+        },
+        {
+          "round": 19,
+          "at": 172038,
+          "type": "playerTurn",
+          "actionId": "player_turn_37_0",
+          "playerId": 0,
+          "playerName": "BOT 0",
+          "cardsInHand": 6
+        },
+        {
+          "round": 20,
+          "at": 181040,
+          "type": "bossDamage",
+          "actionId": "meld_meld_0_6_50",
+          "damage": 20,
+          "cardDamage": 20,
+          "canastraDamage": 0,
+          "possessionReappliedDamage": 0,
+          "debtReduction": 0,
+          "bloodReduction": 0,
+          "resourceReduction": 0,
+          "targetId": "boss",
+          "appliedDamage": 20,
+          "creditLimitDebt": 0,
+          "chainsRemoved": 0,
+          "resistanceSuppressedByInterdict": false,
+          "bloomRemoved": 0,
+          "mirrorFragmentRelief": 0,
+          "dreamBonusDamage": 0,
+          "newMoonSuppressedDamage": 0,
+          "mirrorStoredDamage": 0,
+          "mirrorReleasedDamage": 0,
+          "mirrorBroken": false,
+          "absorbedDamage": 0,
+          "bloodClotAbsorbed": 0,
+          "bloodLinkAbsorbed": 0,
+          "cocoonBroken": false,
+          "bloodClotBroken": false,
+          "bloodClotRemaining": null,
+          "reborn": false,
+          "possessionProgress": null,
+          "possessionReleased": false,
+          "possessionQualifiedByTier": false,
+          "orderEventIds": [],
+          "oldKind": "simple",
+          "newKind": "simple",
+          "hp": 1980,
+          "danger": 2.3,
+          "dangerChangeLabel": "",
+          "pendingPhase": null
+        },
+        {
+          "round": 20,
+          "at": 181040,
+          "type": "bossDamage",
+          "actionId": "meld_meld_0_6_51",
+          "damage": 10,
+          "cardDamage": 10,
+          "canastraDamage": 0,
+          "possessionReappliedDamage": 0,
+          "debtReduction": 0,
+          "bloodReduction": 0,
+          "resourceReduction": 0,
+          "targetId": "boss",
+          "appliedDamage": 10,
+          "creditLimitDebt": 0,
+          "chainsRemoved": 0,
+          "resistanceSuppressedByInterdict": false,
+          "bloomRemoved": 0,
+          "mirrorFragmentRelief": 0,
+          "dreamBonusDamage": 0,
+          "newMoonSuppressedDamage": 0,
+          "mirrorStoredDamage": 0,
+          "mirrorReleasedDamage": 0,
+          "mirrorBroken": false,
+          "absorbedDamage": 0,
+          "bloodClotAbsorbed": 0,
+          "bloodLinkAbsorbed": 0,
+          "cocoonBroken": false,
+          "bloodClotBroken": false,
+          "bloodClotRemaining": null,
+          "reborn": false,
+          "possessionProgress": null,
+          "possessionReleased": false,
+          "possessionQualifiedByTier": false,
+          "orderEventIds": [],
+          "oldKind": "simple",
+          "newKind": "simple",
+          "hp": 1970,
+          "danger": 2.3,
+          "dangerChangeLabel": "",
+          "pendingPhase": null
+        },
+        {
+          "round": 20,
+          "at": 181040,
+          "type": "playerTurn",
+          "actionId": "player_turn_38_1",
+          "playerId": 1,
+          "playerName": "BOT 1",
+          "cardsInHand": 12
+        },
+        {
+          "round": 20,
+          "at": 181040,
+          "type": "reflectionPattern",
+          "actionId": "follow_reflection_pattern_intent_20_50_follow_reflection_52",
+          "playerId": 1,
+          "patternCount": 3,
+          "outcome": "BOT 1 definiu o padrão: 3 cartas."
+        },
+        {
+          "round": 20,
+          "at": 181040,
+          "type": "playerTurn",
+          "actionId": "player_turn_39_0",
+          "playerId": 0,
+          "playerName": "BOT 0",
+          "cardsInHand": 6
+        },
+        {
+          "round": 20,
+          "at": 181040,
+          "type": "dreamMirror",
+          "actionId": "follow_reflection_intent_20_50_follow_reflection",
+          "playerId": 0,
+          "status": "stolen",
+          "stack": 2.9,
+          "dangerDelta": 0.6000000000000001,
+          "mirrorProgressDelta": 12,
+          "mirrorProgress": 58,
+          "danger": 2.9,
+          "origin": "Siga o Reflexo",
+          "dangerChangeLabel": "Siga o Reflexo: Mundo do Espelho +12",
+          "outcome": "Siga o Reflexo: Mundo do Espelho +12 para BOT 0 (58/100).",
+          "defeatEvent": null
+        },
+        {
+          "round": 20,
+          "at": 181040,
+          "type": "bossAbility",
+          "actionId": "boss_54_follow_reflection",
+          "eventId": "boss_54_follow_reflection",
+          "abilityId": "follow_reflection",
+          "name": "Siga o Reflexo",
+          "outcome": "Siga o Reflexo: Mundo do Espelho +12 para BOT 0 (58/100).",
+          "dangerDelta": 0,
+          "dangerBefore": 2.9,
+          "appliedDangerDelta": 0,
+          "danger": 2.9,
+          "dangerChangeLabel": "",
+          "targetPlayerId": null,
+          "cardId": null,
+          "cardIds": [],
+          "exposureSuccess": null,
+          "success": false,
+          "firstCount": 3,
+          "secondCount": 0,
+          "firstPlayerId": 1,
+          "secondPlayerId": 0,
+          "mirrorEventId": "follow_reflection_intent_20_50_follow_reflection",
+          "presentation": {
+            "category": "Objetivo da rodada",
+            "speech": "Um cria o reflexo. O outro prova que consegue imitá-lo.",
+            "description": "O segundo cooperador precisa igualar a quantidade baixada pelo primeiro; falhar avança +12 no Mundo do Espelho.",
+            "details": []
+          }
+        },
+        {
+          "round": 21,
+          "at": 190042,
+          "type": "playerTurn",
+          "actionId": "player_turn_40_1",
+          "playerId": 1,
+          "playerName": "BOT 1",
+          "cardsInHand": 12
+        },
+        {
+          "round": 21,
+          "at": 190042,
+          "type": "playerTurn",
+          "actionId": "player_turn_41_0",
+          "playerId": 0,
+          "playerName": "BOT 0",
+          "cardsInHand": 6
+        },
+        {
+          "round": 21,
+          "at": 190042,
+          "type": "dreamMirror",
+          "actionId": "tiger_link_intent_21_55_tiger_link",
+          "playerId": 1,
+          "status": "stolen",
+          "stack": 0.6,
+          "dangerDelta": 0.6000000000000001,
+          "mirrorProgressDelta": 12,
+          "mirrorProgress": 70,
+          "danger": 3.5,
+          "origin": "Laço do Tigre",
+          "dangerChangeLabel": "Laço do Tigre: Mundo do Espelho +12",
+          "outcome": "Laço do Tigre: Mundo do Espelho +12 para BOT 1 (70/100).",
+          "defeatEvent": null
+        },
+        {
+          "round": 21,
+          "at": 190042,
+          "type": "bossAbility",
+          "actionId": "boss_56_tiger_link",
+          "eventId": "boss_56_tiger_link",
+          "abilityId": "tiger_link",
+          "name": "Laço do Tigre",
+          "outcome": "Laço do Tigre: 2 lados ficouram sob as garras. A próxima alimentação de cada lado rompe o efeito, mas essas cartas não causam dano individual.",
+          "dangerDelta": 0,
+          "dangerBefore": 3.5,
+          "appliedDangerDelta": 0,
+          "danger": 3.5,
+          "dangerChangeLabel": "",
+          "targetPlayerId": null,
+          "cardId": null,
+          "cardIds": [],
+          "exposureSuccess": null,
+          "attendant": "tiger",
+          "success": false,
+          "fedMeldIds": [],
+          "missingMeldIds": [
+            "meld_0_1",
+            "meld_0_3"
+          ],
+          "persistentClaws": true,
+          "mirrorEventId": "tiger_link_intent_21_55_tiger_link",
+          "presentation": {
+            "category": "Objetivo da rodada",
+            "speech": "Tiger's Eye já viu onde seus jogos se tocam. Agora eles vão sentir.",
+            "description": "Tiger's Eye liga dois jogos. Ignorar qualquer lado avança +12 no Mundo do Espelho e deixa as garras persistentes.",
+            "details": []
+          }
+        }
+      ],
+      "damageReaction": null,
+      "lastDamageReactionRound": 0,
+      "seed": 401001,
+      "defeated": false,
+      "result": null,
+      "stats": {
+        "totalDamage": 430,
+        "canastrasFormed": 1,
+        "largestAttack": 110,
+        "finalStrike": 0,
+        "finalDebt": 0
+      },
+      "healReaction": null,
+      "lastHealReactionRound": 0,
+      "presentationUntil": 0,
+      "resolvedRoundEventActionId": null
+    },
+    "players": [
+      {
+        "id": 0,
+        "teamId": 0,
+        "name": "BOT 0",
+        "hand": [
+          {
+            "id": "hidden:0:0"
+          },
+          {
+            "id": "hidden:0:1"
+          },
+          {
+            "id": "hidden:0:2"
+          },
+          {
+            "id": "hidden:0:3"
+          },
+          {
+            "id": "hidden:0:4"
+          },
+          {
+            "id": "hidden:0:5"
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "teamId": 0,
+        "name": "BOT 1",
+        "isBot": true,
+        "hand": [
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_70"
+          },
+          {
+            "rank": "5",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_71"
+          },
+          {
+            "rank": "6",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_18"
+          },
+          {
+            "rank": "8",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_74"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_84"
+          },
+          {
+            "rank": "8",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_87"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_89"
+          },
+          {
+            "rank": "K",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_38"
+          },
+          {
+            "rank": "A",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_26"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_95"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_99"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_105"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_51"
+          }
+        ]
+      }
+    ],
+    "teams": [
+      {
+        "id": 0,
+        "name": "Cooperadores",
+        "playerIndexes": [
+          0,
+          1
+        ],
+        "melds": [
+          [
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_42"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_97"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_55",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_45"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_81",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_20"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_75"
+            },
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_22"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_77"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_24"
+            },
+            {
+              "rank": "K",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_79"
+            },
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_67"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_13"
+            },
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_68",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_15"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_16"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_17"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_93"
+            },
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_40",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_41"
+            },
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_96"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_0"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_1",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_2"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_52"
+            }
+          ],
+          [
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_58"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_5"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_6"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_61"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_62"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_9"
+            }
+          ],
+          [
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_65"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_66"
+            },
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_54"
+            }
+          ],
+          [
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_29"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_30"
+            },
+            {
+              "rank": "6",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_31"
+            }
+          ]
+        ]
+      },
+      {
+        "id": 1,
+        "melds": []
+      }
+    ],
+    "discard": [
+      {
+        "rank": "9",
+        "suit": "♥",
+        "joker": false,
+        "back": "blue",
+        "id": "deck_101"
+      },
+      {
+        "rank": "J",
+        "suit": "♥",
+        "joker": false,
+        "back": "blue",
+        "id": "deck_103"
+      },
+      {
+        "rank": "Q",
+        "suit": "♥",
+        "joker": false,
+        "back": "red",
+        "id": "deck_50"
+      },
+      {
+        "rank": "10",
+        "suit": "♣",
+        "joker": false,
+        "back": "red",
+        "id": "deck_35"
+      },
+      {
+        "rank": "Q",
+        "suit": "♥",
+        "joker": false,
+        "back": "blue",
+        "id": "deck_104"
+      }
+    ],
+    "stock": [
+      {
+        "id": "stock:0"
+      },
+      {
+        "id": "stock:1"
+      },
+      {
+        "id": "stock:2"
+      },
+      {
+        "id": "stock:3"
+      },
+      {
+        "id": "stock:4"
+      },
+      {
+        "id": "stock:5"
+      },
+      {
+        "id": "stock:6"
+      },
+      {
+        "id": "stock:7"
+      },
+      {
+        "id": "stock:8"
+      },
+      {
+        "id": "stock:9"
+      },
+      {
+        "id": "stock:10"
+      },
+      {
+        "id": "stock:11"
+      },
+      {
+        "id": "stock:12"
+      },
+      {
+        "id": "stock:13"
+      },
+      {
+        "id": "stock:14"
+      },
+      {
+        "id": "stock:15"
+      },
+      {
+        "id": "stock:16"
+      },
+      {
+        "id": "stock:17"
+      },
+      {
+        "id": "stock:18"
+      },
+      {
+        "id": "stock:19"
+      },
+      {
+        "id": "stock:20"
+      },
+      {
+        "id": "stock:21"
+      },
+      {
+        "id": "stock:22"
+      },
+      {
+        "id": "stock:23"
+      },
+      {
+        "id": "stock:24"
+      }
+    ],
+    "deadPiles": [
+      [
+        {
+          "id": "dead:0:0"
+        },
+        {
+          "id": "dead:0:1"
+        },
+        {
+          "id": "dead:0:2"
+        },
+        {
+          "id": "dead:0:3"
+        },
+        {
+          "id": "dead:0:4"
+        },
+        {
+          "id": "dead:0:5"
+        },
+        {
+          "id": "dead:0:6"
+        },
+        {
+          "id": "dead:0:7"
+        },
+        {
+          "id": "dead:0:8"
+        },
+        {
+          "id": "dead:0:9"
+        },
+        {
+          "id": "dead:0:10"
+        }
+      ],
+      [
+        {
+          "id": "dead:1:0"
+        },
+        {
+          "id": "dead:1:1"
+        },
+        {
+          "id": "dead:1:2"
+        },
+        {
+          "id": "dead:1:3"
+        },
+        {
+          "id": "dead:1:4"
+        },
+        {
+          "id": "dead:1:5"
+        },
+        {
+          "id": "dead:1:6"
+        },
+        {
+          "id": "dead:1:7"
+        },
+        {
+          "id": "dead:1:8"
+        },
+        {
+          "id": "dead:1:9"
+        },
+        {
+          "id": "dead:1:10"
+        }
+      ]
+    ],
+    "publicActions": [
+      {
+        "id": "sim_401001_70",
+        "type": "discard",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_35",
+            "rank": "10",
+            "suit": "♣",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_72",
+        "type": "discard",
+        "playerId": 0,
+        "cards": [
+          {
+            "id": "deck_84",
+            "rank": "5",
+            "suit": "♣",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_74",
+        "type": "discard",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_38",
+            "rank": "K",
+            "suit": "♣",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_76",
+        "type": "discard",
+        "playerId": 0,
+        "cards": [
+          {
+            "id": "deck_54",
+            "rank": "A",
+            "suit": "♠",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_78",
+        "type": "discard",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_101",
+            "rank": "9",
+            "suit": "♥",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_80",
+        "type": "discard",
+        "playerId": 0,
+        "cards": [
+          {
+            "id": "deck_26",
+            "rank": "A",
+            "suit": "♣",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_82",
+        "type": "meldExtend",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_68",
+            "rank": "2",
+            "suit": "♦",
+            "joker": false
+          },
+          {
+            "id": "deck_13",
+            "rank": "A",
+            "suit": "♦",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_83",
+        "type": "discard",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_103",
+            "rank": "J",
+            "suit": "♥",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_85",
+        "type": "discard",
+        "playerId": 0,
+        "cards": [
+          {
+            "id": "deck_29",
+            "rank": "4",
+            "suit": "♣",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_87",
+        "type": "discard",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_101",
+            "rank": "9",
+            "suit": "♥",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_89",
+        "type": "discard",
+        "playerId": 0,
+        "cards": [
+          {
+            "id": "deck_61",
+            "rank": "8",
+            "suit": "♠",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_91",
+        "type": "meldExtend",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_9",
+            "rank": "10",
+            "suit": "♠",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_92",
+        "type": "discard",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_103",
+            "rank": "J",
+            "suit": "♥",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_94",
+        "type": "discard",
+        "playerId": 0,
+        "cards": [
+          {
+            "id": "deck_50",
+            "rank": "Q",
+            "suit": "♥",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_96",
+        "type": "discard",
+        "playerId": 1,
+        "cards": [
+          {
+            "id": "deck_35",
+            "rank": "10",
+            "suit": "♣",
+            "joker": false
+          }
+        ]
+      },
+      {
+        "id": "sim_401001_98",
+        "type": "discard",
+        "playerId": 0,
+        "cards": [
+          {
+            "id": "deck_104",
+            "rank": "Q",
+            "suit": "♥",
+            "joker": false
+          }
+        ]
+      }
+    ]
+  },
+  "decision": {
+    "alternatives": [],
+    "planning": {
+      "nodes": 0,
+      "maxNodes": 24,
+      "depth": 3,
+      "elapsedMs": 2.10349999999994
+    }
+  },
+  "source": "separate deterministic diagnostic replay; not added to statistical sample"
+}

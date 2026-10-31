@@ -11,6 +11,7 @@ import { BossBuracoBot } from '../boss-bot.js';
 import { createDeck, dealInitialDeck } from '../js/deck.js';
 import { stockIsExhausted, pauseBlocksPlay } from '../js/game/match-control.js';
 import { isDominationDiscardDecreeActive } from '../js/game/domination-decree.js';
+import { bossObservableState } from '../js/game/bot-planner.js';
 import { random } from './boss-battle-experiment.mjs';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
@@ -50,7 +51,7 @@ function assertConservation(s) {
   for (const meld of s.teams[0].melds) if (!rules.isValidBossSequence(meld)) throw Error('Illegal real meld');
 }
 
-export async function battle(bossId, seed, { system = 'current', hp, maxTurns = 400 } = {}) {
+export async function battle(bossId, seed, { system = 'current', hp, maxTurns = 400, trace = false, onDecision = null } = {}) {
   const rng = random(seed), policyRng = random(seed ^ 0x61cab), oldRandom = Math.random, oldNow = Date.now,
     oldConsole = globalThis.console;
   Math.random = policyRng;
@@ -115,6 +116,14 @@ export async function battle(bossId, seed, { system = 'current', hp, maxTurns = 
     commitState: async () => { commits++; assertConservation(s); actions.push(structuredClone(s.lastAction)); } });
   vm.runInContext(helpersSource + '\n' + engineSource + '\nglobalThis.engine = botEngine;', context);
   const engine = context.engine;
+  const decisions = [], turnStates = [], decisionTimes = [], turnTimes = [];
+  if (trace || onDecision) engine.recordCooperativePlan = decision => {
+    const visible = { turn: s.turnNumber, player: s.currentPlayer,
+      ...(trace ? { state: bossObservableState(s, s.currentPlayer) } : {}), decision };
+    decisionTimes.push(decision.planning.elapsedMs);
+    if (trace) decisions.push(structuredClone(visible));
+    onDecision?.(visible, () => bossObservableState(s, s.currentPlayer));
+  };
   context.sortHand(s.players[0].hand); context.sortHand(s.players[1].hand);
   const recycle = context.recycleDeadToStockIfPossible;
   context.recycleDeadToStockIfPossible = async () => { const result = await recycle(); if (result !== null) recycled++; return result; };
@@ -149,6 +158,8 @@ export async function battle(bossId, seed, { system = 'current', hp, maxTurns = 
       await settle(); if (boss.result || s.finished) break;
       if (stockIsExhausted(s)) { await context.finishGame(null); break; }
       const before = s.turnNumber;
+      const turnStarted = performance.now();
+      if (trace) turnStates.push(bossObservableState(s, s.currentPlayer));
       try { await FastBot.playTurn(s, s.currentPlayer, engine); }
       catch (error) {
         if (boss.result) errors.push({ level: 'terminal', text: error.message });
@@ -160,6 +171,7 @@ export async function battle(bossId, seed, { system = 'current', hp, maxTurns = 
         }
       }
       assertConservation(s);
+      turnTimes.push(performance.now() - turnStarted);
       maxPhase = Math.max(maxPhase, boss.phase);
       if (s.deadChunksTaken[0] === 2 && !checkpoints.bothDeadTaken) checkpoints.bothDeadTaken = snapshot();
       for (const limit of [30,20]) if (s.stock.length <= limit && !checkpoints[`stock${limit}`]) checkpoints[`stock${limit}`] = snapshot();
@@ -204,6 +216,7 @@ export async function battle(bossId, seed, { system = 'current', hp, maxTurns = 
         daughterHealing: sum('daughterRegen','amount'), rebirth: sum('rebirth','reviveHp') || (boss.rebirthUsed ? 300 : 0) },
       deadTaken: s.deadChunksTaken[0], recycled, stock: s.stock.length, checkpoints,
       itemsUsed: events.filter(e => e.type === 'castleItem').map(e => ({ item: e.itemType, target: e.targetId, turn: e.turn })),
+      ...(trace ? { decisions, turnStates } : {}), decisionTimes, turnTimes,
       maxZombies, flowerLimit: boss.maxBloom ?? (bossId === 'matriarca_esmeralda' ? 10 : null),
       specialChargesUnused: boss.cooperativeSpecial?.points ?? null,
       specialActivations: boss.cooperativeSpecial?.activations || 0, commits, errors, events, hits, actions };

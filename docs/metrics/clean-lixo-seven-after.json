@@ -1,0 +1,186 @@
+{
+  "policy": "after",
+  "scope": "Before/after only when the exact requested patch is available. Stock damage remains unknown.",
+  "hashes": {
+    "tests/fixtures/clean-lixo-before-strategy.txt": "6c3fb7c32931c76c07b874d75e48eb777911b2253ed3786150447ce0e1904087",
+    "tests/fixtures/clean-lixo-before-class.txt": "27f55aa08d6eebc3ab1ffbfcb7663e83a3fc8b570613820e1d5e63363663a940",
+    "js/boss/boss-bot-strategy.js": "01ac3eea5e6163e7433b75513df940e100f2598061fc2967ac770c65ff645dda"
+  },
+  "rows": [
+    {
+      "id": "ca2c408376cbb8a70ea8624dafad3a2a73440a1a0b6b3b6cb437ce322659ce32",
+      "boss": "dimitrescu",
+      "seed": 403301,
+      "turn": 47,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 22,
+        "bloom": 0,
+        "bars": {
+          "0": 0,
+          "1": 0
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true
+    },
+    {
+      "id": "2741f9b0848b8b5b76742e50c2201d3f2d8a430f68f7ceb6348073cc4b900220",
+      "boss": "dominadora",
+      "seed": 403302,
+      "turn": 52,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 0,
+        "bloom": 0,
+        "bars": {
+          "0": 2.960000000000001,
+          "1": 2.48
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true
+    },
+    {
+      "id": "6563bbd9cf4adb66b43a6e99ce5df79f488aca75d07ba2a20290500b9fd0b937",
+      "boss": "dominadora",
+      "seed": 403302,
+      "turn": 58,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 0,
+        "bloom": 0,
+        "bars": {
+          "0": 3.600000000000001,
+          "1": 3.12
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true
+    },
+    {
+      "id": "5ddef5100c5fc71ef5f61f2d6aa175af760fb05c12c9760e6fb212d3bc965ef7",
+      "boss": "dominadora",
+      "seed": 403304,
+      "turn": 48,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 0,
+        "bloom": 0,
+        "bars": {
+          "0": 3.52,
+          "1": 3.4400000000000004
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true
+    },
+    {
+      "id": "86f0e829dd7442315c9e8f544e0c3784bfdfaea5d6184d623ec9aa7e6bdee8fa",
+      "boss": "nemesis",
+      "seed": 403308,
+      "turn": 63,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 56,
+        "bloom": 0,
+        "bars": {
+          "0": 0,
+          "1": 0
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true
+    },
+    {
+      "id": "69c35a62cf2790cbdd8ce948818735a7bd020bb8873252a7dddd112bb7a585ff",
+      "boss": "nemesis",
+      "seed": 403309,
+      "turn": 40,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 20,
+        "bloom": 0,
+        "bars": {
+          "0": 0,
+          "1": 0
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true
+    },
+    {
+      "id": "79ec9b51c48958a41f03fc2753d69bba81f5a3ab64156ea4741cf7c60ba71f43",
+      "boss": "nemesis",
+      "seed": 403311,
+      "turn": 65,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 70,
+        "bloom": 0,
+        "bars": {
+          "0": 0,
+          "1": 0
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true
+    }
+  ]
+}

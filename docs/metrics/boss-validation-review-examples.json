@@ -1,0 +1,1676 @@
+[
+  {
+    "boss": "dominadora",
+    "seed": 401001,
+    "rawFile": "docs\\metrics\\boss-validation-raw\\after-dominadora-401001.json.gz",
+    "exampleEvents": [
+      {
+        "turn": 0,
+        "observedHpRise": 0,
+        "round": 1,
+        "at": 7001,
+        "type": "bossAbility",
+        "actionId": "boss_2_exposure",
+        "eventId": "boss_2_exposure",
+        "abilityId": "exposure",
+        "name": "Exposição",
+        "outcome": "BOT 1 não usou a carta exposta: Dominação +9.",
+        "dangerDelta": 0,
+        "dangerBefore": 0,
+        "appliedDangerDelta": 0,
+        "danger": 0,
+        "dangerChangeLabel": "",
+        "targetPlayerId": 1,
+        "cardId": "deck_52",
+        "cardIds": [],
+        "exposureSuccess": false,
+        "dominationApplied": 9,
+        "presentation": {
+          "category": "Restricao ativa agora",
+          "speech": "BOT 1, eu já vi exatamente onde você vai hesitar.",
+          "description": "Use a carta exposta neste turno.",
+          "details": []
+        }
+      },
+      {
+        "turn": 7,
+        "observedHpRise": 0,
+        "round": 4,
+        "at": 26005,
+        "type": "bossAbility",
+        "actionId": "boss_12_exposure",
+        "eventId": "boss_12_exposure",
+        "abilityId": "exposure",
+        "name": "Exposição",
+        "outcome": "BOT 0 não usou a carta exposta: Dominação +9.",
+        "dangerDelta": 0,
+        "dangerBefore": 0,
+        "appliedDangerDelta": 0,
+        "danger": 0,
+        "dangerChangeLabel": "",
+        "targetPlayerId": 0,
+        "cardId": "deck_31",
+        "cardIds": [],
+        "exposureSuccess": false,
+        "dominationApplied": 9,
+        "presentation": {
+          "category": "Restricao ativa agora",
+          "speech": "BOT 0, eu já vi exatamente onde você vai hesitar.",
+          "description": "Use a carta exposta neste turno.",
+          "details": []
+        }
+      },
+      {
+        "turn": 21,
+        "observedHpRise": 0,
+        "round": 11,
+        "at": 73015,
+        "type": "bossAbility",
+        "actionId": "boss_33_exposure",
+        "eventId": "boss_33_exposure",
+        "abilityId": "exposure",
+        "name": "Exposição",
+        "outcome": "BOT 0 não usou a carta exposta: Dominação +9.",
+        "dangerDelta": 0,
+        "dangerBefore": 0,
+        "appliedDangerDelta": 0,
+        "danger": 0,
+        "dangerChangeLabel": "",
+        "targetPlayerId": 0,
+        "cardId": "deck_41",
+        "cardIds": [],
+        "exposureSuccess": false,
+        "dominationApplied": 9,
+        "presentation": {
+          "category": "Restricao ativa agora",
+          "speech": "BOT 0, eu já vi exatamente onde você vai hesitar.",
+          "description": "Use a carta exposta neste turno.",
+          "details": []
+        }
+      },
+      {
+        "turn": 44,
+        "observedHpRise": 0,
+        "round": 23,
+        "at": 164035,
+        "type": "bossAbility",
+        "actionId": "boss_72_exposure",
+        "eventId": "boss_72_exposure",
+        "abilityId": "exposure",
+        "name": "Exposição",
+        "outcome": "BOT 1 usou a carta exposta: Dominação +1.",
+        "dangerDelta": 0,
+        "dangerBefore": 0,
+        "appliedDangerDelta": 0,
+        "danger": 0,
+        "dangerChangeLabel": "",
+        "targetPlayerId": 1,
+        "cardId": "deck_1",
+        "cardIds": [],
+        "exposureSuccess": true,
+        "dominationApplied": 1,
+        "presentation": {
+          "category": "Restricao ativa agora",
+          "speech": "BOT 1, eu já vi exatamente onde você vai hesitar.",
+          "description": "Use a carta exposta neste turno.",
+          "details": []
+        }
+      }
+    ],
+    "states": [
+      {
+        "turn": 0,
+        "category": "no-positive-plan",
+        "intent": {
+          "id": "intent_1_1_exposure",
+          "abilityId": "exposure",
+          "name": "Exposição",
+          "description": "Use a carta exposta neste turno.",
+          "payload": {
+            "targetPlayerId": 1,
+            "cardId": "deck_52"
+          },
+          "duration": "target_turn",
+          "announcedPhase": 1,
+          "activatedRound": 1,
+          "announcedAtSequence": 0,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "announced",
+          "intentAnnouncedAt": 1000,
+          "intentAppliedAt": null
+        },
+        "hand": [
+          {
+            "rank": "2",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_55"
+          },
+          {
+            "rank": "3",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_2"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_62"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_9"
+          },
+          {
+            "rank": "J",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_77"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_89"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_41"
+          },
+          {
+            "rank": "5",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_97"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_105"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_51"
+          },
+          {
+            "rank": "A",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_93"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "category": "no-positive-plan",
+        "intent": null,
+        "hand": [
+          {
+            "rank": "A",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_0"
+          },
+          {
+            "rank": "3",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_15"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_22"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_13"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_84"
+          },
+          {
+            "rank": "6",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_31"
+          },
+          {
+            "rank": "8",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_87"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_35"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_45"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_99"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_107"
+          }
+        ]
+      },
+      {
+        "turn": 44,
+        "category": "clean-sacrifice",
+        "intent": {
+          "id": "intent_23_70_exposure",
+          "abilityId": "exposure",
+          "name": "Exposição",
+          "description": "Use a carta exposta neste turno.",
+          "payload": {
+            "targetPlayerId": 1,
+            "cardId": "deck_1"
+          },
+          "duration": "target_turn",
+          "announcedPhase": 2,
+          "activatedRound": 23,
+          "announcedAtSequence": 69,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "announced",
+          "intentAnnouncedAt": 159034,
+          "intentAppliedAt": null
+        },
+        "hand": [
+          {
+            "rank": "2",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_1"
+          },
+          {
+            "rank": "4",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_57"
+          },
+          {
+            "rank": "A",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_54"
+          },
+          {
+            "rank": "2",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_14"
+          },
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_70"
+          },
+          {
+            "rank": "7",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_86"
+          },
+          {
+            "rank": "A",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_26"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_107"
+          }
+        ]
+      },
+      {
+        "turn": 51,
+        "category": "wildcard-use",
+        "intent": null,
+        "hand": [
+          {
+            "rank": "6",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_59"
+          },
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_65"
+          },
+          {
+            "rank": "K",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_66"
+          },
+          {
+            "rank": "K",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_12"
+          },
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_70"
+          },
+          {
+            "rank": "5",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_71"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "2",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_27"
+          },
+          {
+            "rank": "4",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_96"
+          },
+          {
+            "rank": "6",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_44"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_53"
+          }
+        ]
+      },
+      {
+        "turn": 51,
+        "category": "wildcard-use",
+        "intent": null,
+        "hand": [
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_65"
+          },
+          {
+            "rank": "K",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_66"
+          },
+          {
+            "rank": "K",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_12"
+          },
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_70"
+          },
+          {
+            "rank": "5",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_71"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "2",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_27"
+          },
+          {
+            "rank": "4",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_96"
+          },
+          {
+            "rank": "6",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_44"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_53"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "boss": "nehelenia",
+    "seed": 401001,
+    "rawFile": "docs\\metrics\\boss-validation-raw\\after-nehelenia-401001.json.gz",
+    "exampleEvents": [
+      {
+        "turn": 42,
+        "observedHpRise": 0,
+        "round": 22,
+        "at": 199044,
+        "type": "bossAbility",
+        "actionId": "boss_58_mirrored_meld",
+        "eventId": "boss_58_mirrored_meld",
+        "abilityId": "mirrored_meld",
+        "name": "Jogo Espelhado",
+        "outcome": "Jogo Espelhado ignorado: Mundo do Espelho +14 para BOT 1 (84/100).",
+        "dangerDelta": 0,
+        "dangerBefore": 4.199999999999999,
+        "appliedDangerDelta": 0,
+        "danger": 4.199999999999999,
+        "dangerChangeLabel": "",
+        "targetPlayerId": 1,
+        "cardId": null,
+        "cardIds": [],
+        "exposureSuccess": null,
+        "success": false,
+        "failed": false,
+        "lostCardId": null,
+        "fedCardIds": [],
+        "mirrorEventId": "mirrored_meld_intent_22_57_mirrored_meld",
+        "presentation": {
+          "category": "Objetivo da rodada",
+          "speech": "BOT 1, seu jogo fica muito mais interessante quando você já não sabe qual é o verdadeiro.",
+          "description": "Nehelenia cria dois reflexos. Escolher o falso envia a carta ao fundo, deixa o jogador Desorientado e avança +14 no Mundo do Espelho.",
+          "details": []
+        }
+      }
+    ],
+    "states": [
+      {
+        "turn": 0,
+        "category": "no-positive-plan",
+        "intent": {
+          "id": "intent_1_1_hawk_suit",
+          "abilityId": "hawk_suit",
+          "name": "Olho do Falcão",
+          "description": "Hawk's Eye exige que o alvo encerre o turno descartando Paus. Se ele descartar outro naipe, Hawk vigia essa carta e ninguém pode recolher o lixo enquanto ela permanecer no topo.",
+          "payload": {
+            "targetPlayerId": 0,
+            "suit": "♣",
+            "suitLabel": "Paus",
+            "discardedCorrectSuit": false,
+            "discardedCardId": null,
+            "discardedSuit": null,
+            "comboWithFish": false
+          },
+          "duration": "target_turn",
+          "announcedPhase": 1,
+          "activatedRound": 1,
+          "announcedAtSequence": 0,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "announced",
+          "intentAnnouncedAt": 1000,
+          "intentAppliedAt": null
+        },
+        "hand": [
+          {
+            "rank": "2",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_55"
+          },
+          {
+            "rank": "3",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_2"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_62"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_9"
+          },
+          {
+            "rank": "J",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_77"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_89"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_41"
+          },
+          {
+            "rank": "5",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_97"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_105"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_51"
+          },
+          {
+            "rank": "A",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_93"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "category": "no-positive-plan",
+        "intent": {
+          "id": "intent_1_1_hawk_suit",
+          "abilityId": "hawk_suit",
+          "name": "Olho do Falcão",
+          "description": "Hawk's Eye exige que o alvo encerre o turno descartando Paus. Se ele descartar outro naipe, Hawk vigia essa carta e ninguém pode recolher o lixo enquanto ela permanecer no topo.",
+          "payload": {
+            "targetPlayerId": 0,
+            "suit": "♣",
+            "suitLabel": "Paus",
+            "discardedCorrectSuit": false,
+            "discardedCardId": null,
+            "discardedSuit": null,
+            "comboWithFish": false
+          },
+          "duration": "target_turn",
+          "announcedPhase": 1,
+          "activatedRound": 1,
+          "announcedAtSequence": 0,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "announced",
+          "intentAnnouncedAt": 1000,
+          "intentAppliedAt": null
+        },
+        "hand": [
+          {
+            "rank": "A",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_0"
+          },
+          {
+            "rank": "3",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_15"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_22"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_13"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_84"
+          },
+          {
+            "rank": "6",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_31"
+          },
+          {
+            "rank": "8",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_87"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_35"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_45"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_99"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_107"
+          }
+        ]
+      },
+      {
+        "turn": 19,
+        "category": "wildcard-use",
+        "intent": {
+          "id": "intent_10_14_hawk_suit",
+          "abilityId": "hawk_suit",
+          "name": "Olho do Falcão",
+          "description": "Hawk's Eye exige que o alvo encerre o turno descartando Copas. Se ele descartar outro naipe, Hawk vigia essa carta e ninguém pode recolher o lixo enquanto ela permanecer no topo.",
+          "payload": {
+            "targetPlayerId": 0,
+            "suit": "♥",
+            "suitLabel": "Copas",
+            "discardedCorrectSuit": false,
+            "discardedCardId": null,
+            "discardedSuit": null,
+            "comboWithFish": true
+          },
+          "duration": "target_turn",
+          "announcedPhase": 1,
+          "activatedRound": 10,
+          "announcedAtSequence": 13,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "announced",
+          "intentAnnouncedAt": 83018,
+          "intentAppliedAt": null
+        },
+        "hand": [
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_65"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "K",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_79"
+          },
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_67"
+          },
+          {
+            "rank": "2",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_81"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_84"
+          },
+          {
+            "rank": "6",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_31"
+          },
+          {
+            "rank": "8",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_87"
+          },
+          {
+            "rank": "A",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_26"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_45"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_99"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_107"
+          }
+        ]
+      },
+      {
+        "turn": 22,
+        "category": "wildcard-use",
+        "intent": {
+          "id": "intent_12_27_mirror_prison",
+          "abilityId": "mirror_prison",
+          "name": "Prisão no Espelho",
+          "description": "Nehelenia aprisiona quem está mais pressionado pelo Mundo do Espelho. O parceiro precisa alimentar um jogo válido; sucesso liberta sem penalidade, falha avança +8.",
+          "payload": {
+            "trappedPlayerId": 0,
+            "rescuerPlayerId": 1,
+            "meldIndex": 4,
+            "meldId": "meld_0_5",
+            "fed": false,
+            "failureMirrorPoints": 8
+          },
+          "duration": "full_round",
+          "announcedPhase": 1,
+          "activatedRound": 12,
+          "announcedAtSequence": 26,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "announced",
+          "intentAnnouncedAt": 101022,
+          "intentAppliedAt": null
+        },
+        "hand": [
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_62"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_9"
+          },
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_65"
+          },
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_70"
+          },
+          {
+            "rank": "5",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_71"
+          },
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_13"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_30"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_89"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_35"
+          },
+          {
+            "rank": "9",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_101"
+          },
+          {
+            "rank": "J",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_103"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_105"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_51"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          }
+        ]
+      },
+      {
+        "turn": 43,
+        "category": "clean-sacrifice",
+        "intent": null,
+        "hand": [
+          {
+            "rank": "4",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_57"
+          },
+          {
+            "rank": "2",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_14"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "J",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_23"
+          },
+          {
+            "rank": "2",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_27"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_107"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_53"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "boss": "matriarca_esmeralda",
+    "seed": 401001,
+    "rawFile": "docs\\metrics\\boss-validation-raw\\after-matriarca_esmeralda-401001.json.gz",
+    "exampleEvents": [
+      {
+        "turn": 5,
+        "observedHpRise": 0,
+        "round": 3,
+        "at": 21004,
+        "type": "natureThreat",
+        "actionId": "threat_nature_3_10_root_failed",
+        "threatId": "nature_3_10_root",
+        "threatType": "root",
+        "status": "failed",
+        "outcome": "O jogo 1 nao alimentou a raiz."
+      },
+      {
+        "turn": 7,
+        "observedHpRise": 0,
+        "round": 4,
+        "at": 25005,
+        "type": "natureThreat",
+        "actionId": "threat_nature_4_14_root_failed",
+        "threatId": "nature_4_14_root",
+        "threatType": "root",
+        "status": "failed",
+        "outcome": "O jogo 1 nao alimentou a raiz."
+      },
+      {
+        "turn": 13,
+        "observedHpRise": 0,
+        "round": 7,
+        "at": 48010,
+        "type": "natureThreat",
+        "actionId": "threat_nature_7_25_root_failed",
+        "threatId": "nature_7_25_root",
+        "threatType": "root",
+        "status": "failed",
+        "outcome": "O jogo 1 nao alimentou a raiz."
+      },
+      {
+        "turn": 15,
+        "observedHpRise": 0,
+        "round": 8,
+        "at": 52011,
+        "type": "natureThreat",
+        "actionId": "threat_nature_8_29_root_failed",
+        "threatId": "nature_8_29_root",
+        "threatType": "root",
+        "status": "failed",
+        "outcome": "O jogo 1 nao alimentou a raiz."
+      }
+    ],
+    "states": [
+      {
+        "turn": 0,
+        "category": "no-positive-plan",
+        "intent": {
+          "id": "intent_1_1_restorative_dew",
+          "abilityId": "restorative_dew",
+          "name": "Orvalho Restaurador",
+          "description": "A cura prevista cai por faixas conforme cartas novas entram legalmente na mesa e zera com 6 cartas.",
+          "payload": {
+            "announcedPhase": 1,
+            "baseHeal": 100,
+            "countedCardIds": []
+          },
+          "duration": "full_round",
+          "announcedPhase": 1,
+          "activatedRound": 1,
+          "announcedAtSequence": 0,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "applied",
+          "intentAnnouncedAt": 1000,
+          "intentAppliedAt": 7001,
+          "immediateApplied": true,
+          "immediateEventActionId": "boss_2_restorative_dew"
+        },
+        "hand": [
+          {
+            "rank": "2",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_55"
+          },
+          {
+            "rank": "3",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_2"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_62"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_9"
+          },
+          {
+            "rank": "J",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_77"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_89"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_41"
+          },
+          {
+            "rank": "5",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_97"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_105"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_51"
+          },
+          {
+            "rank": "A",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_93"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "category": "no-positive-plan",
+        "intent": {
+          "id": "intent_1_1_restorative_dew",
+          "abilityId": "restorative_dew",
+          "name": "Orvalho Restaurador",
+          "description": "A cura prevista cai por faixas conforme cartas novas entram legalmente na mesa e zera com 6 cartas.",
+          "payload": {
+            "announcedPhase": 1,
+            "baseHeal": 100,
+            "countedCardIds": []
+          },
+          "duration": "full_round",
+          "announcedPhase": 1,
+          "activatedRound": 1,
+          "announcedAtSequence": 0,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "applied",
+          "intentAnnouncedAt": 1000,
+          "intentAppliedAt": 7001,
+          "immediateApplied": true,
+          "immediateEventActionId": "boss_2_restorative_dew"
+        },
+        "hand": [
+          {
+            "rank": "A",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_0"
+          },
+          {
+            "rank": "3",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_15"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_22"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_13"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_84"
+          },
+          {
+            "rank": "6",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_31"
+          },
+          {
+            "rank": "8",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_87"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_35"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_45"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_99"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_107"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "category": "wildcard-use",
+        "intent": {
+          "id": "intent_2_4_living_seed",
+          "abilityId": "living_seed",
+          "name": "Semente Viva",
+          "description": "Use a carta marcada no proximo turno para impedir que a semente floresca.",
+          "payload": {
+            "targetPlayerId": 1,
+            "cardId": "deck_51"
+          },
+          "duration": "full_round",
+          "announcedPhase": 1,
+          "activatedRound": 2,
+          "announcedAtSequence": 3,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "applied",
+          "intentAnnouncedAt": 11002,
+          "intentAppliedAt": 16003,
+          "immediateApplied": true,
+          "immediateEventActionId": "boss_5_living_seed"
+        },
+        "hand": [
+          {
+            "rank": "5",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_58"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_62"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_9"
+          },
+          {
+            "rank": "J",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_77"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_89"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_41"
+          },
+          {
+            "rank": "5",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_97"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_105"
+          },
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_51"
+          },
+          {
+            "rank": "A",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_93"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          }
+        ]
+      },
+      {
+        "turn": 17,
+        "category": "wildcard-use",
+        "intent": {
+          "id": "intent_9_35_living_seed",
+          "abilityId": "living_seed",
+          "name": "Semente Viva",
+          "description": "Use a carta marcada no proximo turno para impedir que a semente floresca.",
+          "payload": {
+            "targetPlayerId": 0,
+            "cardId": "deck_1"
+          },
+          "duration": "full_round",
+          "announcedPhase": 1,
+          "activatedRound": 9,
+          "announcedAtSequence": 34,
+          "selectionSource": "normal",
+          "phaseTransitionId": null,
+          "intentStatus": "applied",
+          "intentAnnouncedAt": 56012,
+          "intentAppliedAt": 61013,
+          "immediateApplied": true,
+          "immediateEventActionId": "boss_36_living_seed"
+        },
+        "hand": [
+          {
+            "rank": "2",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_1"
+          },
+          {
+            "rank": "7",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_6"
+          },
+          {
+            "rank": "3",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_15"
+          },
+          {
+            "rank": "5",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_17"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_13"
+          },
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_67"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_84"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_30"
+          },
+          {
+            "rank": "6",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_31"
+          },
+          {
+            "rank": "8",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_87"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_35"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_89"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_41"
+          },
+          {
+            "rank": "4",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_42"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_45"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_99"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_107"
+          }
+        ]
+      }
+    ]
+  }
+]

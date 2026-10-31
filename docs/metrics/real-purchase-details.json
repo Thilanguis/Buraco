@@ -1,0 +1,5382 @@
+{
+  "policy": "after",
+  "scope": "Observable seven-state replay. Stock damage remains unknown.",
+  "hashes": {
+    "tests/fixtures/clean-lixo-before-strategy.txt": "6c3fb7c32931c76c07b874d75e48eb777911b2253ed3786150447ce0e1904087",
+    "tests/fixtures/clean-lixo-before-class.txt": "27f55aa08d6eebc3ab1ffbfcb7663e83a3fc8b570613820e1d5e63363663a940",
+    "js/boss/boss-bot-strategy.js": "01ac3eea5e6163e7433b75513df940e100f2598061fc2967ac770c65ff645dda"
+  },
+  "rows": [
+    {
+      "id": "ca2c408376cbb8a70ea8624dafad3a2a73440a1a0b6b3b6cb437ce322659ce32",
+      "boss": "dimitrescu",
+      "seed": 403301,
+      "turn": 47,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 22,
+        "bloom": 0,
+        "bars": {
+          "0": 0,
+          "1": 0
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true,
+      "investigation": {
+        "ownHand": [
+          {
+            "rank": "2",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_1"
+          }
+        ],
+        "board": [
+          [
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_55",
+              "castleItem": {
+                "type": "cold_flask",
+                "consumed": false
+              },
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_90"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_37"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_38"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_39"
+            },
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_40",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_95"
+            },
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_96"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_97"
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_98"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_45"
+            },
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_14",
+              "forceWild": false,
+              "forceNatural": false
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_68",
+              "forceWild": true,
+              "forceNatural": false
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_73"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_74"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_75"
+            },
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_76"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_77"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_24",
+              "castleItem": {
+                "type": "dagger",
+                "consumed": false
+              }
+            }
+          ],
+          [
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_101"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_102"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_53"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_50"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_51"
+            }
+          ],
+          [
+            {
+              "rank": "4",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_57"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_4"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_5"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_6"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_61"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_62",
+              "castleItem": {
+                "type": "relic",
+                "consumed": true
+              }
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_9",
+              "castleItem": {
+                "type": "dagger",
+                "consumed": true
+              }
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_64"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_11"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_66"
+            },
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_0"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_15"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_107"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_72"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_19",
+              "castleItem": {
+                "type": "anticoagulant",
+                "consumed": true
+              }
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_20"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_21"
+            }
+          ],
+          [
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_99"
+            },
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_100"
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_47"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_48"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_103"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_104"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_105"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_28"
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_29"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_30"
+            },
+            {
+              "rank": "6",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_31"
+            },
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_32"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_33"
+            },
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_34"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_35",
+              "castleItem": {
+                "type": "explosive",
+                "consumed": true
+              }
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_36"
+            }
+          ],
+          [
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_78"
+            },
+            {
+              "rank": "K",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_25"
+            },
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_13"
+            }
+          ],
+          [
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_87"
+            },
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_88"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_89"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_80",
+              "castleItem": {
+                "type": "anticoagulant",
+                "consumed": true
+              }
+            },
+            {
+              "rank": "2",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_27",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_82",
+              "castleItem": {
+                "type": "cold_flask",
+                "consumed": false
+              }
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_83",
+              "castleItem": {
+                "type": "cold_flask",
+                "consumed": true
+              }
+            }
+          ],
+          [
+            {
+              "rank": "4",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_3",
+              "castleItem": {
+                "type": "explosive",
+                "consumed": true
+              }
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_58"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_59"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_60"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_7"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_8"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_63"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_10"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_65"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_94",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_41"
+            },
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_42"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_43",
+              "castleItem": {
+                "type": "anticoagulant",
+                "consumed": true
+              }
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_44"
+            }
+          ]
+        ],
+        "discard": [
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_16"
+          },
+          {
+            "rank": "K",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_92"
+          },
+          {
+            "rank": "A",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_54"
+          }
+        ],
+        "stockCount": 20,
+        "deadTaken": [
+          2,
+          0
+        ],
+        "oldPurchase": {
+          "wants": true,
+          "action": "extend",
+          "meldIndex": 11,
+          "handIndexes": [
+            0
+          ]
+        },
+        "oldConstruction": [
+          {
+            "rank": "4",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_3",
+            "castleItem": {
+              "type": "explosive",
+              "consumed": true
+            }
+          },
+          {
+            "rank": "5",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_58"
+          },
+          {
+            "rank": "6",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_59"
+          },
+          {
+            "rank": "7",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_60"
+          },
+          {
+            "rank": "8",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_7"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_8"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_63"
+          },
+          {
+            "rank": "J",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_10"
+          },
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_65"
+          }
+        ],
+        "oldGain": {
+          "cards": 3,
+          "immediateDamage": 25
+        },
+        "preservingLegalPickups": []
+      }
+    },
+    {
+      "id": "2741f9b0848b8b5b76742e50c2201d3f2d8a430f68f7ceb6348073cc4b900220",
+      "boss": "dominadora",
+      "seed": 403302,
+      "turn": 52,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 0,
+        "bloom": 0,
+        "bars": {
+          "0": 2.960000000000001,
+          "1": 2.48
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true,
+      "investigation": {
+        "ownHand": [
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_106"
+          }
+        ],
+        "board": [
+          [
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_42"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_97"
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_98"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_1",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_46"
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_101"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_48"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_103"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_104"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_51"
+            },
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_39"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_93"
+            },
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_40",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_95"
+            },
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_96"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_43"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_53"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_45"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_56"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_52"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_4"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_59"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_60"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_61"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_8"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_63"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_64"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_65"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_12"
+            }
+          ],
+          [
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_32"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_33"
+            },
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_88"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_89"
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_90"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_37"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_38"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_28"
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_83"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_30"
+            },
+            {
+              "rank": "6",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_85"
+            },
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_86"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_87"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_15"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_18"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_73"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_20"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_21"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_55",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_100"
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_47"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_102"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_49"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_50"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_69"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_16"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_17"
+            },
+            {
+              "rank": "2",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_27",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_19"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_74"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_75"
+            }
+          ],
+          [
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_76"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_77"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_24"
+            },
+            {
+              "rank": "K",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_25"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_2"
+            },
+            {
+              "rank": "4",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_3"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_58"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_5"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_6"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_7"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_62"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_9"
+            }
+          ],
+          [
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_36"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_91"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_92"
+            }
+          ]
+        ],
+        "discard": [
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_11"
+          },
+          {
+            "rank": "K",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_79"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_41"
+          },
+          {
+            "rank": "J",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_23"
+          }
+        ],
+        "stockCount": 22,
+        "deadTaken": [
+          2,
+          0
+        ],
+        "oldPurchase": {
+          "wants": true,
+          "action": "extend",
+          "meldIndex": 5,
+          "handIndexes": [
+            0
+          ]
+        },
+        "oldConstruction": [
+          {
+            "rank": "3",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_15"
+          },
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_70"
+          },
+          {
+            "rank": "5",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_71"
+          },
+          {
+            "rank": "6",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_18"
+          },
+          {
+            "rank": "7",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_73"
+          },
+          {
+            "rank": "8",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_20"
+          },
+          {
+            "rank": "9",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_21"
+          }
+        ],
+        "oldGain": {
+          "cards": 4,
+          "immediateDamage": 30
+        },
+        "preservingLegalPickups": []
+      }
+    },
+    {
+      "id": "6563bbd9cf4adb66b43a6e99ce5df79f488aca75d07ba2a20290500b9fd0b937",
+      "boss": "dominadora",
+      "seed": 403302,
+      "turn": 58,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 0,
+        "bloom": 0,
+        "bars": {
+          "0": 3.600000000000001,
+          "1": 3.12
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true,
+      "investigation": {
+        "ownHand": [
+          {
+            "rank": "2",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_94"
+          }
+        ],
+        "board": [
+          [
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_41"
+            },
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_42"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_97"
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_98"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_1",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_46"
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_101"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_48"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_103"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_104"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_51"
+            },
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_39"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_93"
+            },
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_40",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_95"
+            },
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_96"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_43"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_53"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_45"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_56"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_52"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_4"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_59"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_60"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_61"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_8"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_63"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_64"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_65"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_12"
+            }
+          ],
+          [
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_32"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_33"
+            },
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_88"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_89"
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_90"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_37"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_38"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_28"
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_83"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_30"
+            },
+            {
+              "rank": "6",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_85"
+            },
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_86"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_87"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_15"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_18"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_73"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_20"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_21"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_106"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_23"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_55",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_100"
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_47"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_102"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_49"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_50"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_69"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_16"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_17"
+            },
+            {
+              "rank": "2",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_27",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_19"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_74"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_75"
+            }
+          ],
+          [
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_76"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_77"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_24"
+            },
+            {
+              "rank": "K",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_25"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_2"
+            },
+            {
+              "rank": "4",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_3"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_58"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_5"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_6"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_7"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_62"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_9"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_10"
+            }
+          ],
+          [
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_36"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_91"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_92"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_80"
+            }
+          ]
+        ],
+        "discard": [
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_11"
+          },
+          {
+            "rank": "3",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_82"
+          },
+          {
+            "rank": "K",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_79"
+          },
+          {
+            "rank": "4",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_29"
+          },
+          {
+            "rank": "4",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_57"
+          },
+          {
+            "rank": "K",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_66"
+          }
+        ],
+        "stockCount": 17,
+        "deadTaken": [
+          2,
+          0
+        ],
+        "oldPurchase": {
+          "wants": true,
+          "action": "extend",
+          "meldIndex": 9,
+          "handIndexes": [
+            0
+          ]
+        },
+        "oldConstruction": [
+          {
+            "rank": "3",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_2"
+          },
+          {
+            "rank": "4",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_3"
+          },
+          {
+            "rank": "5",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_58"
+          },
+          {
+            "rank": "6",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_5"
+          },
+          {
+            "rank": "7",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_6"
+          },
+          {
+            "rank": "8",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_7"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_62"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_9"
+          },
+          {
+            "rank": "J",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_10"
+          }
+        ],
+        "oldGain": {
+          "cards": 6,
+          "immediateDamage": 20
+        },
+        "preservingLegalPickups": []
+      }
+    },
+    {
+      "id": "5ddef5100c5fc71ef5f61f2d6aa175af760fb05c12c9760e6fb212d3bc965ef7",
+      "boss": "dominadora",
+      "seed": 403304,
+      "turn": 48,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 0,
+        "bloom": 0,
+        "bars": {
+          "0": 3.52,
+          "1": 3.4400000000000004
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true,
+      "investigation": {
+        "ownHand": [
+          {
+            "rank": "2",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_40"
+          }
+        ],
+        "board": [
+          [
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_96"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_43"
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_98"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_99"
+            },
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_100"
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_47"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_102"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_55",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_50"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_105"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_13"
+            },
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_14",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_69"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_16"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_53"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_18"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_19"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_74"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_21"
+            },
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_76"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_23"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_24"
+            },
+            {
+              "rank": "K",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_79"
+            },
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_67"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            },
+            {
+              "rank": "2",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_27",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_82"
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_29"
+            }
+          ],
+          [
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_4"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_5"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_60"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_61"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_8"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_9"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_64"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_65"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_66"
+            },
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_54"
+            }
+          ],
+          [
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_45"
+            },
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_94",
+              "forceWild": true,
+              "forceNatural": false
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_101"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_48"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_103"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_104"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_51"
+            },
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_93"
+            }
+          ],
+          [
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_88"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_35"
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_36"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_37"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_92"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_80"
+            }
+          ],
+          [
+            {
+              "rank": "6",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_31"
+            },
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_86"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_33"
+            },
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_34"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_89"
+            }
+          ],
+          [
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_63"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_106"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_11"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_15"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_72"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_73"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_107"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_75"
+            },
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_22"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_77"
+            }
+          ]
+        ],
+        "discard": [
+          {
+            "rank": "K",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_25"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          },
+          {
+            "rank": "K",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_38"
+          },
+          {
+            "rank": "A",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_39"
+          },
+          {
+            "rank": "A",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_0"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_41"
+          },
+          {
+            "rank": "3",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_56"
+          }
+        ],
+        "stockCount": 25,
+        "deadTaken": [
+          2,
+          0
+        ],
+        "oldPurchase": {
+          "wants": true,
+          "action": "extend",
+          "meldIndex": 3,
+          "handIndexes": [
+            0
+          ]
+        },
+        "oldConstruction": [
+          {
+            "rank": "5",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_4"
+          },
+          {
+            "rank": "6",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_5"
+          },
+          {
+            "rank": "7",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_60"
+          },
+          {
+            "rank": "8",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_61"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_8"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_9"
+          },
+          {
+            "rank": "J",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_64"
+          },
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_65"
+          },
+          {
+            "rank": "K",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_66"
+          },
+          {
+            "rank": "A",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_54"
+          }
+        ],
+        "oldGain": {
+          "cards": 7,
+          "immediateDamage": 15
+        },
+        "preservingLegalPickups": []
+      }
+    },
+    {
+      "id": "86f0e829dd7442315c9e8f544e0c3784bfdfaea5d6184d623ec9aa7e6bdee8fa",
+      "boss": "nemesis",
+      "seed": 403308,
+      "turn": 63,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 56,
+        "bloom": 0,
+        "bars": {
+          "0": 0,
+          "1": 0
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true,
+      "investigation": {
+        "ownHand": [
+          {
+            "rank": "2",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_81"
+          }
+        ],
+        "board": [
+          [
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_67"
+            },
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_14",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_69"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_17"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_18"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_19"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_74"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_75"
+            },
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_76"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_23"
+            },
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_94",
+              "forceWild": false,
+              "forceNatural": false
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_80"
+            },
+            {
+              "rank": "2",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_27",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_82"
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_29"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_30"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_55",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_86"
+            }
+          ],
+          [
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_32"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_33"
+            },
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_34"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_35"
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_90"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_91"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_92"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            }
+          ],
+          [
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_107"
+            },
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_2"
+            },
+            {
+              "rank": "4",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_57"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_58"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_5"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_1",
+              "forceWild": true,
+              "forceNatural": false
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_59"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_60"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_61"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_62"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_9"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_10"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_65"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_12"
+            },
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_54"
+            }
+          ],
+          [
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_88"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_89"
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_36"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_37"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_38"
+            }
+          ],
+          [
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_46"
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_47"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_48"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_103"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_50"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_51"
+            },
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_39"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_93"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_53"
+            },
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_95"
+            },
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_96"
+            }
+          ],
+          [
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_63"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_64"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_11"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_66"
+            },
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_0"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_28"
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_83"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_84"
+            }
+          ],
+          [
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_43"
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_44"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_99"
+            },
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_100"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_40",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_41"
+            },
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_68",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_97"
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_98"
+            }
+          ],
+          [
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_73"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_20"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_21"
+            },
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_22"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_77"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_24"
+            },
+            {
+              "rank": "K",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_25"
+            },
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_13"
+            }
+          ],
+          [
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_49"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_104"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_105"
+            }
+          ]
+        ],
+        "discard": [
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_16"
+          },
+          {
+            "rank": "3",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_56"
+          },
+          {
+            "rank": "6",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_72"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_106"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          },
+          {
+            "rank": "6",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_85"
+          },
+          {
+            "rank": "3",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_15"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_45"
+          },
+          {
+            "rank": "4",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_3"
+          },
+          {
+            "rank": "K",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_79"
+          },
+          {
+            "rank": "5",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_71"
+          }
+        ],
+        "stockCount": 9,
+        "deadTaken": [
+          2,
+          0
+        ],
+        "oldPurchase": {
+          "wants": true,
+          "action": "extend",
+          "meldIndex": 12,
+          "handIndexes": [
+            0
+          ]
+        },
+        "oldConstruction": [
+          {
+            "rank": "7",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_73"
+          },
+          {
+            "rank": "8",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_20"
+          },
+          {
+            "rank": "9",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_21"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_22"
+          },
+          {
+            "rank": "J",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_77"
+          },
+          {
+            "rank": "Q",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_24"
+          },
+          {
+            "rank": "K",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_25"
+          },
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_13"
+          }
+        ],
+        "oldGain": {
+          "cards": 11,
+          "immediateDamage": 15
+        },
+        "preservingLegalPickups": []
+      }
+    },
+    {
+      "id": "69c35a62cf2790cbdd8ce948818735a7bd020bb8873252a7dddd112bb7a585ff",
+      "boss": "nemesis",
+      "seed": 403309,
+      "turn": 40,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 20,
+        "bloom": 0,
+        "bars": {
+          "0": 0,
+          "1": 0
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true,
+      "investigation": {
+        "ownHand": [
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "red",
+            "id": "deck_52"
+          }
+        ],
+        "board": [
+          [
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_94",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_15"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_18"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_73"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_20"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_80"
+            },
+            {
+              "rank": "2",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_27",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_28"
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_29"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_84"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_107"
+            },
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_32"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_87"
+            },
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_88"
+            },
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_35"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_14",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_68",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_69"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_16"
+            }
+          ],
+          [
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_5"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_6"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_61"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_62"
+            },
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_63"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_64"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_53"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_66"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_0"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_55",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_56"
+            },
+            {
+              "rank": "4",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_57"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_4"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_59"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_60"
+            }
+          ],
+          [
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_72"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_19"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_74"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_75"
+            },
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_76"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_77"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_24"
+            },
+            {
+              "rank": "K",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_25"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_40",
+              "forceWild": true,
+              "forceNatural": false
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_104"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_51"
+            },
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_93"
+            }
+          ],
+          [
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_89"
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_36"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_37"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_92"
+            }
+          ],
+          [
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_106"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_11"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_12"
+            },
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_54"
+            }
+          ],
+          [
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_22"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_23"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_78"
+            }
+          ],
+          [
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_97"
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_44"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_45"
+            },
+            {
+              "rank": "8",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_100"
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_101"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_102"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_103"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_50"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_2"
+            },
+            {
+              "rank": "4",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_3"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_58"
+            }
+          ]
+        ],
+        "discard": [
+          {
+            "rank": "K",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_105"
+          },
+          {
+            "rank": "4",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_42"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_8"
+          }
+        ],
+        "stockCount": 31,
+        "deadTaken": [
+          2,
+          0
+        ],
+        "oldPurchase": {
+          "wants": true,
+          "action": "extend",
+          "meldIndex": 4,
+          "handIndexes": [
+            0
+          ]
+        },
+        "oldConstruction": [
+          {
+            "rank": "A",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_0"
+          },
+          {
+            "rank": "2",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_55",
+            "forceWild": false,
+            "forceNatural": true
+          },
+          {
+            "rank": "3",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_56"
+          },
+          {
+            "rank": "4",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_57"
+          },
+          {
+            "rank": "5",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_4"
+          },
+          {
+            "rank": "6",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_59"
+          },
+          {
+            "rank": "7",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_60"
+          }
+        ],
+        "oldGain": {
+          "cards": 3,
+          "immediateDamage": 30
+        },
+        "preservingLegalPickups": []
+      }
+    },
+    {
+      "id": "79ec9b51c48958a41f03fc2753d69bba81f5a3ab64156ea4741cf7c60ba71f43",
+      "boss": "nemesis",
+      "seed": 403311,
+      "turn": 65,
+      "purchase": "Monte",
+      "intent": null,
+      "originalKind": null,
+      "originalLength": null,
+      "resultingKind": null,
+      "immediateHpDamage": null,
+      "immediateVictory": null,
+      "exception": null,
+      "emergencyProof": null,
+      "emergency": {
+        "danger": 70,
+        "bloom": 0,
+        "bars": {
+          "0": 0,
+          "1": 0
+        }
+      },
+      "outcome": null,
+      "stockOutcomeUnknown": true,
+      "investigation": {
+        "ownHand": [
+          {
+            "rank": "2",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_27"
+          }
+        ],
+        "board": [
+          [
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_67"
+            },
+            {
+              "rank": "2",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_68",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_69"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_17"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_72"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_19"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_20"
+            },
+            {
+              "rank": "9",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_21"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_13"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_52"
+            },
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_15"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_16"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "6",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_18"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_73"
+            }
+          ],
+          [
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_40",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "3",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_41"
+            },
+            {
+              "rank": "4",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_96"
+            },
+            {
+              "rank": "5",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_97"
+            },
+            {
+              "rank": "6",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_98"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_99"
+            },
+            {
+              "rank": "2",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_94",
+              "forceWild": false,
+              "forceNatural": false
+            },
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_47"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_48"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_103"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_104"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_105"
+            },
+            {
+              "rank": "A",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_39"
+            }
+          ],
+          [
+            {
+              "rank": "3",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_82"
+            },
+            {
+              "rank": "4",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_29"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_84"
+            },
+            {
+              "rank": "6",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_31"
+            },
+            {
+              "rank": "7",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_32"
+            },
+            {
+              "rank": "8",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_87"
+            },
+            {
+              "rank": "9",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_34"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "red",
+              "id": "deck_53"
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_36"
+            }
+          ],
+          [
+            {
+              "rank": "10",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_63"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_64"
+            },
+            {
+              "rank": "Q",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_11"
+            },
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_12"
+            },
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_0"
+            }
+          ],
+          [
+            {
+              "rank": "10",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_35"
+            },
+            {
+              "rank": "J",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_90"
+            },
+            {
+              "rank": "Q",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_91"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_38"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            }
+          ],
+          [
+            {
+              "rank": "A",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_54"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_55",
+              "forceWild": false,
+              "forceNatural": true
+            },
+            {
+              "rank": "3",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_2"
+            },
+            {
+              "rank": "4",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_57"
+            },
+            {
+              "rank": "5",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_4"
+            },
+            {
+              "rank": "6",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_59"
+            },
+            {
+              "rank": "7",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_6"
+            },
+            {
+              "rank": "8",
+              "suit": "♠",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_61"
+            },
+            {
+              "rank": "9",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_8"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_106"
+            },
+            {
+              "rank": "J",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_10"
+            }
+          ],
+          [
+            {
+              "rank": "9",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_101"
+            },
+            {
+              "rank": "10",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_102"
+            },
+            {
+              "rank": "J",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_49"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_50"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_51"
+            }
+          ],
+          [
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_23"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_24"
+            },
+            {
+              "rank": "K",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_25"
+            },
+            {
+              "rank": "2",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_1",
+              "forceWild": false,
+              "forceNatural": false
+            }
+          ]
+        ],
+        "discard": [
+          {
+            "rank": "3",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_56"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_76"
+          },
+          {
+            "rank": "K",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_79"
+          },
+          {
+            "rank": "7",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_86"
+          },
+          {
+            "rank": "8",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_33"
+          },
+          {
+            "rank": "10",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_22"
+          },
+          {
+            "rank": "4",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_83"
+          },
+          {
+            "rank": "6",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_44"
+          },
+          {
+            "rank": "6",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_85"
+          },
+          {
+            "rank": "K",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_66"
+          },
+          {
+            "rank": "3",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_95"
+          },
+          {
+            "rank": "A",
+            "suit": "♥",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_93"
+          },
+          {
+            "rank": "Q",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_78"
+          },
+          {
+            "rank": "5",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_43"
+          },
+          {
+            "rank": "4",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_42"
+          },
+          {
+            "rank": "7",
+            "suit": "♥",
+            "joker": false,
+            "back": "red",
+            "id": "deck_45"
+          },
+          {
+            "rank": "8",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_7"
+          },
+          {
+            "rank": "A",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_80"
+          },
+          {
+            "rank": "Q",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_65"
+          },
+          {
+            "rank": "6",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_5"
+          },
+          {
+            "rank": "9",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_75"
+          },
+          {
+            "rank": "Q",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_37"
+          },
+          {
+            "rank": "5",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_30"
+          },
+          {
+            "rank": "7",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_60"
+          },
+          {
+            "rank": "10",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_9"
+          },
+          {
+            "rank": "JOKER",
+            "suit": "★",
+            "joker": true,
+            "back": "blue",
+            "id": "deck_107"
+          },
+          {
+            "rank": "2",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_14"
+          },
+          {
+            "rank": "4",
+            "suit": "♠",
+            "joker": false,
+            "back": "red",
+            "id": "deck_3"
+          },
+          {
+            "rank": "K",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_92"
+          },
+          {
+            "rank": "5",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_58"
+          },
+          {
+            "rank": "9",
+            "suit": "♠",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_62"
+          },
+          {
+            "rank": "3",
+            "suit": "♣",
+            "joker": false,
+            "back": "red",
+            "id": "deck_28"
+          },
+          {
+            "rank": "2",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_81"
+          },
+          {
+            "rank": "10",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_89"
+          },
+          {
+            "rank": "9",
+            "suit": "♣",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_88"
+          },
+          {
+            "rank": "8",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_74"
+          },
+          {
+            "rank": "J",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_77"
+          }
+        ],
+        "stockCount": 1,
+        "deadTaken": [
+          2,
+          0
+        ],
+        "oldPurchase": {
+          "wants": true,
+          "action": "extend",
+          "meldIndex": 0,
+          "handIndexes": [
+            0
+          ]
+        },
+        "oldConstruction": [
+          {
+            "rank": "A",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_67"
+          },
+          {
+            "rank": "2",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_68",
+            "forceWild": false,
+            "forceNatural": true
+          },
+          {
+            "rank": "3",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_69"
+          },
+          {
+            "rank": "4",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_70"
+          },
+          {
+            "rank": "5",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_17"
+          },
+          {
+            "rank": "6",
+            "suit": "♦",
+            "joker": false,
+            "back": "blue",
+            "id": "deck_72"
+          },
+          {
+            "rank": "7",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_19"
+          },
+          {
+            "rank": "8",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_20"
+          },
+          {
+            "rank": "9",
+            "suit": "♦",
+            "joker": false,
+            "back": "red",
+            "id": "deck_21"
+          }
+        ],
+        "oldGain": {
+          "cards": 37,
+          "immediateDamage": 20
+        },
+        "preservingLegalPickups": []
+      }
+    }
+  ]
+}

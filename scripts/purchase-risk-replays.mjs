@@ -1,0 +1,11 @@
+import{spawn}from'node:child_process';import{writeFileSync,readFileSync}from'node:fs';import{createHash}from'node:crypto';
+const pairs=[['nemesis',403311],['dimitrescu',403301],['dominadora',403302],['dominadora',403304],['nemesis',403308],['nemesis',403309]],rows=[];
+const files=['js/boss/boss-bot-strategy.js','boss-bot.js','js/boss/boss-engine.js','tests/fixtures/clean-lixo-before-strategy.txt','tests/fixtures/clean-lixo-before-class.txt'];
+const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex'),hashes=Object.fromEntries(files.map(p=>[p,hash(p)]));
+const save=()=>writeFileSync('docs/metrics/purchase-risk-replays.json',JSON.stringify({scope:'Exactly six named boss/seed pairs, two full executions per pair. No extra games.',hashes,rows},null,2));
+const queue=pairs.flatMap(([boss,seed])=>['before','after'].map(policy=>({boss,seed,policy})));
+await Promise.all(Array.from({length:4},async()=>{while(queue.length){const x=queue.shift();
+ const result=await new Promise((resolve,reject)=>{const p=spawn(process.execPath,['scripts/cooperative-deep-validation.mjs','--worker',`--boss=${x.boss}`,`--seed=${x.seed}`,`--policy=${x.policy}`,'--before-loader=../tests/clean-lixo-before-loader.mjs','--raw-root=docs/metrics/purchase-risk-raw','--raw-tag=named-six'],{windowsHide:true});let out='',err='';p.stdout.on('data',c=>out+=c);p.stderr.on('data',c=>err+=c);p.on('close',code=>{if(code)reject(Error(err||out));else try{resolve(JSON.parse(out));}catch{reject(Error(out));}});});
+ rows.push(result);save();console.log(`${x.boss}/${x.seed}/${x.policy}: ${rows.length}/12`);
+}}));
+for(const f of files)if(hash(f)!==hashes[f])throw Error('Changed source '+f);

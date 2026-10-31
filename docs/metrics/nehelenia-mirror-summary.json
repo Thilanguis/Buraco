@@ -1,0 +1,172 @@
+{
+  "pairs": 100,
+  "invalid": [],
+  "deckMismatch": [],
+  "policies": {
+    "before": {
+      "n": 100,
+      "wins": 5,
+      "losses": 95,
+      "reasons": {
+        "five_dream_mirrors": 91,
+        "resources_exhausted": 4
+      },
+      "mirrored": {
+        "resolved": 340,
+        "trueChoices": 0,
+        "falseChoices": 0,
+        "ignored": 340,
+        "artificialIgnored": 337,
+        "legitimateIgnored": 3
+      },
+      "finalMirrorPoints": {
+        "mean": 98,
+        "median": 100,
+        "p95": 100,
+        "max": 100
+      },
+      "damage": {
+        "mean": 865.1,
+        "median": 695,
+        "p95": 2400,
+        "max": 2400
+      },
+      "hpAtLoss": {
+        "mean": 1615.6842105263158,
+        "median": 1735,
+        "p95": 2190,
+        "max": 2280
+      },
+      "turns": {
+        "mean": 44.41,
+        "median": 42,
+        "p95": 68,
+        "max": 71
+      },
+      "planning": {
+        "mean": 22.18457323320156,
+        "median": 14.91190000000006,
+        "p95": 62.059299999999894,
+        "max": 185.53719999999998
+      },
+      "wall": {
+        "mean": 3028.1696280000006,
+        "median": 2853.3705999999997,
+        "p95": 5602.1114,
+        "max": 8054.1242999999995
+      }
+    },
+    "after": {
+      "n": 100,
+      "wins": 12,
+      "losses": 88,
+      "reasons": {
+        "five_dream_mirrors": 77,
+        "resources_exhausted": 10,
+        "insufficient_final_strike": 1
+      },
+      "mirrored": {
+        "resolved": 361,
+        "trueChoices": 184,
+        "falseChoices": 180,
+        "ignored": 15,
+        "artificialIgnored": 0,
+        "legitimateIgnored": 15
+      },
+      "finalMirrorPoints": {
+        "mean": 94.22,
+        "median": 100,
+        "p95": 100,
+        "max": 100
+      },
+      "damage": {
+        "mean": 1329.5,
+        "median": 1375,
+        "p95": 2400,
+        "max": 2400
+      },
+      "hpAtLoss": {
+        "mean": 1216.4772727272727,
+        "median": 1170,
+        "p95": 2125,
+        "max": 2210
+      },
+      "turns": {
+        "mean": 54.17,
+        "median": 54,
+        "p95": 72,
+        "max": 78
+      },
+      "planning": {
+        "mean": 19.310367135928075,
+        "median": 9.356600000000071,
+        "p95": 63.86799999999948,
+        "max": 155.69949999999972
+      },
+      "wall": {
+        "mean": 3564.0455690000003,
+        "median": 3382.0085,
+        "p95": 5980.7776,
+        "max": 7933.0532
+      }
+    }
+  },
+  "changed": [
+    {
+      "seed": 402009,
+      "before": false,
+      "after": true
+    },
+    {
+      "seed": 402022,
+      "before": false,
+      "after": true
+    },
+    {
+      "seed": 402028,
+      "before": true,
+      "after": false
+    },
+    {
+      "seed": 402029,
+      "before": false,
+      "after": true
+    },
+    {
+      "seed": 402034,
+      "before": false,
+      "after": true
+    },
+    {
+      "seed": 402054,
+      "before": true,
+      "after": false
+    },
+    {
+      "seed": 402064,
+      "before": false,
+      "after": true
+    },
+    {
+      "seed": 402069,
+      "before": false,
+      "after": true
+    },
+    {
+      "seed": 402082,
+      "before": false,
+      "after": true
+    },
+    {
+      "seed": 402083,
+      "before": false,
+      "after": true
+    },
+    {
+      "seed": 402086,
+      "before": false,
+      "after": true
+    }
+  ],
+  "hashesMatch": true
+}

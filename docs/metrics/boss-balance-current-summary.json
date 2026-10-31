@@ -1,0 +1,255 @@
+{
+  "scope": "Single frozen current policy, 10 games per boss; BOT outcomes are not human win rates.",
+  "seeds": "408101–408110",
+  "attempted": 60,
+  "completed": 60,
+  "rows": [
+    {
+      "boss": "banker",
+      "attempted": 10,
+      "completed": 10,
+      "invalid": [],
+      "hp": 2650,
+      "bossWins": 10,
+      "botWins": 0,
+      "finalCanastras": {
+        "suja": 21,
+        "limpa": 16,
+        "real": 0,
+        "asas": 0
+      },
+      "reachedPerGame": {
+        "suja": 2.1,
+        "limpa": 1.6,
+        "real": 0,
+        "asas": 0
+      },
+      "aaDistribution": {
+        "0": 10,
+        "1": 0,
+        "2+": 0
+      },
+      "mainDamageMean": 992.5,
+      "daggerMean": 0,
+      "auxDamageMean": 0,
+      "healingMean": 0,
+      "daughterHealingMean": 0,
+      "absorbedMean": 0,
+      "remainingHpMean": 1657.5,
+      "deadMean": 0.9,
+      "turnsMean": 44.6,
+      "reasons": {
+        "max_debt": 10
+      },
+      "stockAtEndMean": 18.5,
+      "resourceAtEndMean": 100
+    },
+    {
+      "boss": "dominadora",
+      "attempted": 10,
+      "completed": 10,
+      "invalid": [],
+      "hp": 2800,
+      "bossWins": 9,
+      "botWins": 1,
+      "finalCanastras": {
+        "suja": 41,
+        "limpa": 31,
+        "real": 2,
+        "asas": 2
+      },
+      "reachedPerGame": {
+        "suja": 4.1,
+        "limpa": 3.5,
+        "real": 0.2,
+        "asas": 0.2
+      },
+      "aaDistribution": {
+        "0": 8,
+        "1": 2,
+        "2+": 0
+      },
+      "mainDamageMean": 2162,
+      "daggerMean": 0,
+      "auxDamageMean": 0,
+      "healingMean": 567.5,
+      "daughterHealingMean": 0,
+      "absorbedMean": 0,
+      "remainingHpMean": 1205.5,
+      "deadMean": 1.9,
+      "turnsMean": 68.2,
+      "reasons": {
+        "boss_defeated": 1,
+        "resources_exhausted": 7,
+        "both_players_dominated": 2
+      },
+      "stockAtEndMean": 2.5,
+      "resourceAtEndMean": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "attempted": 10,
+      "completed": 10,
+      "invalid": [],
+      "hp": 2300,
+      "bossWins": 10,
+      "botWins": 0,
+      "finalCanastras": {
+        "suja": 32,
+        "limpa": 12,
+        "real": 1,
+        "asas": 0
+      },
+      "reachedPerGame": {
+        "suja": 3.2,
+        "limpa": 1.4,
+        "real": 0.1,
+        "asas": 0
+      },
+      "aaDistribution": {
+        "0": 10,
+        "1": 0,
+        "2+": 0
+      },
+      "mainDamageMean": 1122.5,
+      "daggerMean": 0,
+      "auxDamageMean": 0,
+      "healingMean": 264,
+      "daughterHealingMean": 0,
+      "absorbedMean": 18,
+      "remainingHpMean": 1441.5,
+      "deadMean": 1.4,
+      "turnsMean": 43,
+      "reasons": {
+        "max_bloom": 10
+      },
+      "stockAtEndMean": 24.5,
+      "resourceAtEndMean": 10
+    },
+    {
+      "boss": "nehelenia",
+      "attempted": 10,
+      "completed": 10,
+      "invalid": [],
+      "hp": 2400,
+      "bossWins": 7,
+      "botWins": 3,
+      "finalCanastras": {
+        "suja": 34,
+        "limpa": 21,
+        "real": 0,
+        "asas": 3
+      },
+      "reachedPerGame": {
+        "suja": 3.5,
+        "limpa": 2.4,
+        "real": 0.1,
+        "asas": 0.3
+      },
+      "aaDistribution": {
+        "0": 7,
+        "1": 3,
+        "2+": 0
+      },
+      "mainDamageMean": 1644,
+      "daggerMean": 0,
+      "auxDamageMean": 0,
+      "healingMean": 0,
+      "daughterHealingMean": 0,
+      "absorbedMean": 0,
+      "remainingHpMean": 756,
+      "deadMean": 1.5,
+      "turnsMean": 54.5,
+      "reasons": {
+        "five_dream_mirrors": 6,
+        "boss_defeated": 3,
+        "resources_exhausted": 1
+      },
+      "stockAtEndMean": 16.5,
+      "resourceAtEndMean": 4.43
+    },
+    {
+      "boss": "nemesis",
+      "attempted": 10,
+      "completed": 10,
+      "invalid": [],
+      "hp": 2500,
+      "bossWins": 9,
+      "botWins": 1,
+      "finalCanastras": {
+        "suja": 47,
+        "limpa": 30,
+        "real": 3,
+        "asas": 1
+      },
+      "reachedPerGame": {
+        "suja": 4.9,
+        "limpa": 3.4,
+        "real": 0.4,
+        "asas": 0.1
+      },
+      "aaDistribution": {
+        "0": 9,
+        "1": 1,
+        "2+": 0
+      },
+      "mainDamageMean": 1668.5,
+      "daggerMean": 0,
+      "auxDamageMean": 409,
+      "healingMean": 86,
+      "daughterHealingMean": 0,
+      "absorbedMean": 0,
+      "remainingHpMean": 917.5,
+      "deadMean": 2,
+      "turnsMean": 68.9,
+      "reasons": {
+        "resources_exhausted": 6,
+        "boss_defeated": 1,
+        "max_infection": 3
+      },
+      "stockAtEndMean": 4,
+      "resourceAtEndMean": 73.2
+    },
+    {
+      "boss": "dimitrescu",
+      "attempted": 10,
+      "completed": 10,
+      "invalid": [],
+      "hp": 2000,
+      "bossWins": 10,
+      "botWins": 0,
+      "finalCanastras": {
+        "suja": 35,
+        "limpa": 22,
+        "real": 3,
+        "asas": 2
+      },
+      "reachedPerGame": {
+        "suja": 3.7,
+        "limpa": 2.6,
+        "real": 0.5,
+        "asas": 0.2
+      },
+      "aaDistribution": {
+        "0": 8,
+        "1": 2,
+        "2+": 0
+      },
+      "mainDamageMean": 943.5,
+      "daggerMean": 334.7,
+      "auxDamageMean": 634.6,
+      "healingMean": 970.4,
+      "daughterHealingMean": 390,
+      "absorbedMean": 170.5,
+      "remainingHpMean": 1692.2,
+      "deadMean": 1.6,
+      "turnsMean": 73.9,
+      "reasons": {
+        "resources_exhausted": 8,
+        "max_blood": 2
+      },
+      "stockAtEndMean": 1.2,
+      "resourceAtEndMean": 71.6
+    }
+  ]
+}

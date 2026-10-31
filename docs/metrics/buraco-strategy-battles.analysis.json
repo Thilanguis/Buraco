@@ -1,0 +1,905 @@
+{
+  "source": "docs/metrics/buraco-strategy-battles.json",
+  "validPairs": 30,
+  "invalid": [],
+  "byBoss": [
+    {
+      "boss": "banker",
+      "policies": {
+        "before": {
+          "n": 5,
+          "wins": 0,
+          "damage": 4825,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 3,
+          "kinds": {
+            "suja": 8,
+            "limpa": 9,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1685,
+            "median": 1740,
+            "p95": 2270,
+            "max": 2270
+          },
+          "reasons": {
+            "max_debt": 5
+          },
+          "decisions": {
+            "count": 345,
+            "noPositive": 229,
+            "wildSpent": 6,
+            "cleanSacrifices": 0,
+            "deadPlans": 3
+          },
+          "planning": {
+            "mean": 23.630295362318837,
+            "median": 21.713700000000017,
+            "p95": 57.774299999999926,
+            "max": 90.93539999999985
+          },
+          "wall": 16563.5831,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 185,
+            "discardPurchases": 24,
+            "playedWildcards": 15,
+            "naturalTwos": 14,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 229,
+            "bossObjectives": {
+              "bossAbility:fixed_interest:resolved": 26,
+              "bossAbility:credit_block:resolved": 15,
+              "bossAbility:credit_limit:resolved": 22,
+              "bossAbility:maintenance_fee:resolved": 15,
+              "bossAbility:pledge:resolved": 6,
+              "bossAbility:suit_audit:resolved": 12,
+              "bossAbility:discard_surcharge:resolved": 9,
+              "bossAbility:compound_interest:resolved": 9
+            },
+            "specialPointsAtEnd": {
+              "mean": 45,
+              "median": 50,
+              "p95": 75,
+              "max": 75
+            },
+            "deathsByResource": {}
+          }
+        },
+        "after": {
+          "n": 5,
+          "wins": 0,
+          "damage": 4825,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 3,
+          "kinds": {
+            "suja": 8,
+            "limpa": 9,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1685,
+            "median": 1740,
+            "p95": 2270,
+            "max": 2270
+          },
+          "reasons": {
+            "max_debt": 5
+          },
+          "decisions": {
+            "count": 345,
+            "noPositive": 229,
+            "wildSpent": 6,
+            "cleanSacrifices": 0,
+            "deadPlans": 3
+          },
+          "planning": {
+            "mean": 24.737558550724646,
+            "median": 21.45600000000013,
+            "p95": 63.560199999999895,
+            "max": 96.43329999999969
+          },
+          "wall": 17142.0654,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 185,
+            "discardPurchases": 24,
+            "playedWildcards": 15,
+            "naturalTwos": 14,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 229,
+            "bossObjectives": {
+              "bossAbility:fixed_interest:resolved": 26,
+              "bossAbility:credit_block:resolved": 15,
+              "bossAbility:credit_limit:resolved": 22,
+              "bossAbility:maintenance_fee:resolved": 15,
+              "bossAbility:pledge:resolved": 6,
+              "bossAbility:suit_audit:resolved": 12,
+              "bossAbility:discard_surcharge:resolved": 9,
+              "bossAbility:compound_interest:resolved": 9
+            },
+            "specialPointsAtEnd": {
+              "mean": 45,
+              "median": 50,
+              "p95": 75,
+              "max": 75
+            },
+            "deathsByResource": {}
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "dominadora",
+      "policies": {
+        "before": {
+          "n": 5,
+          "wins": 0,
+          "damage": 9545,
+          "auxiliary": 0,
+          "healing": 1365,
+          "dead": 10,
+          "kinds": {
+            "suja": 25,
+            "limpa": 8,
+            "real": 2,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1164,
+            "median": 1255,
+            "p95": 1660,
+            "max": 1660
+          },
+          "reasons": {
+            "both_players_dominated": 2,
+            "resources_exhausted": 3
+          },
+          "decisions": {
+            "count": 540,
+            "noPositive": 336,
+            "wildSpent": 19,
+            "cleanSacrifices": 1,
+            "deadPlans": 14
+          },
+          "planning": {
+            "mean": 285.7441142592594,
+            "median": 28.890700000000038,
+            "p95": 573.4839999999999,
+            "max": 22235.7581
+          },
+          "wall": 225806.34219999998,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 297,
+            "discardPurchases": 39,
+            "playedWildcards": 28,
+            "naturalTwos": 24,
+            "cleanCanastrasDirtied": 1,
+            "itemsUsed": 0,
+            "turns": 336,
+            "bossObjectives": {
+              "bossAbility:exposure:resolved": 29,
+              "bossAbility:iron_etiquette:resolved": 24,
+              "dominatrixOrder::obeyed": 32,
+              "bossAbility:forced_choice:resolved": 27,
+              "bossAbility:favorite:resolved": 12,
+              "bossAbility:collar:resolved": 21,
+              "bossAbility:hands_tied:resolved": 10,
+              "bossAbility:forced_swap:resolved": 15,
+              "bossAbility:absolute_control:resolved": 5,
+              "bossAbility:separation:resolved": 8,
+              "bossAbility:break_will:resolved": 4,
+              "bossAbility:possession:resolved": 6,
+              "bossAbility:final_order:resolved": 2,
+              "bossAbility:double_collar:resolved": 5,
+              "dominatrixOrder::disobeyed": 1
+            },
+            "specialPointsAtEnd": {
+              "mean": 65,
+              "median": 50,
+              "p95": 125,
+              "max": 125
+            },
+            "deathsByResource": {}
+          }
+        },
+        "after": {
+          "n": 5,
+          "wins": 0,
+          "damage": 9545,
+          "auxiliary": 0,
+          "healing": 1365,
+          "dead": 10,
+          "kinds": {
+            "suja": 25,
+            "limpa": 8,
+            "real": 2,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1164,
+            "median": 1255,
+            "p95": 1660,
+            "max": 1660
+          },
+          "reasons": {
+            "both_players_dominated": 2,
+            "resources_exhausted": 3
+          },
+          "decisions": {
+            "count": 540,
+            "noPositive": 336,
+            "wildSpent": 19,
+            "cleanSacrifices": 1,
+            "deadPlans": 14
+          },
+          "planning": {
+            "mean": 213.55753222222222,
+            "median": 21.81029999999737,
+            "p95": 557.5335000000001,
+            "max": 13238.9032
+          },
+          "wall": 170737.48570000002,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 297,
+            "discardPurchases": 39,
+            "playedWildcards": 28,
+            "naturalTwos": 24,
+            "cleanCanastrasDirtied": 1,
+            "itemsUsed": 0,
+            "turns": 336,
+            "bossObjectives": {
+              "bossAbility:exposure:resolved": 29,
+              "bossAbility:iron_etiquette:resolved": 24,
+              "dominatrixOrder::obeyed": 32,
+              "bossAbility:forced_choice:resolved": 27,
+              "bossAbility:favorite:resolved": 12,
+              "bossAbility:collar:resolved": 21,
+              "bossAbility:hands_tied:resolved": 10,
+              "bossAbility:forced_swap:resolved": 15,
+              "bossAbility:absolute_control:resolved": 5,
+              "bossAbility:separation:resolved": 8,
+              "bossAbility:break_will:resolved": 4,
+              "bossAbility:possession:resolved": 6,
+              "bossAbility:final_order:resolved": 2,
+              "bossAbility:double_collar:resolved": 5,
+              "dominatrixOrder::disobeyed": 1
+            },
+            "specialPointsAtEnd": {
+              "mean": 65,
+              "median": 50,
+              "p95": 125,
+              "max": 125
+            },
+            "deathsByResource": {}
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "policies": {
+        "before": {
+          "n": 5,
+          "wins": 0,
+          "damage": 8975,
+          "auxiliary": 0,
+          "healing": 1672,
+          "dead": 8,
+          "kinds": {
+            "suja": 16,
+            "limpa": 6,
+            "real": 2,
+            "asas": 2
+          },
+          "hpLoss": {
+            "mean": 899.4,
+            "median": 695,
+            "p95": 2045,
+            "max": 2045
+          },
+          "reasons": {
+            "max_bloom": 4,
+            "resources_exhausted": 1
+          },
+          "decisions": {
+            "count": 465,
+            "noPositive": 281,
+            "wildSpent": 23,
+            "cleanSacrifices": 0,
+            "deadPlans": 13
+          },
+          "planning": {
+            "mean": 28.83076258064516,
+            "median": 13.950000000000045,
+            "p95": 96.92599999999948,
+            "max": 453.5464000000002
+          },
+          "wall": 28146.095400000002,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 249,
+            "discardPurchases": 32,
+            "playedWildcards": 25,
+            "naturalTwos": 17,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 281,
+            "bossObjectives": {
+              "bossAbility:living_seed:resolved": 35,
+              "natureThreat:seed:success": 17,
+              "bossAbility:hungry_root:resolved": 24,
+              "natureThreat:root:failed": 39,
+              "natureThreat:seed:cancelled": 10,
+              "natureThreat:seed:failed": 8,
+              "natureThreat:root:success": 12,
+              "bossAbility:restorative_dew:resolved": 27,
+              "natureThreat:dew:failed": 20,
+              "bossAbility:twin_vines:resolved": 16,
+              "natureThreat:twin_root:failed": 23,
+              "bossAbility:discard_pollen:resolved": 7,
+              "natureThreat:pollen:cancelled": 6,
+              "natureThreat:twin_root:success": 8,
+              "bossAbility:graft:resolved": 6,
+              "natureThreat:graft:success": 3,
+              "bossAbility:royal_bloom:resolved": 3,
+              "natureThreat:royal_pollen:failed": 1,
+              "natureThreat:royal_seed:cancelled": 1,
+              "natureThreat:royal_root:success": 2,
+              "bossAbility:emerald_cocoon:resolved": 4,
+              "natureThreat:dew:success": 6,
+              "bossAbility:harvest:resolved": 7,
+              "natureThreat:harvest:failed": 1,
+              "natureThreat:harvest:success": 6,
+              "natureThreat:graft:failed": 3,
+              "natureThreat:pollen:failed": 1,
+              "natureThreat:royal_seed:failed": 1,
+              "natureThreat:royal_root:failed": 1,
+              "natureThreat:royal_pollen:cancelled": 2,
+              "natureThreat:royal_seed:success": 1
+            },
+            "specialPointsAtEnd": {
+              "mean": 90,
+              "median": 75,
+              "p95": 150,
+              "max": 150
+            },
+            "deathsByResource": {}
+          }
+        },
+        "after": {
+          "n": 5,
+          "wins": 0,
+          "damage": 8975,
+          "auxiliary": 0,
+          "healing": 1672,
+          "dead": 8,
+          "kinds": {
+            "suja": 16,
+            "limpa": 6,
+            "real": 2,
+            "asas": 2
+          },
+          "hpLoss": {
+            "mean": 899.4,
+            "median": 695,
+            "p95": 2045,
+            "max": 2045
+          },
+          "reasons": {
+            "max_bloom": 4,
+            "resources_exhausted": 1
+          },
+          "decisions": {
+            "count": 465,
+            "noPositive": 281,
+            "wildSpent": 23,
+            "cleanSacrifices": 0,
+            "deadPlans": 13
+          },
+          "planning": {
+            "mean": 29.81708537634406,
+            "median": 14.787000000000006,
+            "p95": 107.35570000000007,
+            "max": 266.5252999999998
+          },
+          "wall": 29492.2602,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 249,
+            "discardPurchases": 32,
+            "playedWildcards": 25,
+            "naturalTwos": 17,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 281,
+            "bossObjectives": {
+              "bossAbility:living_seed:resolved": 35,
+              "natureThreat:seed:success": 17,
+              "bossAbility:hungry_root:resolved": 24,
+              "natureThreat:root:failed": 39,
+              "natureThreat:seed:cancelled": 10,
+              "natureThreat:seed:failed": 8,
+              "natureThreat:root:success": 12,
+              "bossAbility:restorative_dew:resolved": 27,
+              "natureThreat:dew:failed": 20,
+              "bossAbility:twin_vines:resolved": 16,
+              "natureThreat:twin_root:failed": 23,
+              "bossAbility:discard_pollen:resolved": 7,
+              "natureThreat:pollen:cancelled": 6,
+              "natureThreat:twin_root:success": 8,
+              "bossAbility:graft:resolved": 6,
+              "natureThreat:graft:success": 3,
+              "bossAbility:royal_bloom:resolved": 3,
+              "natureThreat:royal_pollen:failed": 1,
+              "natureThreat:royal_seed:cancelled": 1,
+              "natureThreat:royal_root:success": 2,
+              "bossAbility:emerald_cocoon:resolved": 4,
+              "natureThreat:dew:success": 6,
+              "bossAbility:harvest:resolved": 7,
+              "natureThreat:harvest:failed": 1,
+              "natureThreat:harvest:success": 6,
+              "natureThreat:graft:failed": 3,
+              "natureThreat:pollen:failed": 1,
+              "natureThreat:royal_seed:failed": 1,
+              "natureThreat:royal_root:failed": 1,
+              "natureThreat:royal_pollen:cancelled": 2,
+              "natureThreat:royal_seed:success": 1
+            },
+            "specialPointsAtEnd": {
+              "mean": 90,
+              "median": 75,
+              "p95": 150,
+              "max": 150
+            },
+            "deathsByResource": {}
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "nehelenia",
+      "policies": {
+        "before": {
+          "n": 5,
+          "wins": 3,
+          "damage": 9715,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 10,
+          "kinds": {
+            "suja": 24,
+            "limpa": 6,
+            "real": 1,
+            "asas": 2
+          },
+          "hpLoss": {
+            "mean": 1142.5,
+            "median": 1520,
+            "p95": 1520,
+            "max": 1520
+          },
+          "reasons": {
+            "five_dream_mirrors": 2
+          },
+          "decisions": {
+            "count": 498,
+            "noPositive": 297,
+            "wildSpent": 19,
+            "cleanSacrifices": 0,
+            "deadPlans": 18
+          },
+          "planning": {
+            "mean": 37.94077309236944,
+            "median": 15.358200000000124,
+            "p95": 145.28220000000056,
+            "max": 646.0107000000003
+          },
+          "wall": 36454.5908,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 270,
+            "discardPurchases": 39,
+            "playedWildcards": 27,
+            "naturalTwos": 20,
+            "cleanCanastrasDirtied": 1,
+            "itemsUsed": 0,
+            "turns": 309,
+            "bossObjectives": {
+              "bossAbility:follow_reflection:resolved": 32,
+              "bossAbility:hawk_suit:resolved": 16,
+              "bossAbility:fish_marked_card:resolved": 20,
+              "bossAbility:tiger_prey:resolved": 11,
+              "dreamMirror::stolen": 55,
+              "bossAbility:tiger_link:resolved": 15,
+              "bossAbility:mirrored_meld:resolved": 18,
+              "bossAbility:mirror_prison:resolved": 9,
+              "bossAbility:fish_inverted:resolved": 6,
+              "bossAbility:discard_mirror:resolved": 12,
+              "bossAbility:hawk_watch:resolved": 6,
+              "bossAbility:eternal_nightmare:resolved": 9
+            },
+            "specialPointsAtEnd": {
+              "mean": 85,
+              "median": 75,
+              "p95": 150,
+              "max": 150
+            },
+            "deathsByResource": {}
+          }
+        },
+        "after": {
+          "n": 5,
+          "wins": 3,
+          "damage": 9715,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 10,
+          "kinds": {
+            "suja": 24,
+            "limpa": 5,
+            "real": 1,
+            "asas": 2
+          },
+          "hpLoss": {
+            "mean": 1142.5,
+            "median": 1520,
+            "p95": 1520,
+            "max": 1520
+          },
+          "reasons": {
+            "five_dream_mirrors": 2
+          },
+          "decisions": {
+            "count": 496,
+            "noPositive": 297,
+            "wildSpent": 19,
+            "cleanSacrifices": 0,
+            "deadPlans": 18
+          },
+          "planning": {
+            "mean": 33.16089657258065,
+            "median": 12.308599999999842,
+            "p95": 128.21069999999997,
+            "max": 789.0828000000001
+          },
+          "wall": 30387.0307,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 270,
+            "discardPurchases": 39,
+            "playedWildcards": 27,
+            "naturalTwos": 19,
+            "cleanCanastrasDirtied": 1,
+            "itemsUsed": 0,
+            "turns": 309,
+            "bossObjectives": {
+              "bossAbility:follow_reflection:resolved": 32,
+              "bossAbility:hawk_suit:resolved": 16,
+              "bossAbility:fish_marked_card:resolved": 20,
+              "bossAbility:tiger_prey:resolved": 11,
+              "dreamMirror::stolen": 54,
+              "bossAbility:tiger_link:resolved": 15,
+              "bossAbility:mirrored_meld:resolved": 18,
+              "bossAbility:mirror_prison:resolved": 9,
+              "bossAbility:fish_inverted:resolved": 6,
+              "bossAbility:discard_mirror:resolved": 12,
+              "bossAbility:hawk_watch:resolved": 6,
+              "bossAbility:eternal_nightmare:resolved": 9
+            },
+            "specialPointsAtEnd": {
+              "mean": 80,
+              "median": 75,
+              "p95": 125,
+              "max": 125
+            },
+            "deathsByResource": {}
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "nemesis",
+      "policies": {
+        "before": {
+          "n": 5,
+          "wins": 0,
+          "damage": 7055,
+          "auxiliary": 2340,
+          "healing": 315,
+          "dead": 10,
+          "kinds": {
+            "suja": 26,
+            "limpa": 14,
+            "real": 0,
+            "asas": 1
+          },
+          "hpLoss": {
+            "mean": 1152,
+            "median": 965,
+            "p95": 1690,
+            "max": 1690
+          },
+          "reasons": {
+            "resources_exhausted": 4,
+            "max_infection": 1
+          },
+          "decisions": {
+            "count": 572,
+            "noPositive": 339,
+            "wildSpent": 24,
+            "cleanSacrifices": 0,
+            "deadPlans": 15
+          },
+          "planning": {
+            "mean": 43.59674003496503,
+            "median": 27.8091,
+            "p95": 135.42500000000018,
+            "max": 332.03859999999986
+          },
+          "wall": 48607.7903,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 296,
+            "discardPurchases": 43,
+            "playedWildcards": 33,
+            "naturalTwos": 22,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 339,
+            "bossObjectives": {
+              "bossAbility:horde_invasion:resolved": 31,
+              "nemesisObjective::resolved": 86,
+              "bossAbility:infectious_tentacle:resolved": 28,
+              "bossAbility:contaminated_zone:resolved": 9,
+              "bossAbility:stars_hunt:resolved": 42,
+              "bossAbility:horde_command:resolved": 12,
+              "bossAbility:rocket_launcher:resolved": 15,
+              "bossAbility:tentacle_barrage:resolved": 6,
+              "bossAbility:omega_outbreak:resolved": 6,
+              "bossAbility:stars_extermination:resolved": 10,
+              "bossAbility:parasite_regeneration:resolved": 3,
+              "bossAbility:viral_reanimation:resolved": 4
+            },
+            "specialPointsAtEnd": {
+              "mean": 90,
+              "median": 100,
+              "p95": 150,
+              "max": 150
+            },
+            "deathsByResource": {}
+          }
+        },
+        "after": {
+          "n": 5,
+          "wins": 0,
+          "damage": 7055,
+          "auxiliary": 2340,
+          "healing": 315,
+          "dead": 10,
+          "kinds": {
+            "suja": 26,
+            "limpa": 14,
+            "real": 0,
+            "asas": 1
+          },
+          "hpLoss": {
+            "mean": 1152,
+            "median": 965,
+            "p95": 1690,
+            "max": 1690
+          },
+          "reasons": {
+            "resources_exhausted": 4,
+            "max_infection": 1
+          },
+          "decisions": {
+            "count": 572,
+            "noPositive": 339,
+            "wildSpent": 24,
+            "cleanSacrifices": 0,
+            "deadPlans": 15
+          },
+          "planning": {
+            "mean": 39.14248321678321,
+            "median": 25.857700000000023,
+            "p95": 122.6882999999998,
+            "max": 349.7568
+          },
+          "wall": 43498.2822,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 296,
+            "discardPurchases": 43,
+            "playedWildcards": 33,
+            "naturalTwos": 22,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 339,
+            "bossObjectives": {
+              "bossAbility:horde_invasion:resolved": 31,
+              "nemesisObjective::resolved": 86,
+              "bossAbility:infectious_tentacle:resolved": 28,
+              "bossAbility:contaminated_zone:resolved": 9,
+              "bossAbility:stars_hunt:resolved": 42,
+              "bossAbility:horde_command:resolved": 12,
+              "bossAbility:rocket_launcher:resolved": 15,
+              "bossAbility:tentacle_barrage:resolved": 6,
+              "bossAbility:omega_outbreak:resolved": 6,
+              "bossAbility:stars_extermination:resolved": 10,
+              "bossAbility:parasite_regeneration:resolved": 3,
+              "bossAbility:viral_reanimation:resolved": 4
+            },
+            "specialPointsAtEnd": {
+              "mean": 90,
+              "median": 100,
+              "p95": 150,
+              "max": 150
+            },
+            "deathsByResource": {}
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "dimitrescu",
+      "policies": {
+        "before": {
+          "n": 5,
+          "wins": 0,
+          "damage": 2255,
+          "auxiliary": 3621,
+          "healing": 2769,
+          "dead": 9,
+          "kinds": {
+            "suja": 20,
+            "limpa": 3,
+            "real": 0,
+            "asas": 1
+          },
+          "hpLoss": {
+            "mean": 1768,
+            "median": 1995,
+            "p95": 2000,
+            "max": 2000
+          },
+          "reasons": {
+            "resources_exhausted": 3,
+            "max_blood": 2
+          },
+          "decisions": {
+            "count": 489,
+            "noPositive": 334,
+            "wildSpent": 22,
+            "cleanSacrifices": 0,
+            "deadPlans": 9
+          },
+          "planning": {
+            "mean": 25.26153087934563,
+            "median": 10.331299999999999,
+            "p95": 102.08860000000004,
+            "max": 201.73209999999995
+          },
+          "wall": 27461.9056,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 302,
+            "discardPurchases": 32,
+            "playedWildcards": 28,
+            "naturalTwos": 13,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 40,
+            "turns": 334,
+            "bossObjectives": {
+              "bossAbility:blood_tithe:resolved": 47,
+              "bossAbility:crimson_brand:resolved": 23,
+              "bossAbility:impure_blood:resolved": 43,
+              "bossAbility:red_wine:resolved": 10,
+              "bossAbility:three_daughters:resolved": 10,
+              "bossAbility:cassandra_dead_feast:resolved": 5,
+              "bossAbility:crimson_clot:resolved": 17,
+              "bossAbility:castle_lockdown:resolved": 9
+            },
+            "specialPointsAtEnd": {
+              "mean": 35,
+              "median": 25,
+              "p95": 100,
+              "max": 100
+            },
+            "deathsByResource": {}
+          }
+        },
+        "after": {
+          "n": 5,
+          "wins": 0,
+          "damage": 2255,
+          "auxiliary": 3621,
+          "healing": 2769,
+          "dead": 9,
+          "kinds": {
+            "suja": 20,
+            "limpa": 3,
+            "real": 0,
+            "asas": 1
+          },
+          "hpLoss": {
+            "mean": 1768,
+            "median": 1995,
+            "p95": 2000,
+            "max": 2000
+          },
+          "reasons": {
+            "resources_exhausted": 3,
+            "max_blood": 2
+          },
+          "decisions": {
+            "count": 489,
+            "noPositive": 334,
+            "wildSpent": 22,
+            "cleanSacrifices": 0,
+            "deadPlans": 9
+          },
+          "planning": {
+            "mean": 21.979269938650294,
+            "median": 9.335900000000038,
+            "p95": 82.86340000000018,
+            "max": 118.83010000000002
+          },
+          "wall": 24301.6841,
+          "special": 0,
+          "observed": {
+            "stockPurchases": 302,
+            "discardPurchases": 32,
+            "playedWildcards": 28,
+            "naturalTwos": 13,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 40,
+            "turns": 334,
+            "bossObjectives": {
+              "bossAbility:blood_tithe:resolved": 47,
+              "bossAbility:crimson_brand:resolved": 23,
+              "bossAbility:impure_blood:resolved": 43,
+              "bossAbility:red_wine:resolved": 10,
+              "bossAbility:three_daughters:resolved": 10,
+              "bossAbility:cassandra_dead_feast:resolved": 5,
+              "bossAbility:crimson_clot:resolved": 17,
+              "bossAbility:castle_lockdown:resolved": 9
+            },
+            "specialPointsAtEnd": {
+              "mean": 35,
+              "median": 25,
+              "p95": 100,
+              "max": 100
+            },
+            "deathsByResource": {}
+          }
+        }
+      },
+      "changed": []
+    }
+  ],
+  "audits": [],
+  "provenance": {
+    "inputSha256": "8a42601ff028e18a97865e5ec4bed2f6ab4ef03a0f4c1709115267da3dce7bb8",
+    "reference": "Current bounded heuristic auditor, independent of the observed policy in each row",
+    "hashes": {
+      "scripts/cooperative-deep-analysis.mjs": "8eaa4779daa9da3edc11db1e0e7ced54fe092e4f1d3baa56cf43f47ef1badcca",
+      "js/boss/boss-bot-strategy.js": "fd65357c74428a65097670ed016238aaa665eae10c6ae34eadcc40d3455b806c",
+      "js/boss/boss-engine.js": "7b10a6ca2c42c39efe7a78ad106fd2a90583f9f5bab610f78325579f596ee82e"
+    }
+  }
+}

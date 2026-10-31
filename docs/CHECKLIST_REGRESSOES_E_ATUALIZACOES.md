@@ -1,6 +1,12 @@
 # CHECKLIST DE REGRESSÕES E ATUALIZAÇÕES — BURACO
 
+> Estado vigente em 31/10/2026: avaliação do Lixo reconhece contribuições naturais longas conhecidas, preserva a referência pré-compra corrigida e não usa a proteção absoluta de dez cartas. [Fechamento e playtest local](FECHAMENTO_LIXO_PLAYTEST_2026-10-31.md). Última suíte: 1.673 testes, 1.669 aprovados (após remover três testes duplicados idênticos), zero falhas e quatro ignorados históricos. [Rodada final de 60 partidas](BALANCEAMENTO_ATUAL_60_PARTIDAS_2026-10-31.md): 55 vitórias dos chefes contra BOTs; isso não estima a meta humana de 70%. HPs e regras mantidos. Não reabrir a otimização nesta fase; próximo passo: playtest humano. Referências datadas abaixo descrevem seus respectivos lotes.
+
+**Revisão estratégica de 30/10:** preservar a escolha canônica de Jogo Espelhado e o tratamento de Fish Eye/Olho do Falcão no descarte; não valorar carta Morta como Joker utilizável. A revisão final não deve drenar cartas retidas em jogos sujos. A busca de seis ações é diagnóstica e permanece desligada na política ativa após regressões pareadas. Não habilitar somente por aumento da nota heurística ou aprovação unitária. Especial mantém ativador humano. [Casos, testes e evidências](RELATORIO_REVISAO_ESTRATEGICA_COOPERATIVA_2026-10-30.md).
+
 **Referência vigente — 13/10/2026:** valores e mecânicas atuais na [documentação funcional](DOCUMENTACAO_CHEFE_DA_MESA.md); status no [checklist de playtest](CHECKLIST_PLAYTEST_CHEFES_2026-10-10_ATUALIZADO.md). Relatos/valores datados abaixo são rastreabilidade histórica, não autorização para reverter pacotes posteriores.
+
+**BOT cooperativo — revisão de 29/10:** preservar vagas para a quantidade exata de Siga o Reflexo; valorar obrigações próprias cobradas ao fim da rodada sem simular falha garantida do parceiro. Ordens de alimentar/evoluir exigem teste de contribuição legal conhecida e saída segura; Joker na mão não prova viabilidade. Verificar isolamento de objetos/arrays entre projeções, reload/undo/cancelamento e limites adaptativos. Não reaproveitar caches entre decisões nem consultar identidades do parceiro, Monte ou Mortos. [Evidências e experimento preparado](ARQUIVO_HISTORICO/BOT_COOPERATIVO_OTIMIZACAO_2026-10-29.md).
 
 Explosivo vigente100+15 permanente sem stack; petrificações80/110/100/160/160 e piso130; Frasco global por duas oportunidades e Relíquia+20%. Canastras100/200/500/1000, HPs e nerfs conforme a especificação. Seis PNGs/MP3s do Especial e barra ao lado do X já implementados; homologação humana/hardware permanece separada.
 

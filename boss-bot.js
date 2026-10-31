@@ -1,7 +1,7 @@
 // bot.js
 import { cleanDominationMelds, dominationOpeningCards, dominationStockEndgame } from './js/game/domination-strategy.js';
 import { isPlausibleSequenceTriple, planPairIndexesWithTop, plannerFingerprint, observeBossPublicAction, bossStockOpportunityValue } from './js/game/bot-planner.js';
-import { rankBossMoves, rankBossDiscardPickups, rankBossDiscards, selectBossRecoveryDiscardIndex, cooperativeBossPriorities, prepareBossStrategyState, canFinishBossAfterMeld } from './js/boss/boss-bot-strategy.js';
+import { rankBossDiscardPickups, rankBossDiscards, selectBossRecoveryDiscardIndex, cooperativeBossPriorities, prepareBossStrategyState, canFinishBossAfterMeld, planBossTurn, bossFinalNaturalMoves, bossOrderFeasibility, hasPendingBossMirrorChoice } from './js/boss/boss-bot-strategy.js';
 import { MATRIARCH_MAX_FLOWERS } from './js/boss/boss-balance.js';
 
 // Main-thread scheduling only, never game information or a persistent plan.
@@ -794,12 +794,8 @@ export class BossBuracoBot {
       const options = (player.hand || []).filter((card) => card?.id && eligible.has(card.id)).length;
       return options >= 2 ? 0.9 : options === 1 ? 0.8 : 0.5;
     }
-    if (order.type === 'evolve_specific_meld') {
-      const eligible = new Set(order.eligibleCardIds || []);
-      const options = (player.hand || []).filter((card) => card?.id && eligible.has(card.id)).length;
-      return options >= 2 ? 0.82 : options === 1 ? 0.68 : 0.5;
-    }
-    if (order.type === 'feed_specific_meld') return 0.86;
+    if (order.type === 'feed_specific_meld' || order.type === 'evolve_specific_meld')
+      return bossOrderFeasibility(state,player.id,order);
     if (order.type === 'reduce_hand') {
       const excess = Math.max(0, (player.hand?.length || 0) - (Number(order.handLimit) || 0));
       return excess <= 1 ? 0.88 : excess === 2 ? 0.78 : 0.62;
@@ -1065,6 +1061,20 @@ export class BossBuracoBot {
         || engine.hasPendingBossChoice?.()) return;
       prepareBossStrategyState(s);
       observeBossPublicAction(s);
+      if(hasPendingBossMirrorChoice(s,botIndex)){
+        const token=plannerFingerprint(s,botIndex);
+        const choice=await planBossTurn(s,botIndex,[],{onYield:async()=>{
+          await this.cooperativeYield(engine,signal);this.assertPlanCurrent(token,engine,botIndex);
+        }});
+        engine.recordCooperativePlan?.(choice);
+        if(!choice.best)return;
+        this.assertActive(engine,signal);this.assertPlanCurrent(token,engine,botIndex);
+        const move=choice.best.move,index=me.hand.findIndex(c=>c.id===move.cardIds[0]);
+        if(index<0||await engine.executeMeldExtend(botIndex,move.meldIndex,[index])===false)return;
+        await this.paceBetweenActions(engine,signal);
+        if(s.boss.effects.some(e=>e.id==='nehelenia_disoriented'&&e.playerId===me.id))return;
+        continue;
+      }
       const moves=[], keys=new Set(), previews=new Map();
       const blocked=new Set(me.hand.filter(c=>engine.isCardBlocked?.(me.id,c.id,'play')).map(c=>c.id));
       const preview=(meldIndex,cardIds)=>{
@@ -1134,7 +1144,11 @@ export class BossBuracoBot {
         }
       }
       this.assertActive(engine,signal);this.assertPlanCurrent(token,engine,botIndex);
-      const best=rankBossMoves(s,botIndex,moves).find(p=>p.score>0);
+      const decision=await planBossTurn(s,botIndex,moves,{onYield:async()=>{
+        await this.cooperativeYield(engine,signal);this.assertPlanCurrent(token,engine,botIndex);
+      }});
+      const best=decision.best;
+      engine.recordCooperativePlan?.({alternatives:decision.alternatives,planning:decision.planning});
       if (!best) return;
       this.assertActive(engine,signal);this.assertPlanCurrent(token,engine,botIndex);
       const indexes=best.move.cardIds.map(id=>me.hand.findIndex(c=>c.id===id));
@@ -1703,6 +1717,24 @@ export class BossBuracoBot {
     return movedAny;
   }
 
+  static async evaluateFinalBossExtensions(botIndex,engine,signal) {
+    if(typeof engine.executeMeldExtend!=='function')return;
+    for(let attempt=0;attempt<3;attempt++) {
+      this.assertActive(engine,signal);
+      const s=engine.getState(),p=s?.players?.[botIndex];
+      if(!s?.boss || !s.mode?.startsWith('boss_') || s.currentPlayer!==botIndex || s.finished
+        || s.boss.result || engine.hasPendingBossChoice?.() || engine.shouldSkipMelds?.(p.id))return;
+      const token=plannerFingerprint(s,botIndex),team=s.teams[p.teamId];
+      const moves=bossFinalNaturalMoves(s,botIndex).filter(move=>this.canMeldSafely(p,team,move.cardIds.length,engine,
+        this.simulateMeld(team.melds[move.meldIndex],move.cardIds.map(id=>p.hand.find(c=>c.id===id)),engine),{}));
+      const {best}=await planBossTurn(s,botIndex,moves,{maxNodes:0,depth:1});
+      this.assertActive(engine,signal);this.assertPlanCurrent(token,engine,botIndex);
+      if(!best)return;
+      const indexes=best.move.cardIds.map(id=>p.hand.findIndex(c=>c.id===id));
+      if(await engine.executeMeldExtend(botIndex,best.move.meldIndex,indexes)===false)return;
+    }
+  }
+
   static async processDiscard(botIndex, oppTeamId, engine, signal) {
     this.assertActive(engine, signal);
     const beforeItems=engine.getState();
@@ -1711,6 +1743,10 @@ export class BossBuracoBot {
       this.assertActive(engine,signal);
       const afterItems=engine.getState();
       if(afterItems?.finished||afterItems?.boss?.result||afterItems?.currentPlayer!==botIndex)return true;
+    }
+    if(engine.getState()?.mode?.startsWith('boss_') && engine.getState()?.boss) {
+      await this.evaluateFinalBossExtensions(botIndex,engine,signal);
+      const s=engine.getState();if(s.finished||s.boss.result||s.currentPlayer!==botIndex)return true;
     }
     const state = engine.getState();
     if (!state || !state.players || !state.players[botIndex] || !state.teams) {

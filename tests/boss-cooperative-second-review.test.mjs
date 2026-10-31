@@ -83,7 +83,9 @@ test('Wildcard can complete a valuable dirty canastra with scarce resources; no 
   const a=auditWildcardMove(s,0,move);assert.equal(a.spent,1);assert.equal(a.dominated,0);assert.equal(a.useful,1);
 });
 test('Canonical natural 2 is not charged or counted as a wildcard',()=>{
-  const s=scenario();s.players[0].hand=[...run('own',['A','2','3']),card('keep')];
+  // Two legal exits remain: with no Morto and no clean canastra, leaving a
+  // single card after this short opening is not a legal production move.
+  const s=scenario();s.players[0].hand=[...run('own',['A','2','3']),card('keep'),card('spare','Q','♥')];
   const move={meldIndex:null,cardIds:['own:A','own:2','own:3']};
   assert.ok(rankBossMoves(s,0,[move])[0].score>0);
   assert.deepEqual(auditWildcardMove(s,0,move),{spent:0,dominated:0,useful:0,unproved:0,naturalTwos:1,twosWild:0});

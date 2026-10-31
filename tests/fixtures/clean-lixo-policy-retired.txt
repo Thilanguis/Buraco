@@ -1,0 +1,27 @@
+import test from'node:test';import assert from'node:assert/strict';
+import{scenario,card}from'./boss-cooperative-fixture.mjs';
+import{rankBossDiscardPickups}from'../js/boss/boss-bot-strategy.js';
+import{quoteBossDiscardPickup,selectNextBossIntent}from'../js/boss/boss-engine.js';
+const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+function setup(n=10){const s=scenario();s.hasDrawnThisTurn=false;s.teams[0].melds=[ranks.slice(0,n).map((r,j)=>card('b'+j,r,'♣'))];
+ s.players[0].hand=[{id:'joker',rank:'JOKER',joker:true},card('keep','4','♥'),card('other','6','♦')];s.discard=[card('top',ranks[n+1],'♣')];return s;}
+for(const n of [10,11,12])test(`Protect natural ${n}-card construction from a legal wildcard pickup`,()=>{
+ const s=setup(n);if(n===12)s.discard=[{id:'top',rank:'JOKER',joker:true}];assert.equal(quoteBossDiscardPickup(s,0,{meldIndex:0,handCardIds:n===12?[]:['joker']}).allowed,true);
+ const blocked=[],before=JSON.stringify(s),rows=rankBossDiscardPickups(s,0,{onCleanProtection:e=>blocked.push(e)});
+ assert.ok(blocked.length>0);assert.ok(!rows.some(r=>r.intent.meldIndex===0));assert.equal(JSON.stringify(s),before);
+});
+for(const n of [7,9])test(`Preserve previous evaluation for ${n} cards`,()=>{
+ const s=setup(n),blocked=[];assert.ok(rankBossDiscardPickups(s,0,{onCleanProtection:e=>blocked.push(e)}).some(r=>r.intent.meldIndex===0));assert.equal(blocked.length,0);
+});
+test('Empty stock retains the old pickup evaluation',()=>{const s=setup();s.stock=[];assert.ok(rankBossDiscardPickups(s,0).some(r=>r.intent.meldIndex===0));});
+test('Immediate canonical victory permits sacrifice',()=>{const s=setup();s.boss.hp=1;assert.ok(rankBossDiscardPickups(s,0).some(r=>r.diagnostics.cleanLixoProtection?.exception==='victory'));});
+test('A known canonical winning continuation permits sacrifice',()=>{
+ const s=setup();s.boss.hp=200;s.teams[0].melds.push(['3','4','5','6','7','8'].map((r,i)=>card('heart'+i,r,'♥')));
+ s.players[0].hand.push(card('nine','9','♥'));
+ const row=rankBossDiscardPickups(s,0).find(r=>r.diagnostics.cleanLixoProtection?.exception==='victory');
+ assert.ok(row);assert.ok(row.diagnostics.continuations?.some(m=>m.cardIds.includes('nine')));
+});
+test('Canonical deadline survival permits sacrifice',()=>{
+ const s=setup();s.boss.danger=99;s.boss.starsPlayerId=0;s.boss.playersActedThisRound=[1];selectNextBossIntent(s,{debug:true,forcedAbilityId:'stars_hunt'});
+ assert.ok(rankBossDiscardPickups(s,0).some(r=>r.diagnostics.cleanLixoProtection?.exception==='survival'));
+});

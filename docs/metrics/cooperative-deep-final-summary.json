@@ -1,0 +1,340 @@
+{
+  "scope": "Final frozen policy; fresh holdout 403301–403315 by default. Other input cohorts must be labelled separately.",
+  "sources": [
+    "cooperative-deep-final-holdout-15"
+  ],
+  "validPairs": 90,
+  "invalid": 0,
+  "rows": [
+    {
+      "boss": "banker",
+      "policies": {
+        "before": {
+          "n": 15,
+          "wins": 1,
+          "damage": 23515,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 26,
+          "kinds": {
+            "suja": 47,
+            "limpa": 33,
+            "real": 4,
+            "asas": 1
+          },
+          "observed": {
+            "stockPurchases": 543,
+            "discardPurchases": 65,
+            "playedWildcards": 69,
+            "naturalTwos": 43,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 666
+          }
+        },
+        "after": {
+          "n": 15,
+          "wins": 1,
+          "damage": 23515,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 26,
+          "kinds": {
+            "suja": 47,
+            "limpa": 33,
+            "real": 4,
+            "asas": 1
+          },
+          "observed": {
+            "stockPurchases": 543,
+            "discardPurchases": 65,
+            "playedWildcards": 69,
+            "naturalTwos": 43,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 666
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "dominadora",
+      "policies": {
+        "before": {
+          "n": 15,
+          "wins": 2,
+          "damage": 28565,
+          "auxiliary": 0,
+          "healing": 6360,
+          "dead": 29,
+          "kinds": {
+            "suja": 71,
+            "limpa": 32,
+            "real": 2,
+            "asas": 2
+          },
+          "observed": {
+            "stockPurchases": 881,
+            "discardPurchases": 137,
+            "playedWildcards": 87,
+            "naturalTwos": 57,
+            "cleanCanastrasDirtied": 3,
+            "itemsUsed": 0,
+            "turns": 1018
+          }
+        },
+        "after": {
+          "n": 15,
+          "wins": 2,
+          "damage": 28565,
+          "auxiliary": 0,
+          "healing": 6360,
+          "dead": 29,
+          "kinds": {
+            "suja": 71,
+            "limpa": 32,
+            "real": 2,
+            "asas": 2
+          },
+          "observed": {
+            "stockPurchases": 881,
+            "discardPurchases": 137,
+            "playedWildcards": 87,
+            "naturalTwos": 57,
+            "cleanCanastrasDirtied": 3,
+            "itemsUsed": 0,
+            "turns": 1018
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "policies": {
+        "before": {
+          "n": 15,
+          "wins": 0,
+          "damage": 18430,
+          "auxiliary": 0,
+          "healing": 5616,
+          "dead": 20,
+          "kinds": {
+            "suja": 49,
+            "limpa": 20,
+            "real": 3,
+            "asas": 0
+          },
+          "observed": {
+            "stockPurchases": 629,
+            "discardPurchases": 85,
+            "playedWildcards": 73,
+            "naturalTwos": 29,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 714
+          }
+        },
+        "after": {
+          "n": 15,
+          "wins": 0,
+          "damage": 18430,
+          "auxiliary": 0,
+          "healing": 5616,
+          "dead": 20,
+          "kinds": {
+            "suja": 49,
+            "limpa": 20,
+            "real": 3,
+            "asas": 0
+          },
+          "observed": {
+            "stockPurchases": 629,
+            "discardPurchases": 85,
+            "playedWildcards": 73,
+            "naturalTwos": 29,
+            "cleanCanastrasDirtied": 0,
+            "itemsUsed": 0,
+            "turns": 714
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "nehelenia",
+      "policies": {
+        "before": {
+          "n": 15,
+          "wins": 1,
+          "damage": 17290,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 19,
+          "kinds": {
+            "suja": 46,
+            "limpa": 15,
+            "real": 1,
+            "asas": 1
+          },
+          "observed": {
+            "stockPurchases": 687,
+            "discardPurchases": 79,
+            "playedWildcards": 65,
+            "naturalTwos": 31,
+            "cleanCanastrasDirtied": 2,
+            "itemsUsed": 0,
+            "turns": 766
+          }
+        },
+        "after": {
+          "n": 15,
+          "wins": 1,
+          "damage": 19825,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 24,
+          "kinds": {
+            "suja": 45,
+            "limpa": 22,
+            "real": 4,
+            "asas": 0
+          },
+          "observed": {
+            "stockPurchases": 703,
+            "discardPurchases": 105,
+            "playedWildcards": 72,
+            "naturalTwos": 31,
+            "cleanCanastrasDirtied": 1,
+            "itemsUsed": 0,
+            "turns": 808
+          }
+        }
+      },
+      "changed": [
+        {
+          "seed": 403301,
+          "before": true,
+          "after": false
+        },
+        {
+          "seed": 403314,
+          "before": false,
+          "after": true
+        }
+      ]
+    },
+    {
+      "boss": "nemesis",
+      "policies": {
+        "before": {
+          "n": 15,
+          "wins": 3,
+          "damage": 26095,
+          "auxiliary": 5585,
+          "healing": 1200,
+          "dead": 30,
+          "kinds": {
+            "suja": 70,
+            "limpa": 38,
+            "real": 3,
+            "asas": 5
+          },
+          "observed": {
+            "stockPurchases": 888,
+            "discardPurchases": 137,
+            "playedWildcards": 99,
+            "naturalTwos": 55,
+            "cleanCanastrasDirtied": 3,
+            "itemsUsed": 0,
+            "turns": 1025
+          }
+        },
+        "after": {
+          "n": 15,
+          "wins": 3,
+          "damage": 26095,
+          "auxiliary": 5585,
+          "healing": 1200,
+          "dead": 30,
+          "kinds": {
+            "suja": 70,
+            "limpa": 38,
+            "real": 3,
+            "asas": 5
+          },
+          "observed": {
+            "stockPurchases": 888,
+            "discardPurchases": 137,
+            "playedWildcards": 99,
+            "naturalTwos": 55,
+            "cleanCanastrasDirtied": 3,
+            "itemsUsed": 0,
+            "turns": 1025
+          }
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "dimitrescu",
+      "policies": {
+        "before": {
+          "n": 15,
+          "wins": 0,
+          "damage": 17110,
+          "auxiliary": 8536,
+          "healing": 13755,
+          "dead": 24,
+          "kinds": {
+            "suja": 56,
+            "limpa": 35,
+            "real": 4,
+            "asas": 3
+          },
+          "observed": {
+            "stockPurchases": 898,
+            "discardPurchases": 110,
+            "playedWildcards": 79,
+            "naturalTwos": 55,
+            "cleanCanastrasDirtied": 1,
+            "itemsUsed": 122,
+            "turns": 1008
+          }
+        },
+        "after": {
+          "n": 15,
+          "wins": 0,
+          "damage": 17110,
+          "auxiliary": 8536,
+          "healing": 13755,
+          "dead": 24,
+          "kinds": {
+            "suja": 56,
+            "limpa": 35,
+            "real": 4,
+            "asas": 3
+          },
+          "observed": {
+            "stockPurchases": 898,
+            "discardPurchases": 110,
+            "playedWildcards": 79,
+            "naturalTwos": 55,
+            "cleanCanastrasDirtied": 1,
+            "itemsUsed": 122,
+            "turns": 1008
+          }
+        }
+      },
+      "changed": []
+    }
+  ],
+  "audits": {
+    "cooperative-deep-final-holdout-15": {
+      "samples": 108,
+      "flags": 11,
+      "unhandled": []
+    }
+  }
+}

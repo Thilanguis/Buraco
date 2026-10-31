@@ -1,0 +1,262 @@
+{
+  "scope": "Candidate rejections reconstructed on identical observed after-policy turn-start states, not a runtime callback counter. Effective decision changes checked separately against committed action traces.",
+  "states": 1068,
+  "rejectedCandidates": 8,
+  "statesWithRejection": 5,
+  "changedPurchases": 0,
+  "changedAdvancedSacrifices": 0,
+  "changes": [],
+  "rejections": [
+    {
+      "boss": "dimitrescu",
+      "seed": 405101,
+      "turn": 46,
+      "intent": {
+        "wants": true,
+        "action": "extend",
+        "meldIndex": 5,
+        "handIndexes": []
+      },
+      "kind": "suja",
+      "length": 8,
+      "advancedSacrifice": false,
+      "exception": null,
+      "blocked": [
+        {
+          "intent": {
+            "wants": true,
+            "action": "extend",
+            "meldIndex": 4,
+            "handIndexes": []
+          },
+          "kind": "real",
+          "length": 13,
+          "exception": null
+        }
+      ]
+    },
+    {
+      "boss": "nemesis",
+      "seed": 405102,
+      "turn": 41,
+      "intent": null,
+      "kind": "simple",
+      "length": 0,
+      "advancedSacrifice": false,
+      "exception": null,
+      "blocked": [
+        {
+          "intent": {
+            "wants": true,
+            "action": "extend",
+            "meldIndex": 0,
+            "handIndexes": []
+          },
+          "kind": "limpa",
+          "length": 10,
+          "exception": null
+        }
+      ]
+    },
+    {
+      "boss": "nemesis",
+      "seed": 405102,
+      "turn": 43,
+      "intent": null,
+      "kind": "simple",
+      "length": 0,
+      "advancedSacrifice": false,
+      "exception": null,
+      "blocked": [
+        {
+          "intent": {
+            "wants": true,
+            "action": "extend",
+            "meldIndex": 0,
+            "handIndexes": []
+          },
+          "kind": "limpa",
+          "length": 10,
+          "exception": null
+        }
+      ]
+    },
+    {
+      "boss": "dominadora",
+      "seed": 405101,
+      "turn": 54,
+      "intent": null,
+      "kind": "simple",
+      "length": 0,
+      "advancedSacrifice": false,
+      "exception": null,
+      "blocked": [
+        {
+          "intent": {
+            "wants": true,
+            "action": "extend",
+            "meldIndex": 1,
+            "handIndexes": [
+              1
+            ]
+          },
+          "kind": "limpa",
+          "length": 10,
+          "exception": null
+        },
+        {
+          "intent": {
+            "wants": true,
+            "action": "extend",
+            "meldIndex": 1,
+            "handIndexes": [
+              2
+            ]
+          },
+          "kind": "limpa",
+          "length": 10,
+          "exception": null
+        },
+        {
+          "intent": {
+            "wants": true,
+            "action": "extend",
+            "meldIndex": 1,
+            "handIndexes": [
+              7
+            ]
+          },
+          "kind": "limpa",
+          "length": 10,
+          "exception": null
+        }
+      ]
+    },
+    {
+      "boss": "dominadora",
+      "seed": 405101,
+      "turn": 66,
+      "intent": null,
+      "kind": "simple",
+      "length": 0,
+      "advancedSacrifice": false,
+      "exception": null,
+      "blocked": [
+        {
+          "intent": {
+            "wants": true,
+            "action": "extend",
+            "meldIndex": 1,
+            "handIndexes": []
+          },
+          "kind": "limpa",
+          "length": 11,
+          "exception": null
+        },
+        {
+          "intent": {
+            "wants": true,
+            "action": "extend",
+            "meldIndex": 4,
+            "handIndexes": []
+          },
+          "kind": "limpa",
+          "length": 11,
+          "exception": null
+        }
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 405101,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "banker",
+      "seed": 405101,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "banker",
+      "seed": 405102,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 405101,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 405101,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 405102,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 405102,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "dominadora",
+      "seed": 405102,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "nemesis",
+      "seed": 405101,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "banker",
+      "seed": 405103,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 405103,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "nemesis",
+      "seed": 405102,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 405103,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 405102,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "nemesis",
+      "seed": 405103,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 405103,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "dominadora",
+      "seed": 405103,
+      "committedActionsIdentical": true
+    },
+    {
+      "boss": "dominadora",
+      "seed": 405101,
+      "committedActionsIdentical": true
+    }
+  ]
+}

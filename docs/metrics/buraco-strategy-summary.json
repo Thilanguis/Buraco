@@ -1,0 +1,5986 @@
+{
+  "scope": "Counts of independently certified errors, not heuristic accuracy. Repeated controlled variants are one error family.",
+  "casesSha256": "a43908685e90feb3146eb183d2ecf914027c71db42a6adcde3a5d12533f43c9c",
+  "n": 301,
+  "real": 167,
+  "corrected": 19,
+  "regressions": 0,
+  "bySplit": {
+    "development": {
+      "n": 151,
+      "errorsBefore": 10,
+      "errorsAfter": 0,
+      "debatable": 133
+    },
+    "validation": {
+      "n": 150,
+      "errorsBefore": 9,
+      "errorsAfter": 0,
+      "debatable": 134
+    }
+  },
+  "byCategory": {
+    "purchase": {
+      "n": 24,
+      "corrected": 0,
+      "regressions": 0
+    },
+    "wildcards": {
+      "n": 24,
+      "corrected": 0,
+      "regressions": 0
+    },
+    "extensions": {
+      "n": 24,
+      "corrected": 6,
+      "regressions": 0
+    },
+    "openings": {
+      "n": 24,
+      "corrected": 6,
+      "regressions": 0
+    },
+    "discard": {
+      "n": 24,
+      "corrected": 0,
+      "regressions": 0
+    },
+    "preservation": {
+      "n": 85,
+      "corrected": 7,
+      "regressions": 0
+    },
+    "morto": {
+      "n": 24,
+      "corrected": 0,
+      "regressions": 0
+    },
+    "emergency": {
+      "n": 24,
+      "corrected": 0,
+      "regressions": 0
+    },
+    "cooperation": {
+      "n": 24,
+      "corrected": 0,
+      "regressions": 0
+    },
+    "endgame": {
+      "n": 24,
+      "corrected": 0,
+      "regressions": 0
+    }
+  },
+  "battles": {
+    "validPairs": 30,
+    "invalid": 0,
+    "byBoss": [
+      {
+        "boss": "banker",
+        "policies": {
+          "before": {
+            "n": 5,
+            "wins": 0,
+            "damage": 6770,
+            "auxiliary": 0,
+            "healing": 0,
+            "dead": 7,
+            "kinds": {
+              "suja": 14,
+              "limpa": 12,
+              "real": 0,
+              "asas": 0
+            },
+            "hpLoss": {
+              "mean": 1296,
+              "median": 1330,
+              "p95": 1505,
+              "max": 1505
+            },
+            "reasons": {
+              "max_debt": 4,
+              "insufficient_final_strike": 1
+            },
+            "decisions": {
+              "count": 383,
+              "noPositive": 232,
+              "wildSpent": 21,
+              "cleanSacrifices": 0,
+              "deadPlans": 14
+            },
+            "planning": {
+              "mean": 20.22347023498696,
+              "median": 19.758199999999988,
+              "p95": 48.73659999999995,
+              "max": 67.69159999999965
+            },
+            "wall": 15473.2698,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 183,
+              "discardPurchases": 28,
+              "playedWildcards": 21,
+              "playedJokers": 10,
+              "naturalTwos": 15,
+              "cleanCanastrasDirtied": 0,
+              "itemsUsed": 0,
+              "turns": 234,
+              "bossObjectives": {
+                "bossAbility:credit_block:resolved": 17,
+                "bossAbility:fixed_interest:resolved": 26,
+                "bossAbility:credit_limit:resolved": 24,
+                "bossAbility:maintenance_fee:resolved": 16,
+                "bossAbility:suit_audit:resolved": 15,
+                "bossAbility:pledge:resolved": 6,
+                "bossAbility:compound_interest:resolved": 5,
+                "bossAbility:discard_surcharge:resolved": 6
+              },
+              "specialPointsAtEnd": {
+                "mean": 60,
+                "median": 50,
+                "p95": 75,
+                "max": 75
+              },
+              "deathsByResource": {}
+            }
+          },
+          "after": {
+            "n": 5,
+            "wins": 0,
+            "damage": 6770,
+            "auxiliary": 0,
+            "healing": 0,
+            "dead": 7,
+            "kinds": {
+              "suja": 14,
+              "limpa": 12,
+              "real": 0,
+              "asas": 0
+            },
+            "hpLoss": {
+              "mean": 1296,
+              "median": 1330,
+              "p95": 1505,
+              "max": 1505
+            },
+            "reasons": {
+              "max_debt": 4,
+              "insufficient_final_strike": 1
+            },
+            "decisions": {
+              "count": 383,
+              "noPositive": 232,
+              "wildSpent": 21,
+              "cleanSacrifices": 0,
+              "deadPlans": 14
+            },
+            "planning": {
+              "mean": 22.45097206266319,
+              "median": 21.808199999999943,
+              "p95": 56.515100000000075,
+              "max": 71.7478000000001
+            },
+            "wall": 16899.4599,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 183,
+              "discardPurchases": 28,
+              "playedWildcards": 21,
+              "playedJokers": 10,
+              "naturalTwos": 15,
+              "cleanCanastrasDirtied": 0,
+              "itemsUsed": 0,
+              "turns": 234,
+              "bossObjectives": {
+                "bossAbility:credit_block:resolved": 17,
+                "bossAbility:fixed_interest:resolved": 26,
+                "bossAbility:credit_limit:resolved": 24,
+                "bossAbility:maintenance_fee:resolved": 16,
+                "bossAbility:suit_audit:resolved": 15,
+                "bossAbility:pledge:resolved": 6,
+                "bossAbility:compound_interest:resolved": 5,
+                "bossAbility:discard_surcharge:resolved": 6
+              },
+              "specialPointsAtEnd": {
+                "mean": 60,
+                "median": 50,
+                "p95": 75,
+                "max": 75
+              },
+              "deathsByResource": {}
+            }
+          }
+        },
+        "changed": []
+      },
+      {
+        "boss": "dominadora",
+        "policies": {
+          "before": {
+            "n": 5,
+            "wins": 1,
+            "damage": 10085,
+            "auxiliary": 0,
+            "healing": 2525,
+            "dead": 10,
+            "kinds": {
+              "suja": 24,
+              "limpa": 11,
+              "real": 0,
+              "asas": 1
+            },
+            "hpLoss": {
+              "mean": 1610,
+              "median": 1490,
+              "p95": 2685,
+              "max": 2685
+            },
+            "reasons": {
+              "both_players_dominated": 1,
+              "resources_exhausted": 3
+            },
+            "decisions": {
+              "count": 549,
+              "noPositive": 343,
+              "wildSpent": 26,
+              "cleanSacrifices": 0,
+              "deadPlans": 17
+            },
+            "planning": {
+              "mean": 173.44593406193084,
+              "median": 28.37840000000142,
+              "p95": 400.29079999999885,
+              "max": 15597.552800000001
+            },
+            "wall": 147715.7094,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 294,
+              "discardPurchases": 49,
+              "playedWildcards": 31,
+              "playedJokers": 16,
+              "naturalTwos": 16,
+              "cleanCanastrasDirtied": 1,
+              "itemsUsed": 0,
+              "turns": 343,
+              "bossObjectives": {
+                "bossAbility:collar:resolved": 26,
+                "bossAbility:forced_choice:resolved": 21,
+                "dominatrixOrder::obeyed": 34,
+                "bossAbility:exposure:resolved": 22,
+                "dominatrixOrder::disobeyed": 3,
+                "bossAbility:iron_etiquette:resolved": 28,
+                "bossAbility:forced_swap:resolved": 9,
+                "bossAbility:favorite:resolved": 13,
+                "bossAbility:possession:resolved": 12,
+                "bossAbility:hands_tied:resolved": 11,
+                "bossAbility:absolute_control:resolved": 9,
+                "bossAbility:double_collar:resolved": 7,
+                "bossAbility:separation:resolved": 6,
+                "bossAbility:break_will:resolved": 7
+              },
+              "specialPointsAtEnd": {
+                "mean": 80,
+                "median": 100,
+                "p95": 175,
+                "max": 175
+              },
+              "deathsByResource": {}
+            }
+          },
+          "after": {
+            "n": 5,
+            "wins": 1,
+            "damage": 10085,
+            "auxiliary": 0,
+            "healing": 2525,
+            "dead": 10,
+            "kinds": {
+              "suja": 24,
+              "limpa": 11,
+              "real": 0,
+              "asas": 1
+            },
+            "hpLoss": {
+              "mean": 1610,
+              "median": 1490,
+              "p95": 2685,
+              "max": 2685
+            },
+            "reasons": {
+              "both_players_dominated": 1,
+              "resources_exhausted": 3
+            },
+            "decisions": {
+              "count": 549,
+              "noPositive": 343,
+              "wildSpent": 26,
+              "cleanSacrifices": 0,
+              "deadPlans": 17
+            },
+            "planning": {
+              "mean": 145.19480327868857,
+              "median": 22.456999999999994,
+              "p95": 317.77180000000226,
+              "max": 10916.5802
+            },
+            "wall": 124729.3594,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 294,
+              "discardPurchases": 49,
+              "playedWildcards": 31,
+              "playedJokers": 16,
+              "naturalTwos": 16,
+              "cleanCanastrasDirtied": 1,
+              "itemsUsed": 0,
+              "turns": 343,
+              "bossObjectives": {
+                "bossAbility:collar:resolved": 26,
+                "bossAbility:forced_choice:resolved": 21,
+                "dominatrixOrder::obeyed": 34,
+                "bossAbility:exposure:resolved": 22,
+                "dominatrixOrder::disobeyed": 3,
+                "bossAbility:iron_etiquette:resolved": 28,
+                "bossAbility:forced_swap:resolved": 9,
+                "bossAbility:favorite:resolved": 13,
+                "bossAbility:possession:resolved": 12,
+                "bossAbility:hands_tied:resolved": 11,
+                "bossAbility:absolute_control:resolved": 9,
+                "bossAbility:double_collar:resolved": 7,
+                "bossAbility:separation:resolved": 6,
+                "bossAbility:break_will:resolved": 7
+              },
+              "specialPointsAtEnd": {
+                "mean": 80,
+                "median": 100,
+                "p95": 175,
+                "max": 175
+              },
+              "deathsByResource": {}
+            }
+          }
+        },
+        "changed": []
+      },
+      {
+        "boss": "matriarca_esmeralda",
+        "policies": {
+          "before": {
+            "n": 5,
+            "wins": 0,
+            "damage": 6935,
+            "auxiliary": 0,
+            "healing": 1857,
+            "dead": 9,
+            "kinds": {
+              "suja": 19,
+              "limpa": 9,
+              "real": 0,
+              "asas": 0
+            },
+            "hpLoss": {
+              "mean": 1284.4,
+              "median": 1135,
+              "p95": 1755,
+              "max": 1755
+            },
+            "reasons": {
+              "max_bloom": 5
+            },
+            "decisions": {
+              "count": 443,
+              "noPositive": 261,
+              "wildSpent": 18,
+              "cleanSacrifices": 0,
+              "deadPlans": 13
+            },
+            "planning": {
+              "mean": 17.283186004514693,
+              "median": 5.491099999999733,
+              "p95": 66.9034999999999,
+              "max": 239.71729999999934
+            },
+            "wall": 18660.3751,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 228,
+              "discardPurchases": 33,
+              "playedWildcards": 27,
+              "playedJokers": 11,
+              "naturalTwos": 15,
+              "cleanCanastrasDirtied": 1,
+              "itemsUsed": 0,
+              "turns": 261,
+              "bossObjectives": {
+                "bossAbility:living_seed:resolved": 30,
+                "natureThreat:seed:cancelled": 10,
+                "bossAbility:hungry_root:resolved": 22,
+                "natureThreat:root:success": 15,
+                "natureThreat:seed:failed": 4,
+                "bossAbility:restorative_dew:resolved": 23,
+                "natureThreat:dew:failed": 20,
+                "natureThreat:root:failed": 37,
+                "natureThreat:seed:success": 16,
+                "bossAbility:twin_vines:resolved": 11,
+                "natureThreat:twin_root:success": 3,
+                "natureThreat:twin_root:failed": 18,
+                "bossAbility:discard_pollen:resolved": 10,
+                "natureThreat:pollen:cancelled": 9,
+                "bossAbility:harvest:resolved": 8,
+                "natureThreat:harvest:success": 6,
+                "natureThreat:harvest:failed": 2,
+                "bossAbility:graft:resolved": 5,
+                "natureThreat:graft:failed": 5,
+                "bossAbility:emerald_cocoon:resolved": 4,
+                "bossAbility:spring_crown:resolved": 4,
+                "natureThreat:dew:success": 3,
+                "bossAbility:royal_bloom:resolved": 5,
+                "natureThreat:royal_pollen:failed": 1,
+                "natureThreat:royal_seed:failed": 3,
+                "natureThreat:royal_root:failed": 3,
+                "natureThreat:royal_seed:success": 2,
+                "natureThreat:royal_pollen:cancelled": 3,
+                "natureThreat:pollen:failed": 1,
+                "natureThreat:royal_root:success": 1
+              },
+              "specialPointsAtEnd": {
+                "mean": 50,
+                "median": 50,
+                "p95": 100,
+                "max": 100
+              },
+              "deathsByResource": {}
+            }
+          },
+          "after": {
+            "n": 5,
+            "wins": 0,
+            "damage": 6935,
+            "auxiliary": 0,
+            "healing": 1857,
+            "dead": 9,
+            "kinds": {
+              "suja": 19,
+              "limpa": 9,
+              "real": 0,
+              "asas": 0
+            },
+            "hpLoss": {
+              "mean": 1284.4,
+              "median": 1135,
+              "p95": 1755,
+              "max": 1755
+            },
+            "reasons": {
+              "max_bloom": 5
+            },
+            "decisions": {
+              "count": 443,
+              "noPositive": 261,
+              "wildSpent": 18,
+              "cleanSacrifices": 0,
+              "deadPlans": 13
+            },
+            "planning": {
+              "mean": 19.857107449209924,
+              "median": 6.567000000000007,
+              "p95": 76.88150000000041,
+              "max": 197.68179999999938
+            },
+            "wall": 21795.310800000003,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 228,
+              "discardPurchases": 33,
+              "playedWildcards": 27,
+              "playedJokers": 11,
+              "naturalTwos": 15,
+              "cleanCanastrasDirtied": 1,
+              "itemsUsed": 0,
+              "turns": 261,
+              "bossObjectives": {
+                "bossAbility:living_seed:resolved": 30,
+                "natureThreat:seed:cancelled": 10,
+                "bossAbility:hungry_root:resolved": 22,
+                "natureThreat:root:success": 15,
+                "natureThreat:seed:failed": 4,
+                "bossAbility:restorative_dew:resolved": 23,
+                "natureThreat:dew:failed": 20,
+                "natureThreat:root:failed": 37,
+                "natureThreat:seed:success": 16,
+                "bossAbility:twin_vines:resolved": 11,
+                "natureThreat:twin_root:success": 3,
+                "natureThreat:twin_root:failed": 18,
+                "bossAbility:discard_pollen:resolved": 10,
+                "natureThreat:pollen:cancelled": 9,
+                "bossAbility:harvest:resolved": 8,
+                "natureThreat:harvest:success": 6,
+                "natureThreat:harvest:failed": 2,
+                "bossAbility:graft:resolved": 5,
+                "natureThreat:graft:failed": 5,
+                "bossAbility:emerald_cocoon:resolved": 4,
+                "bossAbility:spring_crown:resolved": 4,
+                "natureThreat:dew:success": 3,
+                "bossAbility:royal_bloom:resolved": 5,
+                "natureThreat:royal_pollen:failed": 1,
+                "natureThreat:royal_seed:failed": 3,
+                "natureThreat:royal_root:failed": 3,
+                "natureThreat:royal_seed:success": 2,
+                "natureThreat:royal_pollen:cancelled": 3,
+                "natureThreat:pollen:failed": 1,
+                "natureThreat:royal_root:success": 1
+              },
+              "specialPointsAtEnd": {
+                "mean": 50,
+                "median": 50,
+                "p95": 100,
+                "max": 100
+              },
+              "deathsByResource": {}
+            }
+          }
+        },
+        "changed": []
+      },
+      {
+        "boss": "nehelenia",
+        "policies": {
+          "before": {
+            "n": 5,
+            "wins": 2,
+            "damage": 7825,
+            "auxiliary": 0,
+            "healing": 0,
+            "dead": 8,
+            "kinds": {
+              "suja": 17,
+              "limpa": 11,
+              "real": 1,
+              "asas": 0
+            },
+            "hpLoss": {
+              "mean": 1391.6666666666667,
+              "median": 1155,
+              "p95": 2090,
+              "max": 2090
+            },
+            "reasons": {
+              "five_dream_mirrors": 3
+            },
+            "decisions": {
+              "count": 419,
+              "noPositive": 251,
+              "wildSpent": 15,
+              "cleanSacrifices": 0,
+              "deadPlans": 11
+            },
+            "planning": {
+              "mean": 26.960642004773284,
+              "median": 14.040199999999913,
+              "p95": 100.27129999999943,
+              "max": 308.9876999999997
+            },
+            "wall": 23334.4642,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 238,
+              "discardPurchases": 25,
+              "playedWildcards": 22,
+              "playedJokers": 8,
+              "naturalTwos": 12,
+              "cleanCanastrasDirtied": 2,
+              "itemsUsed": 0,
+              "turns": 263,
+              "bossObjectives": {
+                "bossAbility:follow_reflection:resolved": 25,
+                "dreamMirror::stolen": 60,
+                "bossAbility:mirrored_meld:resolved": 20,
+                "bossAbility:fish_marked_card:resolved": 12,
+                "bossAbility:mirror_prison:resolved": 9,
+                "bossAbility:tiger_link:resolved": 16,
+                "bossAbility:tiger_prey:resolved": 13,
+                "bossAbility:hawk_suit:resolved": 12,
+                "bossAbility:discard_mirror:resolved": 13,
+                "bossAbility:eternal_nightmare:resolved": 6,
+                "bossAbility:hawk_watch:resolved": 3,
+                "bossAbility:fish_inverted:resolved": 4
+              },
+              "specialPointsAtEnd": {
+                "mean": 80,
+                "median": 75,
+                "p95": 150,
+                "max": 150
+              },
+              "deathsByResource": {}
+            }
+          },
+          "after": {
+            "n": 5,
+            "wins": 2,
+            "damage": 7825,
+            "auxiliary": 0,
+            "healing": 0,
+            "dead": 8,
+            "kinds": {
+              "suja": 17,
+              "limpa": 11,
+              "real": 1,
+              "asas": 0
+            },
+            "hpLoss": {
+              "mean": 1391.6666666666667,
+              "median": 1155,
+              "p95": 2090,
+              "max": 2090
+            },
+            "reasons": {
+              "five_dream_mirrors": 3
+            },
+            "decisions": {
+              "count": 419,
+              "noPositive": 251,
+              "wildSpent": 15,
+              "cleanSacrifices": 0,
+              "deadPlans": 11
+            },
+            "planning": {
+              "mean": 21.865120525059684,
+              "median": 11.227599999999939,
+              "p95": 79.2510000000002,
+              "max": 169.58940000000007
+            },
+            "wall": 18974.207000000002,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 238,
+              "discardPurchases": 25,
+              "playedWildcards": 22,
+              "playedJokers": 8,
+              "naturalTwos": 12,
+              "cleanCanastrasDirtied": 2,
+              "itemsUsed": 0,
+              "turns": 263,
+              "bossObjectives": {
+                "bossAbility:follow_reflection:resolved": 25,
+                "dreamMirror::stolen": 60,
+                "bossAbility:mirrored_meld:resolved": 20,
+                "bossAbility:fish_marked_card:resolved": 12,
+                "bossAbility:mirror_prison:resolved": 9,
+                "bossAbility:tiger_link:resolved": 16,
+                "bossAbility:tiger_prey:resolved": 13,
+                "bossAbility:hawk_suit:resolved": 12,
+                "bossAbility:discard_mirror:resolved": 13,
+                "bossAbility:eternal_nightmare:resolved": 6,
+                "bossAbility:hawk_watch:resolved": 3,
+                "bossAbility:fish_inverted:resolved": 4
+              },
+              "specialPointsAtEnd": {
+                "mean": 80,
+                "median": 75,
+                "p95": 150,
+                "max": 150
+              },
+              "deathsByResource": {}
+            }
+          }
+        },
+        "changed": []
+      },
+      {
+        "boss": "nemesis",
+        "policies": {
+          "before": {
+            "n": 5,
+            "wins": 0,
+            "damage": 7270,
+            "auxiliary": 2180,
+            "healing": 435,
+            "dead": 9,
+            "kinds": {
+              "suja": 22,
+              "limpa": 14,
+              "real": 1,
+              "asas": 0
+            },
+            "hpLoss": {
+              "mean": 1133,
+              "median": 965,
+              "p95": 1595,
+              "max": 1595
+            },
+            "reasons": {
+              "resources_exhausted": 4,
+              "max_infection": 1
+            },
+            "decisions": {
+              "count": 606,
+              "noPositive": 370,
+              "wildSpent": 24,
+              "cleanSacrifices": 0,
+              "deadPlans": 10
+            },
+            "planning": {
+              "mean": 39.752597689769026,
+              "median": 22.553100000000086,
+              "p95": 122.32179999999994,
+              "max": 195.08169999999973
+            },
+            "wall": 62620.809,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 324,
+              "discardPurchases": 46,
+              "playedWildcards": 34,
+              "playedJokers": 14,
+              "naturalTwos": 15,
+              "cleanCanastrasDirtied": 1,
+              "itemsUsed": 0,
+              "turns": 370,
+              "bossObjectives": {
+                "bossAbility:horde_invasion:resolved": 28,
+                "nemesisObjective::resolved": 93,
+                "bossAbility:infectious_tentacle:resolved": 33,
+                "bossAbility:contaminated_zone:resolved": 13,
+                "bossAbility:stars_hunt:resolved": 42,
+                "bossAbility:horde_command:resolved": 10,
+                "bossAbility:rocket_launcher:resolved": 19,
+                "bossAbility:parasite_regeneration:resolved": 5,
+                "bossAbility:tentacle_barrage:resolved": 10,
+                "bossAbility:omega_outbreak:resolved": 10,
+                "bossAbility:viral_reanimation:resolved": 4,
+                "bossAbility:stars_extermination:resolved": 8
+              },
+              "specialPointsAtEnd": {
+                "mean": 85,
+                "median": 75,
+                "p95": 100,
+                "max": 100
+              },
+              "deathsByResource": {}
+            }
+          },
+          "after": {
+            "n": 5,
+            "wins": 0,
+            "damage": 7270,
+            "auxiliary": 2180,
+            "healing": 435,
+            "dead": 9,
+            "kinds": {
+              "suja": 22,
+              "limpa": 14,
+              "real": 1,
+              "asas": 0
+            },
+            "hpLoss": {
+              "mean": 1133,
+              "median": 965,
+              "p95": 1595,
+              "max": 1595
+            },
+            "reasons": {
+              "resources_exhausted": 4,
+              "max_infection": 1
+            },
+            "decisions": {
+              "count": 606,
+              "noPositive": 370,
+              "wildSpent": 24,
+              "cleanSacrifices": 0,
+              "deadPlans": 10
+            },
+            "planning": {
+              "mean": 39.2493090759076,
+              "median": 19.710299999999734,
+              "p95": 128.8117999999995,
+              "max": 346.42159999999967
+            },
+            "wall": 57910.28229999999,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 324,
+              "discardPurchases": 46,
+              "playedWildcards": 34,
+              "playedJokers": 14,
+              "naturalTwos": 15,
+              "cleanCanastrasDirtied": 1,
+              "itemsUsed": 0,
+              "turns": 370,
+              "bossObjectives": {
+                "bossAbility:horde_invasion:resolved": 28,
+                "nemesisObjective::resolved": 93,
+                "bossAbility:infectious_tentacle:resolved": 33,
+                "bossAbility:contaminated_zone:resolved": 13,
+                "bossAbility:stars_hunt:resolved": 42,
+                "bossAbility:horde_command:resolved": 10,
+                "bossAbility:rocket_launcher:resolved": 19,
+                "bossAbility:parasite_regeneration:resolved": 5,
+                "bossAbility:tentacle_barrage:resolved": 10,
+                "bossAbility:omega_outbreak:resolved": 10,
+                "bossAbility:viral_reanimation:resolved": 4,
+                "bossAbility:stars_extermination:resolved": 8
+              },
+              "specialPointsAtEnd": {
+                "mean": 85,
+                "median": 75,
+                "p95": 100,
+                "max": 100
+              },
+              "deathsByResource": {}
+            }
+          }
+        },
+        "changed": []
+      },
+      {
+        "boss": "dimitrescu",
+        "policies": {
+          "before": {
+            "n": 5,
+            "wins": 1,
+            "damage": 4250,
+            "auxiliary": 3496,
+            "healing": 2569,
+            "dead": 8,
+            "kinds": {
+              "suja": 20,
+              "limpa": 7,
+              "real": 1,
+              "asas": 1
+            },
+            "hpLoss": {
+              "mean": 1802.75,
+              "median": 1995,
+              "p95": 2000,
+              "max": 2000
+            },
+            "reasons": {
+              "resources_exhausted": 2,
+              "max_blood": 2
+            },
+            "decisions": {
+              "count": 496,
+              "noPositive": 323,
+              "wildSpent": 24,
+              "cleanSacrifices": 0,
+              "deadPlans": 14
+            },
+            "planning": {
+              "mean": 25.178804032258064,
+              "median": 9.44380000000001,
+              "p95": 88.12509999999997,
+              "max": 196.91869999999972
+            },
+            "wall": 28286.2752,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 294,
+              "discardPurchases": 30,
+              "playedWildcards": 27,
+              "playedJokers": 11,
+              "naturalTwos": 13,
+              "cleanCanastrasDirtied": 0,
+              "itemsUsed": 34,
+              "turns": 324,
+              "bossObjectives": {
+                "bossAbility:blood_tithe:resolved": 43,
+                "bossAbility:impure_blood:resolved": 46,
+                "bossAbility:crimson_brand:resolved": 25,
+                "bossAbility:cassandra_dead_feast:resolved": 5,
+                "bossAbility:crimson_clot:resolved": 12,
+                "bossAbility:three_daughters:resolved": 4,
+                "bossAbility:red_wine:resolved": 14,
+                "bossAbility:castle_lockdown:resolved": 10
+              },
+              "specialPointsAtEnd": {
+                "mean": 65,
+                "median": 75,
+                "p95": 150,
+                "max": 150
+              },
+              "deathsByResource": {}
+            }
+          },
+          "after": {
+            "n": 5,
+            "wins": 1,
+            "damage": 4250,
+            "auxiliary": 3496,
+            "healing": 2569,
+            "dead": 8,
+            "kinds": {
+              "suja": 20,
+              "limpa": 7,
+              "real": 1,
+              "asas": 1
+            },
+            "hpLoss": {
+              "mean": 1802.75,
+              "median": 1995,
+              "p95": 2000,
+              "max": 2000
+            },
+            "reasons": {
+              "resources_exhausted": 2,
+              "max_blood": 2
+            },
+            "decisions": {
+              "count": 496,
+              "noPositive": 323,
+              "wildSpent": 24,
+              "cleanSacrifices": 0,
+              "deadPlans": 14
+            },
+            "planning": {
+              "mean": 24.732376411290332,
+              "median": 9.733299999999986,
+              "p95": 92.68089999999938,
+              "max": 133.10020000000077
+            },
+            "wall": 27283.360099999998,
+            "special": 0,
+            "observed": {
+              "stockPurchases": 294,
+              "discardPurchases": 30,
+              "playedWildcards": 27,
+              "playedJokers": 11,
+              "naturalTwos": 13,
+              "cleanCanastrasDirtied": 0,
+              "itemsUsed": 34,
+              "turns": 324,
+              "bossObjectives": {
+                "bossAbility:blood_tithe:resolved": 43,
+                "bossAbility:impure_blood:resolved": 46,
+                "bossAbility:crimson_brand:resolved": 25,
+                "bossAbility:cassandra_dead_feast:resolved": 5,
+                "bossAbility:crimson_clot:resolved": 12,
+                "bossAbility:three_daughters:resolved": 4,
+                "bossAbility:red_wine:resolved": 14,
+                "bossAbility:castle_lockdown:resolved": 10
+              },
+              "specialPointsAtEnd": {
+                "mean": 65,
+                "median": 75,
+                "p95": 150,
+                "max": 150
+              },
+              "deathsByResource": {}
+            }
+          }
+        },
+        "changed": []
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "7e84a1b62980999d797e60ae3b9ecd4a3208ec96597eecac89cf83ae4c307e9e",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "97853905765312df669e3a369a2875d670f064946b4d123eef8a0cf77c1cb18a",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ed38a62841fa4768ea9d3e20fd98985a28b94238775326af0704fd174f9b4b37",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "a6a35371e3283c8ba43ff06722e24ad55db256f3bd80dba2d2b835f77535d886",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "e23d05524e9b06faf53c1ac05229c8570624478d805f08823c5a27ffbb5974a8",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 4
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "6b3e4a0f13cecf31131a601a213861cb7d44bfafb2b13a1c3f7b24424a3f0c9e",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 5
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "61b33c15e226500d6ccff1f58a27df2b7c96a70e2b62f9fce5c7e40dc952f77a",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "68fda90f282e30a5bc888bcb23c862e1e96cc2659f70db0d1172e29759a97a95",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "82fcfceb1bf0be1367f8e0eb0c33636020b56eb4a71aafe3a5b1dc4e9d7d40ff",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "038be1b476b840b98ffa6010914b90f5563e747c651a4aafc6914b1f20b07ef3",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "fa1eec9449a0cd749ff2b59628e28f00cb86f1c6f7eec7134e828ea58b9d5cbf",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "fc6690d317076e7be1fb7fb1b8f7e89cddac4f24aec2ab61b034bc6ae41d9632",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "0195a3adfecd728f117c8c4d7377b5e6f5a2afef7e784429d275a2638db0b807",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 4
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "c4bd20ca725b6379360201fa0ea83b57513d29dac274a708ec687d142c8daa8c",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 5
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "7883a59f8c53b19d884a2adddf54391f6e9d0d72eb6ce159233f5e0ebbefd159",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "fa90f2a1042a9008f3690355e7898e2ed259e558a4547d945a3beca988c005d3",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "851044b9473648bfdde4d15034303ca1759158899f53301c433fd46c1eee067d",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ffba90f7a5abef2675100ea2bce3e17cc668ba1b2f50fe280a0750804022fcbf",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 8
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b97012454a83fab739ed6e2f82cf7fa6c227efefa3e80453a9b466827715ecac",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 9
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "36c76f1325255a34091026afd22995bd6780f37e4fa11318b3d6b3623923d9e5",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 10
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b7229118892ab869f7877838cca154b38ccb85b2174d18404945174ae92b6fd6",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 11
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "4685226684082d773aa5676e5ed3d015610e09776b3b98d872eddbe719bb8a32",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 12
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "0dc99dc3c9ae5f1ae083019ba143456238fa5d2a34459bc4b71d573214acb771",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "865bd91beacb6a4915c3b4723169bf3e53c237aa70e2ff7dee860620f771de67",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "1788b281677cb9039def889a73ec6eeab68c6e0fd9bf5f9a837e2ccf6deac04b",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "1711f64e25e786b1f8c14d4e0a4b78b1fbfd1319492ad2fb6116230c16803c26",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 15
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "13d30a19c419856f01173f338a4e18d9c99fc61efe102363af1e17617559d664",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 15
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "9b6717ed540f0e234a816773640bd6068ea9b66b70104553c450f3c0ce3ac01e",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 16
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "04c3af7f865326254548d834d2348981353eefbb0e00aae52935eb1f910e1220",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 17
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "02b375dee673bf54aad5290e52f734ab641ba2d99479fc7e4ac44164a6a3c098",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 18
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b5adcb9f785960791728d1e8e21f4ecad1b562f7ed99ffd1b8aff92ab9be1594",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 19
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "cf5af918206052a127deb0184544222600e22b2de2ec5ff52c518ae25417e2ea",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 20
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "57a9abbb7bab71d945e1ecaf0384bf3b566a454ac1dd97c71937859305a3ec0b",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 21
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b357d6e154f18d6c303599777d8eea5b94399518f325adc59244b91e0a8b770c",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 21
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "d941e0171d5851e2b50ae755019456f243c7fc78b864fd157cf3ecc69ae13714",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 22
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "2e83e28eee8d05c6ea49e2c59e1e602471ba0a83f60cbb329e27d53efbaeffc0",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 22
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "2808ced1dc93644d16b7806d60a90324657cd0413f73b40b7bf34cee86e5088a",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 23
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "07d7cb4671e736083c0cc75ee0416db7676e945baa5c6054ed66887ec8807cf9",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 24
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "f852c6eb4d86e76cbfb2ea9926329f59f95b71722f1a51fff90bd588160ae747",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 25
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "a3dedcebf531d19db94f4c45cf40826bd6ed717b9ba27adaba631fde65d4d0b7",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 26
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "4e8afe59706020e8dfed7a2fc72e97424cfd4fb7d724321c903e106acb685130",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 27
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "7328aed7074d2f8946fc829dc6d92231ccc5330ef03456bd1d2fc70068310929",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 28
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "d7c83f6e4d78bd2c7addf99a2761a0208a0f87e299488e39bdd0dc9f5c42c33d",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 28
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "aae8f3c50ace6c338b7472aa3f2f6ad162ecd66fce10397f14240e5b6ec0dae2",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 28
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b85c8c14ee1fe4a3b5b183118565900b3568400e296f352045a2d817bd82d28d",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 29
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "c4fbe009c3a0b2a0502977d5690943cf1a574eb60955ef8ede7aaffb752955f8",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 29
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "bab67dfa043082ef472854bc969bdc57127f005d58fae664f82e53b1284660c0",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 30
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "681383242be8a083d6e8b7965c1a5ff080f9364e8f17c30d20eba08c7bf4b891",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 31
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "97d1acdbc485433b7dac47d91a329ef13bd0a5bbbf800a764b4f7958a9ba0bd7",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 31
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b0c6c29ca52ba480f7deee5148b9c2576e033dc6d78f7867127f7f0b5802dc02",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 32
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "6c3954d4a8a5cb1d58ea640b37d6a984dc32790087f004763c37042345aef105",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 33
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b1caea5d95a000ee164fbf8f3db7c55aa638ef0162f2d1204a6fa6096e523731",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 33
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "d153e618e00ecf51ce8ef6353508ef255e27c539409568b2851cd9a0f1ab8acf",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 34
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "62d2ffb78f56c5f7d9c68d805455c9b64bb29bbf40c1a98cdf7da9bd858b5e7b",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 35
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "6a6a8e8bc2a2e35fb681eae2bc34fb91be6e1eb9156cef5a693426542abb3e36",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 35
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "3fb7d21dbf83dea6045d83b1d8b894a8ad0427a069b43d10b54781b1fb217615",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 35
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ac918c789ed8cb59d704ef452a0ee2cd06704879d1e33217a71c4c55047c4d32",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 36
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "74f30c9f566a924243c99d85da4f3deb3457ab5d1bde116a1f4f8758c29968ab",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 37
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "4c5d5f040c18be1914489b1255ff944bae664a40c1d78bd93674923059b8ecc3",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 37
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "07807e0c0dc775a2e4b69c43f407204581dcfda188047c2c133956c84dac2af4",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 37
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "0af6e0684b8d5701927aa86f3b1345811ff4c5d4a76567e4785345799a7707d2",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 38
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "467890533b814ea5a2f888c2b58306d3483d396f7b875964e876c923ce3f5d4c",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 38
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "a0a8e37a3fa54618c8e614296ee78882af41192bcd8698969dd80ea8904df094",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 39
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "81acc23ba4a42a59d0c112ff6369da8f5911b1a6f33eb08d6032c96827c24faa",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 39
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "1127ca495c624a5ed081999532c55965acc5341d23e9c94691e64aad94072a70",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 40
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "68c810ce9e22c23809a55139c46a4d629e72022cf60575121584baffee72541c",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 40
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "1c43bd339da267a536e58f770d3c2a0ddd6bef0f4707916658523e092c03ec7e",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 40
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "8c9ebba7f5f39845108f6ba728267419aad992c4ac93e62484da60738e51defd",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 41
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "21c438ea453edc349be801680ee2dda79a1f502d055ad289d92af9156ec7859e",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 42
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "964927688d7ded889b410f42084e4cacfa3126db29148687d63222624ddc531c",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403301.json.gz",
+        "seed": 403301,
+        "turn": 43
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "4a608c53ddb464ec7f8f7471609e6d70893604f56555dba2757cb590043a6714",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403302.json.gz",
+        "seed": 403302,
+        "turn": 4
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ea5e5225deea84b07a965d8ff2be2da46a3e9502410988e6254127c499f62377",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403302.json.gz",
+        "seed": 403302,
+        "turn": 4
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "a1486681f7bd19ea77e92c4e93718fcb8d131b37603f60330597a09709f57bb5",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403306.json.gz",
+        "seed": 403306,
+        "turn": 45
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "85c6dca22cf44b2ea3a400e41e8cacb87f9575e73939907ed19f2b4f2444021a",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403306.json.gz",
+        "seed": 403306,
+        "turn": 46
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ac3199c6c59acf88a9b93f32422f613e7b8b9b69f01f1117556091a313d81318",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403306.json.gz",
+        "seed": 403306,
+        "turn": 47
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "766018c508e2152de2151600ca3cea98a07d5289069ede556c73469e2e1e67c7",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403306.json.gz",
+        "seed": 403306,
+        "turn": 48
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "72114ba8c545d3c7c2090db8046937a7f63ca672b8c4af60aa10066c552678d1",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403306.json.gz",
+        "seed": 403306,
+        "turn": 49
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "617aee946deaf46014b17298d1745518b32f9dbfd3856594f6a45b3aeaf479dc",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403306.json.gz",
+        "seed": 403306,
+        "turn": 50
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "1eca3a33d34cf3194bb72465295073ea450f8c1f1e32062559fc3c26d61b2454",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403306.json.gz",
+        "seed": 403306,
+        "turn": 51
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "9add01d14cfd50114088a94c84da59eed9fe96d9741c27ed67e742622613ec42",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403306.json.gz",
+        "seed": 403306,
+        "turn": 52
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "4e9f12ca46e26950197aac490af53154f20cc2a4bc77d5f6e2472ae11e2dd7b2",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "c5eada31b2d0a64b7ba07285c787c3ff483f37de0d6bcd86f394d5f053b193d8",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "bbac7b875a0b28f43e42d46278ea228d26a6b7e234920fec29e22010dbe7946f",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "86b02a072b09d3d3119ef7f500262e5e487d447d1be6c67d37662510eb869fa1",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "d63916ae6c812ea50eeb5c50a1b2ff3b8e419a8244879ec319f3bb4e912f7379",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 4
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "9f668c7c5ea979ec9c959eb8369744ed8e8103db22d9947534fcd792ad57169e",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 5
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "d9fb3c0a561064104acf0861a1a2fd28a32ae48ee8db0a4988587fed28283e7d",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "7ed05742bdb15abe797270aa5f77a2cf4273c1a50bf4414a46d4b161da251ec0",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "4686821dea2d253d9ddaf7ba62b2476fcfd534668f3985befc286ec0cf39f9c5",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "178a66d69f62c952f6a6459f90c56e772a8c9f58d7ae2dee2c0b86a9bf00669b",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "127918637b92d6d10dd12d8f719934a296d8dca757a674be1269ca6d9f4127ce",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "71e99319b709efee91c9aa65062e7f107565b4027964b19bbc6fe4e52d789bef",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "299f8ed828a9ad7273dcb9d052baa985c01f843c8236de00a178e91e2d07972c",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ae8d083949f5fb6b024bd1ed7e124357e27e86e2e31c16dcd3e3ee84fa88bbf1",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "21f4553b4102acc07f6c7c8cf3eeb28bc39561c1dd41331794328b9dcddbcc96",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "c176d4151c057c318ba8b71785556d01bce6447b4c623a136baae4d6652efd39",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "42eaf8f537ae128d85f056548130e4ed7cb6024c779473a487a0a6913dd06d7d",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 4
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "74665a890216b5e66c32ca17e28b8e6777bafd36397b9e47fa0bf8b878aae026",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 5
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "a1b11627aab1de9c4cc8405dbce2cc8c21ecefeb237bbc5c5761e6c80b69232d",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "f475b8571eb6be904da1ea0a9d151cc61ca4f9c16ba2ea7b96b164fe56bb981c",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "694f4e98af54dfbe9d3fc6076be5605de6fa898dc6c41127dd2661d9af1aadda",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "fa6dc272e9daba46568f908585f0fd5fa039c4fc4941da02eca18dd3edd093ed",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "df7e48e7df046d56989bc19a2d75206a1b8199b1b9696502b9603600b73043ae",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "8705a51880beafcac67a8ff9c9952cd1ea11df30008778ae483cb86467f72b82",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "7db5ddbe379f13b4f369ecaa7cebdfda4fb64d2e841c90e51fdd5f67d7c8a9d3",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 8
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b4e6dc1f3451b3720210bb0fda55749e3d0d9a7204043a9cc4b4ca5ea024a543",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 9
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "7b43c69c52b4f886ae4aa7fdd0af511c91909c5906d51cdb239775cf5a69478d",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 10
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "fdb70aac07b27fb9e1383bc18cff37c54d7f110991fabc091cb54f1717cb5a60",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 10
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "609ac7e7f4ae8c9184bb28476c2a4688a7c5638d4f9011ded88908bbd395f030",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 11
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "554104218933b80bf7649e19fee1f604c914ed41c626e6bbef686c52b858cf2e",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 12
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b54544b0a9a82974bd531da1a5ad742f82776ba55a51882f776dac9ca28714c6",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b9d9b8a765e4a29c512886fac218c5616b1d9f90bab0128372232a156f0fd188",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "1cde910f2925823deb3dda961355196e21f817e19eaa8b9c514b1b68f747d5c0",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "dadb71def106130bd3f8057e7ee22505fa94c6ddf46e21f2538f9f69336adff6",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "12510322095949fc84767585b7d55bddce583114f06945c53c00c6b7a5525f77",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 15
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b370fed4fd10ae5fd6645061e14bb02e010f8b7e2acd67051ad6f6d084e380c4",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 15
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "67f3d6ee59f1ab55753321b6fd76fde81197d7d4a23b15255a2f1177f9a79f1b",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 15
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "a4f544d1d0375e7a7748ebc0648079f7cf2f85a746708962c728d0c77cd5efe8",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 16
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "38c09a394ee42cedb22c79da1fac1b54d5680be16ef674bfc15d1f99847d00b9",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 16
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "cfc959df0f5bc98c5019ccfe88ca32538620e4d3e23bc39daa57a3f03336ad43",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 17
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "168909733ce986e0cf8d1e538bcf2069f4b38ac82d5615232f4fcc9296938cf0",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 18
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b581566a91eee84aaa9d1d1057008d3739a2b7989b2a94ad99944a7ccd001926",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 19
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "6ad7f32489d8f94a00d8e230b7a6f8a49d9f203a0c2de71d1e4acef60a1ad715",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 20
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "155b86d49f35833d508735822768a6b93121b1806f6e3c81e80023db09c2d4d9",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 20
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "7eb355f0b17b1a6cda592560c307fd933a24d4a27690d701666813159c4f56a6",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 21
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "402600f2e4b1c1f0d344abcf793acd3a8819ad211c4031cb2e8beaad6f11ab62",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 22
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "b4820f252940c545d4132e96748251a35759a64329e3fe4bb8de8a680bd6d032",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 23
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "51d8de2d991ed435f4c62a9d152f89a42df540b3774f307f213300d5bd06555c",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 24
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "8490d44a546e5b6be166db07601fe82365d6db770247799b278e1fa6e43bfb87",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 24
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "33ac7b5c0007923311f9ea0baedb28dc1c4f35dd941a3ba4fd41e968d16de094",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 24
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "d02dcc16ec0114bc47cc774c51ba0b3d2b17d574546a09b1ff08a40b4288c7ef",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 25
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "50ee0f9719ccd37a6257f4be33e3e39fe2f187c8d3362229bdba209b3f62dc07",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 25
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "edb49860bbbde0fcb550e7bb6d50d548a316eb312eabd40e56917a3cbf57f3ae",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 25
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "a1356b30bb6beff4e96bf39101a4341e781e9610fcf45ed543d893d23d249eee",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 25
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "216a77f51ec5dfd1c1b4398528d3431e5dc4b88a0ac1d1ca04ff609d714fe3cf",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 25
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "4532e7bd8c11bb3293332c175ed96190cfa1105c9039fa6e592bb5b906ed9d47",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 26
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "5ebb1ef8c4e5731f03c61a340edb494c8435ebb9d747d307721cb4e8967aeb7c",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 27
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "4fb99ee23cb0813b7da179c1bb4911a5a1b00ebc1faa9e51848b5f8d4c317ff6",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 27
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "3252a40f61db2798bf837c9808de4fd0ca0ef417230ee7b7339a134c3a4253eb",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 28
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "f69f6bd39cbc769f2e3f0dff3887ac3a22b8665d8129cc573b69e6b0da150236",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 29
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ad6809e7ebfea1eb52b3037dee1ebd8f568667cb6877162794a57cc4ead84194",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 29
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "54c0f0989b69fb9945a7b38ef9c0428cdec8ccf6d0fbd250d550848444b2527d",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 30
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "760cb0c3b048fef21009b3424bca2288530533739a74635cc7525879bfc382c8",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 31
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "0ff5f5c99dc47439b28cd5d33df786c968c37d29ef4bba5d7eedf8a587fd5320",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 32
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "de6095f58378d149914b7724a180f8914d40298758c6a6208977280c47a080bd",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 32
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "08c06fb47561a195d58addc862dd7148aaba54627efe56823a774474b2ad0f50",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 32
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "063a69989b48383ac850acebf0587ea0bf51413fda516c1f06fbcfe2e47aefc9",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 33
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "52aa58617206e3d632bc6ec174c000645ceb3ada9a0e695a1c403e8556c40ecf",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 34
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ff3dfc7f997d655b253120a76351688401d557447f5f5ea5719075b24c58d81d",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 34
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "1517c74cfef6e34ad1fe7dd113994e3f865964a1f862c123939559cb36e12923",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 34
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "005294d13718f2375325c615612f8f0733a749f41e6f8c9f80951da6e92a1bdd",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 34
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "d1cb76f6929771e76ac68e3c0133fad65c42adb768d3aa09f9e003f9b13e1c5a",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403308.json.gz",
+        "seed": 403308,
+        "turn": 34
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ed0cc0a863752a9e55d208ba2c06735676e11f080dac96b37832cc3d2b4ebefd",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403310.json.gz",
+        "seed": 403310,
+        "turn": 47
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "e3e1657b56fc2e0eb4681165712ba9997385a03b553b1fb33e5691cfadd26032",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403310.json.gz",
+        "seed": 403310,
+        "turn": 47
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "091bb87b690b1101de7290f751c1b3d5a5ee4b140fab6085f1512a1c36a3961a",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403310.json.gz",
+        "seed": 403310,
+        "turn": 47
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "5f28153375679c230e1a6a03fd757a76e29b67f2095f4363243824d34ecf02e8",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403310.json.gz",
+        "seed": 403310,
+        "turn": 47
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "7c784eff04f9cd459f95104e152a81ea880014d7284c70e37dd51877d08072fe",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403310.json.gz",
+        "seed": 403310,
+        "turn": 48
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "5a206735a3cbc84094fcd87189d01abe65b615f7aa3dad22b0a78f29f99cedd0",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403312.json.gz",
+        "seed": 403312,
+        "turn": 44
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "9fa2ccb4c0515825a98116ae4181cdbd6ed73da402e9b802c6cd84e2c45e6bc9",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403312.json.gz",
+        "seed": 403312,
+        "turn": 44
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "0729228e2b0a3081c391a96acac6ed845a1d7397b44a1cd90468f56f3e00dc8b",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-banker-403312.json.gz",
+        "seed": 403312,
+        "turn": 44
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:preservation:0",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:preservation:1",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:preservation:2",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:preservation:3",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:wildcards:0",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:wildcards:1",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:wildcards:2",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:wildcards:3",
+      "split": "development",
+      "category": "wildcards",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:extensions:0",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:extensions:1",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:extensions:2",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:extensions:3",
+      "split": "development",
+      "category": "extensions",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:openings:0",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:openings:1",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:openings:2",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:openings:3",
+      "split": "development",
+      "category": "openings",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:purchase:0",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:purchase:1",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:purchase:2",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:purchase:3",
+      "split": "development",
+      "category": "purchase",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:discard:0",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:discard:1",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:discard:2",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:discard:3",
+      "split": "development",
+      "category": "discard",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:morto:0",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:morto:1",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:morto:2",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:morto:3",
+      "split": "development",
+      "category": "morto",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:endgame:0",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:endgame:1",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:endgame:2",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:endgame:3",
+      "split": "development",
+      "category": "endgame",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:emergency:0",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:emergency:1",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:emergency:2",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:emergency:3",
+      "split": "development",
+      "category": "emergency",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:cooperation:0",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "controlled",
+        "variation": 0
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:cooperation:1",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "controlled",
+        "variation": 1
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:cooperation:2",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "controlled",
+        "variation": 2
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:development:cooperation:3",
+      "split": "development",
+      "category": "cooperation",
+      "source": {
+        "kind": "controlled",
+        "variation": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:preservation:0",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:preservation:1",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:preservation:2",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:preservation:3",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:wildcards:0",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:wildcards:1",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:wildcards:2",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:wildcards:3",
+      "split": "validation",
+      "category": "wildcards",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:extensions:0",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:extensions:1",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:extensions:2",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:extensions:3",
+      "split": "validation",
+      "category": "extensions",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:openings:0",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:openings:1",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:openings:2",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:openings:3",
+      "split": "validation",
+      "category": "openings",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "demonstrable-error",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": true,
+      "regression": false,
+      "proofBefore": {
+        "reason": "missed-immediate-victory",
+        "alternative": {
+          "meldIndex": 0,
+          "cardIds": [
+            "finish"
+          ]
+        }
+      },
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:purchase:0",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:purchase:1",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:purchase:2",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:purchase:3",
+      "split": "validation",
+      "category": "purchase",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:discard:0",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:discard:1",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:discard:2",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:discard:3",
+      "split": "validation",
+      "category": "discard",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:morto:0",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:morto:1",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:morto:2",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:morto:3",
+      "split": "validation",
+      "category": "morto",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:endgame:0",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:endgame:1",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:endgame:2",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:endgame:3",
+      "split": "validation",
+      "category": "endgame",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:emergency:0",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:emergency:1",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:emergency:2",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:emergency:3",
+      "split": "validation",
+      "category": "emergency",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:cooperation:0",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "controlled",
+        "variation": 100
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:cooperation:1",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "controlled",
+        "variation": 101
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:cooperation:2",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "controlled",
+        "variation": 102
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "controlled:validation:cooperation:3",
+      "split": "validation",
+      "category": "cooperation",
+      "source": {
+        "kind": "controlled",
+        "variation": 103
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:3",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:6",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:7",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:12",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 12
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:13",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:14",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:dirty",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "dirty"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:exhausted",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "exhausted"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:banker:lethal",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "lethal"
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:3",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:6",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:7",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:12",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 12
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:13",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:14",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:dirty",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "dirty"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:exhausted",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "exhausted"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dominadora:lethal",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "lethal"
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:3",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:6",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:7",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:12",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 12
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:13",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:14",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:dirty",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "dirty"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:exhausted",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "exhausted"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:matriarca_esmeralda:lethal",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "lethal"
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:3",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:6",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:7",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:12",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 12
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:13",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:14",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:dirty",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "dirty"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:exhausted",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "exhausted"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nehelenia:lethal",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "lethal"
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:3",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:6",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:7",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:12",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 12
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:13",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:14",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:dirty",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "dirty"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:exhausted",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "exhausted"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:nemesis:lethal",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "lethal"
+      },
+      "classificationBefore": "certified-immediate-victory",
+      "classificationAfter": "certified-immediate-victory",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:3",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 3
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:6",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 6
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:7",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 7
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:12",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 12
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:13",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 13
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:14",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": 14
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:dirty",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "dirty"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:exhausted",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "exhausted"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "capital:dimitrescu:lethal",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "controlled",
+        "profile": "lethal"
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "ca2c408376cbb8a70ea8624dafad3a2a73440a1a0b6b3b6cb437ce322659ce32",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-dimitrescu-403301.json.gz",
+        "seed": 403301,
+        "turn": 47,
+        "costlyPurchase": true
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "2741f9b0848b8b5b76742e50c2201d3f2d8a430f68f7ceb6348073cc4b900220",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-dominadora-403302.json.gz",
+        "seed": 403302,
+        "turn": 52,
+        "costlyPurchase": true
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "6563bbd9cf4adb66b43a6e99ce5df79f488aca75d07ba2a20290500b9fd0b937",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-dominadora-403302.json.gz",
+        "seed": 403302,
+        "turn": 58,
+        "costlyPurchase": true
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "5ddef5100c5fc71ef5f61f2d6aa175af760fb05c12c9760e6fb212d3bc965ef7",
+      "split": "development",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-dominadora-403304.json.gz",
+        "seed": 403304,
+        "turn": 48,
+        "costlyPurchase": true
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "86f0e829dd7442315c9e8f544e0c3784bfdfaea5d6184d623ec9aa7e6bdee8fa",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-nemesis-403308.json.gz",
+        "seed": 403308,
+        "turn": 63,
+        "costlyPurchase": true
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "69c35a62cf2790cbdd8ce948818735a7bd020bb8873252a7dddd112bb7a585ff",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-nemesis-403309.json.gz",
+        "seed": 403309,
+        "turn": 40,
+        "costlyPurchase": true
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    },
+    {
+      "id": "79ec9b51c48958a41f03fc2753d69bba81f5a3ab64156ea4741cf7c60ba71f43",
+      "split": "validation",
+      "category": "preservation",
+      "source": {
+        "kind": "replay",
+        "file": "docs/metrics/cooperative-deep-raw/cooperative-deep-final-holdout-15/after-nemesis-403311.json.gz",
+        "seed": 403311,
+        "turn": 65,
+        "costlyPurchase": true
+      },
+      "classificationBefore": "debatable",
+      "classificationAfter": "debatable",
+      "corrected": false,
+      "regression": false,
+      "proofBefore": null,
+      "proofAfter": null
+    }
+  ]
+}

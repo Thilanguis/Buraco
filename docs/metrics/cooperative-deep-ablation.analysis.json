@@ -1,0 +1,508 @@
+{
+  "source": "docs/metrics/cooperative-deep-ablation.json",
+  "validPairs": 12,
+  "invalid": [],
+  "byBoss": [
+    {
+      "boss": "banker",
+      "policies": {
+        "before": {
+          "n": 2,
+          "wins": 1,
+          "damage": 3155,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 2,
+          "kinds": {
+            "suja": 3,
+            "limpa": 3,
+            "real": 0,
+            "asas": 1
+          },
+          "hpLoss": {
+            "mean": 2145,
+            "median": 2145,
+            "p95": 2145,
+            "max": 2145
+          },
+          "reasons": {
+            "max_debt": 1
+          },
+          "decisions": {
+            "count": 147,
+            "noPositive": 86,
+            "wildSpent": 5,
+            "cleanSacrifices": 0,
+            "deadPlans": 3
+          },
+          "planning": {
+            "mean": 23.444536054421764,
+            "median": 19.85820000000001,
+            "p95": 56.24540000000002,
+            "max": 82.43049999999994
+          },
+          "wall": 6834.115400000001,
+          "special": 0
+        },
+        "after": {
+          "n": 2,
+          "wins": 0,
+          "damage": 2095,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 2,
+          "kinds": {
+            "suja": 4,
+            "limpa": 3,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1602.5,
+            "median": 2120,
+            "p95": 2120,
+            "max": 2120
+          },
+          "reasons": {
+            "max_debt": 2
+          },
+          "decisions": {
+            "count": 140,
+            "noPositive": 85,
+            "wildSpent": 5,
+            "cleanSacrifices": 0,
+            "deadPlans": 3
+          },
+          "planning": {
+            "mean": 20.809917857142846,
+            "median": 15.279899999999998,
+            "p95": 66.12879999999996,
+            "max": 135.8954000000001
+          },
+          "wall": 5592.4876,
+          "special": 0
+        }
+      },
+      "changed": [
+        {
+          "seed": 403001,
+          "before": true,
+          "after": false
+        }
+      ]
+    },
+    {
+      "boss": "dominadora",
+      "policies": {
+        "before": {
+          "n": 2,
+          "wins": 0,
+          "damage": 3540,
+          "auxiliary": 0,
+          "healing": 560,
+          "dead": 4,
+          "kinds": {
+            "suja": 9,
+            "limpa": 6,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1310,
+            "median": 1585,
+            "p95": 1585,
+            "max": 1585
+          },
+          "reasons": {
+            "resources_exhausted": 2
+          },
+          "decisions": {
+            "count": 223,
+            "noPositive": 144,
+            "wildSpent": 11,
+            "cleanSacrifices": 0,
+            "deadPlans": 7
+          },
+          "planning": {
+            "mean": 41.04278385650222,
+            "median": 8.478900000000067,
+            "p95": 216.84860000000026,
+            "max": 764.2886999999992
+          },
+          "wall": 16806.0281,
+          "special": 0
+        },
+        "after": {
+          "n": 2,
+          "wins": 0,
+          "damage": 3625,
+          "auxiliary": 0,
+          "healing": 955,
+          "dead": 4,
+          "kinds": {
+            "suja": 11,
+            "limpa": 4,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1465,
+            "median": 1610,
+            "p95": 1610,
+            "max": 1610
+          },
+          "reasons": {
+            "resources_exhausted": 2
+          },
+          "decisions": {
+            "count": 234,
+            "noPositive": 148,
+            "wildSpent": 7,
+            "cleanSacrifices": 0,
+            "deadPlans": 5
+          },
+          "planning": {
+            "mean": 55.12653760683764,
+            "median": 7.501999999999953,
+            "p95": 263.39940000000024,
+            "max": 1925.2898999999998
+          },
+          "wall": 21913.5388,
+          "special": 0
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "policies": {
+        "before": {
+          "n": 2,
+          "wins": 0,
+          "damage": 3095,
+          "auxiliary": 0,
+          "healing": 635,
+          "dead": 4,
+          "kinds": {
+            "suja": 6,
+            "limpa": 6,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1070,
+            "median": 1150,
+            "p95": 1150,
+            "max": 1150
+          },
+          "reasons": {
+            "max_bloom": 2
+          },
+          "decisions": {
+            "count": 161,
+            "noPositive": 94,
+            "wildSpent": 5,
+            "cleanSacrifices": 0,
+            "deadPlans": 7
+          },
+          "planning": {
+            "mean": 22.758536645962728,
+            "median": 11.106200000000001,
+            "p95": 70.63879999999972,
+            "max": 110.20829999999978
+          },
+          "wall": 8085.850199999999,
+          "special": 0
+        },
+        "after": {
+          "n": 2,
+          "wins": 0,
+          "damage": 2515,
+          "auxiliary": 0,
+          "healing": 585,
+          "dead": 4,
+          "kinds": {
+            "suja": 7,
+            "limpa": 4,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1335,
+            "median": 1460,
+            "p95": 1460,
+            "max": 1460
+          },
+          "reasons": {
+            "max_bloom": 2
+          },
+          "decisions": {
+            "count": 128,
+            "noPositive": 78,
+            "wildSpent": 5,
+            "cleanSacrifices": 0,
+            "deadPlans": 7
+          },
+          "planning": {
+            "mean": 18.541792187499986,
+            "median": 13.272799999999961,
+            "p95": 54.4384,
+            "max": 68.46989999999983
+          },
+          "wall": 5466.186299999999,
+          "special": 0
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "nehelenia",
+      "policies": {
+        "before": {
+          "n": 2,
+          "wins": 0,
+          "damage": 3600,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 4,
+          "kinds": {
+            "suja": 12,
+            "limpa": 3,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 600,
+            "median": 600,
+            "p95": 600,
+            "max": 600
+          },
+          "reasons": {
+            "five_dream_mirrors": 1,
+            "resources_exhausted": 1
+          },
+          "decisions": {
+            "count": 231,
+            "noPositive": 142,
+            "wildSpent": 6,
+            "cleanSacrifices": 0,
+            "deadPlans": 5
+          },
+          "planning": {
+            "mean": 16.111478354978352,
+            "median": 7.437199999999962,
+            "p95": 56.01499999999987,
+            "max": 86.88909999999987
+          },
+          "wall": 8472.5821,
+          "special": 0
+        },
+        "after": {
+          "n": 2,
+          "wins": 0,
+          "damage": 3520,
+          "auxiliary": 0,
+          "healing": 0,
+          "dead": 4,
+          "kinds": {
+            "suja": 8,
+            "limpa": 6,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 640,
+            "median": 795,
+            "p95": 795,
+            "max": 795
+          },
+          "reasons": {
+            "five_dream_mirrors": 2
+          },
+          "decisions": {
+            "count": 190,
+            "noPositive": 113,
+            "wildSpent": 5,
+            "cleanSacrifices": 0,
+            "deadPlans": 4
+          },
+          "planning": {
+            "mean": 19.550753684210534,
+            "median": 6.927599999999984,
+            "p95": 79.86799999999994,
+            "max": 510.25599999999986
+          },
+          "wall": 7542.2797,
+          "special": 0
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "nemesis",
+      "policies": {
+        "before": {
+          "n": 2,
+          "wins": 0,
+          "damage": 3170,
+          "auxiliary": 470,
+          "healing": 285,
+          "dead": 4,
+          "kinds": {
+            "suja": 12,
+            "limpa": 4,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1057.5,
+            "median": 1245,
+            "p95": 1245,
+            "max": 1245
+          },
+          "reasons": {
+            "resources_exhausted": 2
+          },
+          "decisions": {
+            "count": 237,
+            "noPositive": 141,
+            "wildSpent": 5,
+            "cleanSacrifices": 0,
+            "deadPlans": 7
+          },
+          "planning": {
+            "mean": 37.658264556962024,
+            "median": 14.004999999999995,
+            "p95": 119.86790000000019,
+            "max": 162.19360000000052
+          },
+          "wall": 16220.8633,
+          "special": 0
+        },
+        "after": {
+          "n": 2,
+          "wins": 0,
+          "damage": 2560,
+          "auxiliary": 630,
+          "healing": 55,
+          "dead": 4,
+          "kinds": {
+            "suja": 7,
+            "limpa": 3,
+            "real": 1,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1247.5,
+            "median": 1435,
+            "p95": 1435,
+            "max": 1435
+          },
+          "reasons": {
+            "resources_exhausted": 2
+          },
+          "decisions": {
+            "count": 219,
+            "noPositive": 144,
+            "wildSpent": 7,
+            "cleanSacrifices": 0,
+            "deadPlans": 7
+          },
+          "planning": {
+            "mean": 19.131196803652976,
+            "median": 4.103099999999927,
+            "p95": 81.07780000000002,
+            "max": 140.2101
+          },
+          "wall": 8986.5478,
+          "special": 0
+        }
+      },
+      "changed": []
+    },
+    {
+      "boss": "dimitrescu",
+      "policies": {
+        "before": {
+          "n": 2,
+          "wins": 0,
+          "damage": 880,
+          "auxiliary": 1585,
+          "healing": 1627,
+          "dead": 4,
+          "kinds": {
+            "suja": 6,
+            "limpa": 6,
+            "real": 0,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1927.5,
+            "median": 2000,
+            "p95": 2000,
+            "max": 2000
+          },
+          "reasons": {
+            "resources_exhausted": 2
+          },
+          "decisions": {
+            "count": 206,
+            "noPositive": 136,
+            "wildSpent": 11,
+            "cleanSacrifices": 0,
+            "deadPlans": 6
+          },
+          "planning": {
+            "mean": 19.36441941747574,
+            "median": 9.536000000000058,
+            "p95": 70.77890000000025,
+            "max": 88.77619999999979
+          },
+          "wall": 8795.142500000002,
+          "special": 0
+        },
+        "after": {
+          "n": 2,
+          "wins": 0,
+          "damage": 2565,
+          "auxiliary": 1425,
+          "healing": 1447,
+          "dead": 4,
+          "kinds": {
+            "suja": 5,
+            "limpa": 8,
+            "real": 1,
+            "asas": 0
+          },
+          "hpLoss": {
+            "mean": 1101.5,
+            "median": 1933,
+            "p95": 1933,
+            "max": 1933
+          },
+          "reasons": {
+            "max_blood": 1,
+            "resources_exhausted": 1
+          },
+          "decisions": {
+            "count": 207,
+            "noPositive": 129,
+            "wildSpent": 14,
+            "cleanSacrifices": 0,
+            "deadPlans": 2
+          },
+          "planning": {
+            "mean": 20.248155072463767,
+            "median": 8.954300000000046,
+            "p95": 91.8275000000001,
+            "max": 152.08140000000003
+          },
+          "wall": 9024.6038,
+          "special": 0
+        }
+      },
+      "changed": []
+    }
+  ],
+  "audits": []
+}

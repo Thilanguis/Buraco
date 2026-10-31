@@ -1,0 +1,621 @@
+{
+  "scope": "Bounded single-natural terminal audit of recorded decisions, not a count of all wasted wildcards or all missed extensions. No hidden mirror choice is resolved.",
+  "summary": {
+    "before": {
+      "states": 2876,
+      "checks": 3610,
+      "skippedMirror": 20,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    "after": {
+      "states": 2876,
+      "checks": 3610,
+      "skippedMirror": 20,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    }
+  },
+  "rows": [
+    {
+      "boss": "nehelenia",
+      "seed": 404101,
+      "policy": "before",
+      "states": 37,
+      "checks": 18,
+      "skippedMirror": 2,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404101,
+      "policy": "after",
+      "states": 37,
+      "checks": 18,
+      "skippedMirror": 2,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404101,
+      "policy": "before",
+      "states": 79,
+      "checks": 76,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404102,
+      "policy": "before",
+      "states": 70,
+      "checks": 50,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404101,
+      "policy": "before",
+      "states": 86,
+      "checks": 136,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404101,
+      "policy": "after",
+      "states": 79,
+      "checks": 76,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404102,
+      "policy": "after",
+      "states": 70,
+      "checks": 50,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404101,
+      "policy": "before",
+      "states": 120,
+      "checks": 167,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404102,
+      "policy": "before",
+      "states": 90,
+      "checks": 64,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404101,
+      "policy": "after",
+      "states": 86,
+      "checks": 136,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404101,
+      "policy": "before",
+      "states": 136,
+      "checks": 212,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404102,
+      "policy": "before",
+      "states": 93,
+      "checks": 145,
+      "skippedMirror": 5,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404102,
+      "policy": "after",
+      "states": 90,
+      "checks": 64,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404101,
+      "policy": "after",
+      "states": 120,
+      "checks": 167,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404102,
+      "policy": "before",
+      "states": 98,
+      "checks": 121,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404103,
+      "policy": "before",
+      "states": 78,
+      "checks": 132,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404102,
+      "policy": "after",
+      "states": 93,
+      "checks": 145,
+      "skippedMirror": 5,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404102,
+      "policy": "before",
+      "states": 116,
+      "checks": 163,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404101,
+      "policy": "after",
+      "states": 136,
+      "checks": 212,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404103,
+      "policy": "after",
+      "states": 78,
+      "checks": 132,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404103,
+      "policy": "before",
+      "states": 89,
+      "checks": 100,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404102,
+      "policy": "after",
+      "states": 98,
+      "checks": 121,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404103,
+      "policy": "before",
+      "states": 81,
+      "checks": 112,
+      "skippedMirror": 5,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404102,
+      "policy": "after",
+      "states": 116,
+      "checks": 163,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404103,
+      "policy": "after",
+      "states": 89,
+      "checks": 100,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404104,
+      "policy": "before",
+      "states": 83,
+      "checks": 66,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404103,
+      "policy": "before",
+      "states": 102,
+      "checks": 127,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404103,
+      "policy": "after",
+      "states": 81,
+      "checks": 112,
+      "skippedMirror": 5,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404103,
+      "policy": "before",
+      "states": 118,
+      "checks": 174,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404101,
+      "policy": "before",
+      "states": 101,
+      "checks": 87,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404104,
+      "policy": "after",
+      "states": 83,
+      "checks": 66,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404104,
+      "policy": "before",
+      "states": 113,
+      "checks": 146,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404103,
+      "policy": "after",
+      "states": 102,
+      "checks": 127,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404104,
+      "policy": "before",
+      "states": 102,
+      "checks": 135,
+      "skippedMirror": 4,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404104,
+      "policy": "after",
+      "states": 113,
+      "checks": 146,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404103,
+      "policy": "after",
+      "states": 118,
+      "checks": 174,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404105,
+      "policy": "before",
+      "states": 66,
+      "checks": 64,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404104,
+      "policy": "before",
+      "states": 77,
+      "checks": 132,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404104,
+      "policy": "before",
+      "states": 107,
+      "checks": 152,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404104,
+      "policy": "after",
+      "states": 102,
+      "checks": 135,
+      "skippedMirror": 4,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "banker",
+      "seed": 404105,
+      "policy": "after",
+      "states": 66,
+      "checks": 64,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404104,
+      "policy": "before",
+      "states": 121,
+      "checks": 180,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404102,
+      "policy": "before",
+      "states": 121,
+      "checks": 167,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404104,
+      "policy": "after",
+      "states": 77,
+      "checks": 132,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404105,
+      "policy": "before",
+      "states": 72,
+      "checks": 88,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404103,
+      "policy": "before",
+      "states": 97,
+      "checks": 112,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404105,
+      "policy": "before",
+      "states": 86,
+      "checks": 128,
+      "skippedMirror": 4,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "matriarca_esmeralda",
+      "seed": 404105,
+      "policy": "after",
+      "states": 72,
+      "checks": 88,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nehelenia",
+      "seed": 404105,
+      "policy": "after",
+      "states": 86,
+      "checks": 128,
+      "skippedMirror": 4,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404104,
+      "policy": "after",
+      "states": 121,
+      "checks": 180,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404105,
+      "policy": "before",
+      "states": 99,
+      "checks": 60,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404105,
+      "policy": "before",
+      "states": 123,
+      "checks": 144,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404104,
+      "policy": "after",
+      "states": 107,
+      "checks": 152,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dimitrescu",
+      "seed": 404105,
+      "policy": "after",
+      "states": 99,
+      "checks": 60,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404101,
+      "policy": "after",
+      "states": 101,
+      "checks": 87,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404105,
+      "policy": "after",
+      "states": 123,
+      "checks": 144,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404105,
+      "policy": "before",
+      "states": 115,
+      "checks": 152,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404103,
+      "policy": "after",
+      "states": 97,
+      "checks": 112,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "dominadora",
+      "seed": 404102,
+      "policy": "after",
+      "states": 121,
+      "checks": 167,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    },
+    {
+      "boss": "nemesis",
+      "seed": 404105,
+      "policy": "after",
+      "states": 115,
+      "checks": 152,
+      "skippedMirror": 0,
+      "missedCertifiedNaturalFinish": 0,
+      "avoidableJokerInCertifiedFinish": 0
+    }
+  ]
+}

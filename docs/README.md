@@ -1,6 +1,16 @@
 # Guia da documentação do Buraco
 
+> Estado vigente em 31/10/2026: avaliação do Lixo reconhece contribuições naturais longas conhecidas, preserva a referência pré-compra corrigida e não usa a proteção absoluta de dez cartas. [Fechamento e playtest local](FECHAMENTO_LIXO_PLAYTEST_2026-10-31.md). Última suíte: 1.673 testes, 1.669 aprovados (após remover três testes duplicados idênticos), zero falhas e quatro ignorados históricos. [Rodada final de 60 partidas](BALANCEAMENTO_ATUAL_60_PARTIDAS_2026-10-31.md): 55 vitórias dos chefes contra BOTs; isso não estima a meta humana de 70%. HPs e regras mantidos. Não reabrir a otimização nesta fase; próximo passo: playtest humano. Referências datadas abaixo descrevem seus respectivos lotes.
+
 ## O que ler hoje
+
+[Revisão estratégica profunda de 30/10](RELATORIO_REVISAO_ESTRATEGICA_COOPERATIVA_2026-10-30.md): correções comprovadas, auditor limitado, candidatos rejeitados e validação pareada da política final. Busca de seis ações não foi ativada por regressões; competência geral ainda não demonstrada. Especial automático permanece proibido ao BOT pelo motor vigente.
+
+[Correção de Jogo Espelhado e validação em 100 sementes novas](RELATORIO_CORRECAO_JOGO_ESPELHADO.md): substitui a pendência de fluxo identificada na bateria de 1.200 batalhas; não altera balanceamento.
+
+Bateria estatística concluída: [1.200 batalhas válidas, limitações do BOT e diagnóstico dos seis chefes](RELATORIO_VALIDACAO_1200_CHEFES.md). Nenhum rebalanceamento aplicado; separar a taxa dos BOTs da referência para humanos.
+
+BOT cooperativo de 29/10: [lote inicial](ARQUIVO_HISTORICO/BOT_COOPERATIVO_2026-10-29.md) e [correções estratégicas/otimização](ARQUIVO_HISTORICO/BOT_COOPERATIVO_OTIMIZACAO_2026-10-29.md). Regras/HP preservados; dados em `docs/metrics/bot-cooperativo-otimizacao-2026-10-29.json`. A bateria maior foi executada posteriormente e está no relatório de 1.200 batalhas acima. Resultados de BOT não estimam vitórias humanas.
 
 | Documento | Papel |
 | --- | --- |

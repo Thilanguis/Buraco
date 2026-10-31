@@ -1,6 +1,8 @@
 # Checklist de playtest dos chefes — status vigente
 
-Atualizado em 13/10/2026. Mantém os IDs do checklist original de 10/10 para rastreabilidade, mas não repete prompts e números superados. **Conclusão técnica não significa homologação humana.** A versão integral original e seus adendos estão no [histórico](ARQUIVO_HISTORICO/HISTORICO_CHEFES_2026-10.md#arquivo-checklist-original-e-adendos-antes-consolidacao).
+> Estado vigente em 31/10/2026: avaliação do Lixo reconhece contribuições naturais longas conhecidas, preserva a referência pré-compra corrigida e não usa a proteção absoluta de dez cartas. [Fechamento e playtest local](FECHAMENTO_LIXO_PLAYTEST_2026-10-31.md). Última suíte: 1.673 testes, 1.669 aprovados (após remover três testes duplicados idênticos), zero falhas e quatro ignorados históricos. [Rodada final de 60 partidas](BALANCEAMENTO_ATUAL_60_PARTIDAS_2026-10-31.md): 55 vitórias dos chefes contra BOTs; isso não estima a meta humana de 70%. HPs e regras mantidos. Não reabrir a otimização nesta fase; próximo passo: playtest humano. Referências datadas abaixo descrevem seus respectivos lotes.
+
+Atualizado em 30/10/2026, incluindo a revisão estratégica do BOT cooperativo. Mantém os IDs do checklist original de 10/10 para rastreabilidade, mas não repete prompts e números superados. **Conclusão técnica não significa homologação humana.** A versão integral original e seus adendos estão no [histórico](ARQUIVO_HISTORICO/HISTORICO_CHEFES_2026-10.md#arquivo-checklist-original-e-adendos-antes-consolidacao).
 
 <a id="resumo-executivo-do-checklist--estado-em-10102026"></a>
 
@@ -32,7 +34,7 @@ Não marcar novamente P0 como “a implementar”. Não restaurar20 de hemorragi
 - **P2-02 — decisão:** aprovar/revisar Bifurcação Carmesim e Salão das Duas Sombras antes de codificar. Designs concluídos não significam autorização.
 - **P3-01 — aceite final:** revisão de consistência/acessibilidade dos chips de todos os chefes, sem desfazer refinamentos entregues ou ampliar a interface inteira.
 - **P3-02 — futuro:** experimentos de habilidades novas somente após aprovação; não repetir auditorias concluídas.
-- **Regressão de laboratório — teste ainda falhando:** `boss-lab-selection-regressions.test.mjs:12`, caso `nemesis/horde_invasion/1/phase_cap`: esperava Invasão, selecionou Caçada. Identificar se a expectativa do fixture deve ser ajustada; não restaurar limite por fase no motor para satisfazer esse teste.
+- **Competência geral do BOT — ainda não demonstrada:** revisão completa e correções pontuais entregues; expansão geral da busca foi rejeitada por regressões. Não usar seus resultados para rebalancear os chefes. [Diagnóstico, testes e coortes](RELATORIO_REVISAO_ESTRATEGICA_COOPERATIVA_2026-10-30.md). O antigo fixture de limite de zumbis por fase já foi corrigido; não reabrir essa pendência.
 - Google Doc remoto: atualização externa separada, somente por pedido explícito. O arquivo.gdoc local é ponteiro, não a especificação vigente.
 
 ### Depende de homologação/playtest humano
@@ -44,6 +46,10 @@ Não marcar novamente P0 como “a implementar”. Não restaurar20 de hemorragi
 - Dificuldade dos seis chefes contra dupla humana competente: referência futura de aproximadamente 70% de vitórias dos chefes. Não usar win rate do BOT como estimativa direta de humanos.
 
 ## Última evidência verificada
+
+**30/10 — revisão estratégica:** suíte final com **1.661 testes, 1.657 aprovados, zero falhas e quatro ignorados históricos**; log `metrics/cooperative-deep-final-tests.log`. Jogo Espelhado preservado, correções de Fish Eye e auditor entregues. Busca extra não ativada por regressões. Especial automático não implementado porque a regra exige humano. Partidas, sementes e limites no [relatório da revisão](RELATORIO_REVISAO_ESTRATEGICA_COOPERATIVA_2026-10-30.md). As afirmações datadas abaixo, inclusive “ainda não executado”, descrevem somente aquele momento.
+
+**Atualização final de 29/10:** suíte completa com **1.636 testes, 1.632 aprovações, zero falhas e quatro replays históricos ignorados**. Log `.cache/bot-opt-final-suite.log`. Correções do Drive conferidas; também removida a expectativa antiga de limite por fase no teste persistente/cadáver da Horda. Nenhuma regra foi alterada para satisfazer testes antigos. Sete novas regressões de otimização somam-se às 37 do horizonte. [Diagnóstico, amostra pareada e métricas](ARQUIVO_HISTORICO/BOT_COOPERATIVO_OTIMIZACAO_2026-10-29.md). O experimento de 100 partidas por chefe está preparado, ainda não executado. Homologação humana/Firebase/tablet continua pendente; não reabrir os P0 concluídos. Os registros abaixo de 13/10 permanecem históricos.
 
 `scripts/verificar_suite_chefes.mjs` selecionou58 arquivos: **1293 testes,1292 aprovados,1 falha,0 ignorados**. Log: `.cache/commit-suite-chefes.log`, conferido nesta consolidação; nenhuma nova execução de gameplay foi feita. Os 23 erros mencionados no relatório anterior são uma execução histórica anterior às correções dos testes, não o estado atual.
 

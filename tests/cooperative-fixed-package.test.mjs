@@ -20,11 +20,11 @@ test(`rank ${rank} ${natural?'natural':'wild/ordinary'} damage ${expected}, quot
   assert.equal(event.appliedDamage,expected);
   assert.equal(applyBossMeldTransition(s,{teamId:0,playerId:0,meldIndex:0,oldKind:'simple',newKind:'simple',cardsAdded:[c]}),null);
 });
-test('Buraco points and canastra damage tiers remain unchanged',()=>{
+test('Buraco points and approved canastra combat damage tiers',()=>{
   const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),start=source.indexOf('function cardBasePoints(');
   const points=new Function(source.slice(start,source.indexOf('\nfunction ',start+1))+'; return cardBasePoints;')();
   assert.equal(points(card('two','2')),10);
-  assert.deepEqual(BOSS_DAMAGE_BY_KIND,{simple:0,suja:100,limpa:180,real:300,asas:450});
+  assert.deepEqual(BOSS_DAMAGE_BY_KIND,{simple:0,suja:100,limpa:200,real:500,asas:1000});
 });
 for(const [type,loss] of Object.entries(CASTLE_BALANCE.maxHpLossByItem))test(`${type} flat ${loss}, floor 130, effect and HUD agree`,()=>{
   const s=castleScenario(type),d=s.boss.combatEntities[0];assert.equal(castleItemHpLoss(s.boss,type),loss);

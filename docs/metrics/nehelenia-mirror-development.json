@@ -1,0 +1,1047 @@
+{
+  "start": 401001,
+  "count": 1,
+  "hashes": {
+    "boss-bot.js": "27f55aa08d6eebc3ab1ffbfcb7663e83a3fc8b570613820e1d5e63363663a940",
+    "js/boss/boss-bot-strategy.js": "100accb2ca560cc07bc7266ed26587de4a289e76ce0d50979670e05b8d69a740",
+    "js/boss/boss-engine.js": "7b10a6ca2c42c39efe7a78ad106fd2a90583f9f5bab610f78325579f596ee82e",
+    "app.js": "d85e5185919cbcb85f9f66c992f23660dbcbd6e9bfe4893c052df01145a8a693",
+    "bot.js": "3b71b0eac5f9e463b91b8b6b4581b69fb0d92cbebf50d027f9962af49342f1e2",
+    "js/game/bot-planner.js": "4691ccf378ac1d4f1e66f4a540b6254d48bdfe277b3d4345661a050f48888722",
+    "js/boss/boss-balance.js": "0c5a6b996468ba4b6385d9992f0ab5b81a5d734ee15769e4a1ae7dd496eb7d47",
+    "scripts/canastra-hp-battle.mjs": "ce068235a2a197ec090201ebbe1b5f605338aa4db7df2d21db5dd5559b9602dc",
+    "scripts/nehelenia-mirror-validation.mjs": "307d7ecce4c3231eb00584d25f6b9fa63902dd583c3a51f3bc7f67434336bce4",
+    "tests/fixtures/nehelenia-mirror-before-class.txt": "4d00198533d9900d06101439ea4dd5dc636695a49a79eca2ed06ccadf57f75e3",
+    "tests/fixtures/nehelenia-mirror-before-strategy.txt": "52ce06df0e326220d5c97bcf31178bf2332eb7cc0ad60964304261ef7589ad45"
+  },
+  "rows": [
+    {
+      "bossId": "nehelenia",
+      "seed": 401001,
+      "system": "current",
+      "initialHp": 2400,
+      "deckHash": "32e0d02d8b689dabcca65a8bed7b0ad6af3aebb6ba0540abc25c7ebb2ff4638a",
+      "complete": true,
+      "victory": false,
+      "reason": "five_dream_mirrors",
+      "turns": 50,
+      "rounds": 26,
+      "phase": 2,
+      "maxPhase": 2,
+      "hp": 1370,
+      "danger": 5,
+      "finalCounts": {
+        "suja": 2,
+        "limpa": 2,
+        "real": 0,
+        "asas": 0
+      },
+      "reachedCounts": {
+        "suja": 2,
+        "limpa": 2,
+        "real": 0,
+        "asas": 0
+      },
+      "physicalMelds": [
+        {
+          "index": 0,
+          "id": "0:0",
+          "cardIds": [
+            "deck_95",
+            "deck_42",
+            "deck_97",
+            "deck_55",
+            "deck_45"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 5
+        },
+        {
+          "index": 1,
+          "id": "0:1",
+          "cardIds": [
+            "deck_81",
+            "deck_20",
+            "deck_75",
+            "deck_22",
+            "deck_77",
+            "deck_24",
+            "deck_79",
+            "deck_67"
+          ],
+          "kind": "suja",
+          "plannerKind": "suja",
+          "length": 8
+        },
+        {
+          "index": 2,
+          "id": "0:2",
+          "cardIds": [
+            "deck_13",
+            "deck_68",
+            "deck_15",
+            "deck_16",
+            "deck_17",
+            "deck_18",
+            "deck_19",
+            "deck_74"
+          ],
+          "kind": "limpa",
+          "plannerKind": "limpa",
+          "length": 8
+        },
+        {
+          "index": 3,
+          "id": "0:3",
+          "cardIds": [
+            "deck_93",
+            "deck_40",
+            "deck_41",
+            "deck_96",
+            "deck_53"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 5
+        },
+        {
+          "index": 4,
+          "id": "0:4",
+          "cardIds": [
+            "deck_0",
+            "deck_1",
+            "deck_2",
+            "deck_52"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 4
+        },
+        {
+          "index": 5,
+          "id": "0:5",
+          "cardIds": [
+            "deck_57",
+            "deck_58",
+            "deck_5",
+            "deck_6",
+            "deck_61",
+            "deck_62",
+            "deck_9"
+          ],
+          "kind": "limpa",
+          "plannerKind": "limpa",
+          "length": 7
+        },
+        {
+          "index": 6,
+          "id": "0:6",
+          "cardIds": [
+            "deck_65",
+            "deck_66",
+            "deck_54"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 3
+        },
+        {
+          "index": 7,
+          "id": "0:7",
+          "cardIds": [
+            "deck_29",
+            "deck_30",
+            "deck_31",
+            "deck_86",
+            "deck_33",
+            "deck_14",
+            "deck_89"
+          ],
+          "kind": "suja",
+          "plannerKind": "suja",
+          "length": 7
+        },
+        {
+          "index": 8,
+          "id": "0:8",
+          "cardIds": [
+            "deck_103",
+            "deck_104",
+            "deck_105"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 3
+        }
+      ],
+      "evolution": [
+        {
+          "actionId": "meld_meld_0_2_23",
+          "meld": "meld_0_2",
+          "turn": 20,
+          "from": "simple",
+          "to": "suja",
+          "grantedBonus": 100
+        },
+        {
+          "actionId": "meld_meld_0_6_62",
+          "meld": "meld_0_6",
+          "turn": 43,
+          "from": "simple",
+          "to": "limpa",
+          "grantedBonus": 200
+        },
+        {
+          "actionId": "meld_meld_0_3_70",
+          "meld": "meld_0_3",
+          "turn": 48,
+          "from": "simple",
+          "to": "limpa",
+          "grantedBonus": 200
+        },
+        {
+          "actionId": "meld_meld_0_8_74",
+          "meld": "meld_0_8",
+          "turn": 49,
+          "from": "simple",
+          "to": "suja",
+          "grantedBonus": 100
+        }
+      ],
+      "damage": {
+        "cards": 430,
+        "bonuses": 600,
+        "suppressedCards": 0,
+        "possessionReapplied": 0,
+        "mainAttack": 1030,
+        "auxiliaryAttack": 0,
+        "absorbed": 0,
+        "overkill": 0,
+        "relicAdded": 0,
+        "dagger": 0,
+        "itemImpact": 0,
+        "bleed": 0,
+        "bossHealing": 0,
+        "bossHealingEvents": 0,
+        "possessionRestored": 0,
+        "daughterHealing": 0,
+        "rebirth": 0
+      },
+      "deadTaken": 0,
+      "recycled": 0,
+      "stock": 19,
+      "checkpoints": {
+        "stock30": {
+          "turn": 36,
+          "round": 19,
+          "phase": 2,
+          "hp": 2015,
+          "danger": 2.3,
+          "stock": 30,
+          "deadTaken": 0,
+          "player": 1,
+          "hasDrawn": false,
+          "hand": [
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_12"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_84"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_38"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_99"
+            }
+          ],
+          "pending": [],
+          "flow": {
+            "id": "boss_turn_19_47",
+            "stage": "players",
+            "queue": [],
+            "startedAt": 172038,
+            "endsAt": 0,
+            "eventActionId": null,
+            "phase": 2,
+            "phaseTransitionId": null,
+            "debugSelection": false
+          },
+          "daughters": []
+        },
+        "stock20": {
+          "turn": 48,
+          "round": 25,
+          "phase": 2,
+          "hp": 1730,
+          "danger": 4.6,
+          "stock": 20,
+          "deadTaken": 0,
+          "player": 1,
+          "hasDrawn": false,
+          "hand": [
+            {
+              "rank": "K",
+              "suit": "♠",
+              "joker": false,
+              "back": "red",
+              "id": "deck_12"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "5",
+              "suit": "♣",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_84"
+            },
+            {
+              "rank": "K",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_38"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            },
+            {
+              "rank": "7",
+              "suit": "♥",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_99"
+            }
+          ],
+          "pending": [],
+          "flow": {
+            "id": "boss_turn_25_67",
+            "stage": "players",
+            "queue": [],
+            "startedAt": 226050,
+            "endsAt": 0,
+            "eventActionId": null,
+            "phase": 2,
+            "phaseTransitionId": null,
+            "debugSelection": false
+          },
+          "daughters": []
+        }
+      },
+      "itemsUsed": [],
+      "decisionTimes": [
+        26.124899999999997,
+        8.789999999999992,
+        19.55170000000001,
+        15.654600000000016,
+        16.707899999999995,
+        7.293900000000008,
+        17.029499999999985,
+        4.773199999999974,
+        21.684300000000007,
+        5.412200000000041,
+        20.32080000000002,
+        4.4710999999999785,
+        18.24509999999998,
+        4.509900000000016,
+        20.851699999999994,
+        5.020500000000027,
+        19.641099999999994,
+        3.904299999999921,
+        21.46300000000008,
+        23.13040000000001,
+        17.427800000000047,
+        20.386300000000006,
+        12.463300000000004,
+        17.061199999999985,
+        3.844600000000014,
+        1.6205999999999676,
+        0.3934999999999036,
+        16.4991,
+        13.085699999999974,
+        0.3451000000000022,
+        12.578599999999938,
+        0.9203999999999724,
+        1.2164999999999964,
+        0.4536999999999125,
+        1.6305999999999585,
+        0.5233000000000629,
+        1.441500000000019,
+        0.4191000000000713,
+        3.981300000000033,
+        0.4272999999999456,
+        2.803700000000049,
+        0.3894000000000233,
+        3.4488000000000056,
+        0.4518000000000484,
+        14.397400000000061,
+        13.535300000000007,
+        3.5420999999998912,
+        15.913099999999986,
+        2.802699999999959,
+        18.31179999999995,
+        1.8758000000000266,
+        0.545699999999897,
+        21.014400000000023,
+        6.216799999999921,
+        19.698100000000068,
+        2.787900000000036,
+        27.1862000000001,
+        26.923500000000104,
+        24.63559999999984,
+        13.884700000000066,
+        21.61310000000003,
+        22.20769999999993,
+        18.52300000000014,
+        12.881000000000085,
+        13.105999999999995,
+        22.674600000000055,
+        7.481399999999894,
+        1.9302000000000135,
+        0.44029999999997926,
+        32.04060000000004,
+        8.327400000000125
+      ],
+      "turnTimes": [
+        69.83879999999999,
+        16.4067,
+        25.400999999999982,
+        25.367100000000022,
+        22.617100000000022,
+        16.780699999999968,
+        23.469899999999996,
+        8.552500000000009,
+        28.470100000000002,
+        13.63330000000002,
+        28.187299999999993,
+        9.916099999999972,
+        24.83789999999999,
+        9.916099999999972,
+        29.050099999999986,
+        10.50569999999999,
+        26.135100000000023,
+        9.623800000000017,
+        179.51519999999994,
+        49.83489999999995,
+        54.4751,
+        8.475700000000074,
+        55.37479999999994,
+        14.382100000000037,
+        29.512699999999995,
+        8.6404,
+        13.91450000000009,
+        14.430399999999963,
+        17.184499999999957,
+        9.4371000000001,
+        15.612300000000005,
+        9.660300000000007,
+        19.61310000000003,
+        21.291000000000167,
+        49.743200000000115,
+        22.733099999999922,
+        24.970000000000027,
+        26.361499999999978,
+        38.21769999999992,
+        29.644600000000082,
+        23.986899999999878,
+        27.882900000000063,
+        21.36980000000017,
+        96.04009999999994,
+        33.829099999999926,
+        55.45830000000001,
+        61.27729999999997,
+        20.241600000000062,
+        75.03739999999993,
+        80.33089999999993
+      ],
+      "maxZombies": 0,
+      "flowerLimit": null,
+      "specialChargesUnused": 50,
+      "specialActivations": 0,
+      "commits": 122,
+      "errors": [],
+      "policy": "before",
+      "mirrored": {
+        "resolved": 1,
+        "trueChoices": 0,
+        "falseChoices": 0,
+        "ignored": 1,
+        "artificialIgnored": 1,
+        "legitimateIgnored": 0
+      },
+      "elapsedMs": 1700.1837
+    },
+    {
+      "bossId": "nehelenia",
+      "seed": 401001,
+      "system": "current",
+      "initialHp": 2400,
+      "deckHash": "32e0d02d8b689dabcca65a8bed7b0ad6af3aebb6ba0540abc25c7ebb2ff4638a",
+      "complete": true,
+      "victory": false,
+      "reason": "five_dream_mirrors",
+      "turns": 60,
+      "rounds": 31,
+      "phase": 3,
+      "maxPhase": 3,
+      "hp": 1525,
+      "danger": 5,
+      "finalCounts": {
+        "suja": 2,
+        "limpa": 1,
+        "real": 0,
+        "asas": 0
+      },
+      "reachedCounts": {
+        "suja": 2,
+        "limpa": 1,
+        "real": 0,
+        "asas": 0
+      },
+      "physicalMelds": [
+        {
+          "index": 0,
+          "id": "0:0",
+          "cardIds": [
+            "deck_55",
+            "deck_95",
+            "deck_42",
+            "deck_97",
+            "deck_44",
+            "deck_45"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 6
+        },
+        {
+          "index": 1,
+          "id": "0:1",
+          "cardIds": [
+            "deck_81",
+            "deck_20",
+            "deck_75",
+            "deck_22",
+            "deck_77",
+            "deck_24",
+            "deck_79",
+            "deck_67"
+          ],
+          "kind": "suja",
+          "plannerKind": "suja",
+          "length": 8
+        },
+        {
+          "index": 2,
+          "id": "0:2",
+          "cardIds": [
+            "deck_13",
+            "deck_68",
+            "deck_15",
+            "deck_16",
+            "deck_17"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 5
+        },
+        {
+          "index": 3,
+          "id": "0:3",
+          "cardIds": [
+            "deck_93",
+            "deck_40",
+            "deck_41",
+            "deck_96",
+            "deck_53"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 5
+        },
+        {
+          "index": 4,
+          "id": "0:4",
+          "cardIds": [
+            "deck_0",
+            "deck_1",
+            "deck_2",
+            "deck_52"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 4
+        },
+        {
+          "index": 5,
+          "id": "0:5",
+          "cardIds": [
+            "deck_57",
+            "deck_58",
+            "deck_5",
+            "deck_6",
+            "deck_61",
+            "deck_62",
+            "deck_9",
+            "deck_10"
+          ],
+          "kind": "limpa",
+          "plannerKind": "limpa",
+          "length": 8
+        },
+        {
+          "index": 6,
+          "id": "0:6",
+          "cardIds": [
+            "deck_63",
+            "deck_14",
+            "deck_65",
+            "deck_66",
+            "deck_54"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 5
+        },
+        {
+          "index": 7,
+          "id": "0:7",
+          "cardIds": [
+            "deck_27",
+            "deck_29",
+            "deck_30",
+            "deck_31",
+            "deck_86",
+            "deck_33",
+            "deck_88",
+            "deck_89",
+            "deck_36"
+          ],
+          "kind": "suja",
+          "plannerKind": "suja",
+          "length": 9
+        },
+        {
+          "index": 8,
+          "id": "0:8",
+          "cardIds": [
+            "deck_103",
+            "deck_104",
+            "deck_105"
+          ],
+          "kind": "simple",
+          "plannerKind": "simple",
+          "length": 3
+        }
+      ],
+      "evolution": [
+        {
+          "actionId": "meld_meld_0_2_23",
+          "meld": "meld_0_2",
+          "turn": 20,
+          "from": "simple",
+          "to": "suja",
+          "grantedBonus": 100
+        },
+        {
+          "actionId": "meld_meld_0_6_63",
+          "meld": "meld_0_6",
+          "turn": 43,
+          "from": "simple",
+          "to": "limpa",
+          "grantedBonus": 200
+        },
+        {
+          "actionId": "meld_meld_0_8_72",
+          "meld": "meld_0_8",
+          "turn": 49,
+          "from": "simple",
+          "to": "suja",
+          "grantedBonus": 100
+        }
+      ],
+      "damage": {
+        "cards": 475,
+        "bonuses": 400,
+        "suppressedCards": 0,
+        "possessionReapplied": 0,
+        "mainAttack": 875,
+        "auxiliaryAttack": 0,
+        "absorbed": 0,
+        "overkill": 0,
+        "relicAdded": 0,
+        "dagger": 0,
+        "itemImpact": 0,
+        "bleed": 0,
+        "bossHealing": 0,
+        "bossHealingEvents": 0,
+        "possessionRestored": 0,
+        "daughterHealing": 0,
+        "rebirth": 0
+      },
+      "deadTaken": 0,
+      "recycled": 0,
+      "stock": 10,
+      "checkpoints": {
+        "stock30": {
+          "turn": 36,
+          "round": 19,
+          "phase": 2,
+          "hp": 2015,
+          "danger": 2.3,
+          "stock": 30,
+          "deadTaken": 0,
+          "player": 1,
+          "hasDrawn": false,
+          "hand": [
+            {
+              "rank": "3",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_69"
+            },
+            {
+              "rank": "4",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_70"
+            },
+            {
+              "rank": "5",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_71"
+            },
+            {
+              "rank": "7",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_19"
+            },
+            {
+              "rank": "8",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_74"
+            },
+            {
+              "rank": "Q",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_78"
+            },
+            {
+              "rank": "A",
+              "suit": "♣",
+              "joker": false,
+              "back": "red",
+              "id": "deck_26"
+            }
+          ],
+          "pending": [],
+          "flow": {
+            "id": "boss_turn_19_47",
+            "stage": "players",
+            "queue": [],
+            "startedAt": 172038,
+            "endsAt": 0,
+            "eventActionId": null,
+            "phase": 2,
+            "phaseTransitionId": null,
+            "debugSelection": false
+          },
+          "daughters": []
+        },
+        "stock20": {
+          "turn": 49,
+          "round": 25,
+          "phase": 2,
+          "hp": 1720,
+          "danger": 3.9999999999999996,
+          "stock": 20,
+          "deadTaken": 0,
+          "player": 0,
+          "hasDrawn": false,
+          "hand": [
+            {
+              "rank": "10",
+              "suit": "♦",
+              "joker": false,
+              "back": "blue",
+              "id": "deck_76"
+            },
+            {
+              "rank": "J",
+              "suit": "♦",
+              "joker": false,
+              "back": "red",
+              "id": "deck_23"
+            },
+            {
+              "rank": "Q",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_50"
+            },
+            {
+              "rank": "K",
+              "suit": "♥",
+              "joker": false,
+              "back": "red",
+              "id": "deck_51"
+            },
+            {
+              "rank": "JOKER",
+              "suit": "★",
+              "joker": true,
+              "back": "blue",
+              "id": "deck_107"
+            }
+          ],
+          "pending": [],
+          "flow": {
+            "id": "boss_turn_25_70",
+            "stage": "players",
+            "queue": [],
+            "startedAt": 226050,
+            "endsAt": 0,
+            "eventActionId": null,
+            "phase": 2,
+            "phaseTransitionId": null,
+            "debugSelection": false
+          },
+          "daughters": []
+        }
+      },
+      "itemsUsed": [],
+      "decisionTimes": [
+        22.974500000000006,
+        9.891600000000011,
+        22.342399999999998,
+        17.96769999999998,
+        18.34039999999999,
+        7.557199999999966,
+        18.187000000000012,
+        4.911799999999971,
+        22.948199999999986,
+        5.0692000000000235,
+        21.13190000000003,
+        4.64609999999999,
+        18.501300000000015,
+        4.539100000000019,
+        22.096400000000017,
+        5.178799999999967,
+        18.692800000000034,
+        3.2819000000000074,
+        22.64969999999994,
+        20.130199999999945,
+        18.348699999999894,
+        21.10259999999994,
+        12.661799999999971,
+        17.597499999999968,
+        4.127499999999941,
+        1.3772000000000162,
+        0.3428000000000111,
+        16.671699999999987,
+        11.769599999999969,
+        0.3630999999999176,
+        11.801199999999994,
+        0.5544999999999618,
+        1.406099999999924,
+        0.48329999999998563,
+        2.479600000000005,
+        0.7763999999999669,
+        2.0118999999999687,
+        0.7751000000000658,
+        5.822999999999979,
+        0.5150999999999613,
+        2.8051999999998998,
+        0.5740000000000691,
+        5.373600000000124,
+        0.5289999999999964,
+        24.302000000000135,
+        27.22939999999994,
+        3.057900000000018,
+        21.71160000000009,
+        1.9382000000000517,
+        29.712800000000016,
+        1.4927000000000135,
+        0.46610000000009677,
+        22.94040000000018,
+        6.365800000000036,
+        20.530099999999948,
+        2.7792000000001735,
+        22.878400000000056,
+        29.780299999999897,
+        22.85570000000007,
+        3.8625999999999294,
+        2.807299999999941,
+        22.32269999999994,
+        15.814800000000105,
+        3.780599999999822,
+        3.8466000000000804,
+        30.069500000000062,
+        4.948599999999942,
+        10.25149999999985,
+        8.027500000000146,
+        2.6550999999999476,
+        16.857099999999946,
+        3.554700000000139,
+        10.889799999999923,
+        5.011799999999994,
+        10.30639999999994,
+        10.632300000000214,
+        2.991800000000012,
+        1.8034999999999854,
+        14.238399999999956,
+        10.554099999999835,
+        3.5787999999997737,
+        1.73700000000008,
+        26.10450000000037,
+        9.110200000000077,
+        1.7409999999999854
+      ],
+      "turnTimes": [
+        61.06150000000001,
+        18.923599999999993,
+        30.483300000000014,
+        27.801800000000014,
+        24.277299999999997,
+        17.41999999999996,
+        24.817999999999984,
+        8.825800000000015,
+        29.527199999999993,
+        13.721599999999967,
+        28.79860000000002,
+        9.815699999999993,
+        25.23689999999999,
+        9.571300000000008,
+        29.847800000000007,
+        10.939899999999966,
+        24.42040000000003,
+        8.902499999999975,
+        181.60680000000002,
+        50.46129999999994,
+        53.41070000000002,
+        8.9846,
+        51.3134,
+        15.029499999999985,
+        36.52600000000007,
+        11.541900000000055,
+        18.143100000000004,
+        20.374399999999923,
+        24.649299999999926,
+        10.202099999999973,
+        21.31840000000011,
+        18.8433,
+        24.451299999999947,
+        36.668300000000045,
+        68.63699999999994,
+        29.725200000000086,
+        24.597100000000182,
+        37.9530000000002,
+        43.59770000000003,
+        32.10109999999986,
+        23.910300000000007,
+        29.051600000000008,
+        13.998000000000047,
+        96.85019999999986,
+        32.93809999999985,
+        48.90129999999999,
+        37.28410000000008,
+        48.52649999999994,
+        29.797199999999975,
+        41.02650000000017,
+        36.9837,
+        19.92520000000013,
+        28.70600000000013,
+        20.597400000000107,
+        28.59699999999998,
+        41.187400000000025,
+        52.36349999999993,
+        22.708599999999933,
+        64.0635000000002,
+        11.341499999999996
+      ],
+      "maxZombies": 0,
+      "flowerLimit": null,
+      "specialChargesUnused": 25,
+      "specialActivations": 0,
+      "commits": 147,
+      "errors": [],
+      "policy": "after",
+      "mirrored": {
+        "resolved": 1,
+        "trueChoices": 0,
+        "falseChoices": 1,
+        "ignored": 0,
+        "artificialIgnored": 0,
+        "legitimateIgnored": 0
+      },
+      "elapsedMs": 2075.4899
+    }
+  ],
+  "status": "finished"
+}

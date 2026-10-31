@@ -1,0 +1,11 @@
+import{spawn}from'node:child_process';import{readFileSync,writeFileSync}from'node:fs';import{createHash}from'node:crypto';
+const bosses=['banker','dominadora','matriarca_esmeralda','nehelenia','nemesis','dimitrescu'];
+const files=['js/boss/boss-bot-strategy.js','boss-bot.js','app.js','js/boss/boss-engine.js','js/boss/boss-balance.js','js/boss/boss-special.js','scripts/canastra-hp-battle.mjs','scripts/cooperative-deep-validation.mjs'];
+const hash=f=>createHash('sha256').update(readFileSync(f)).digest('hex'),hashes=Object.fromEntries(files.map(f=>[f,hash(f)]));
+const queue=bosses.flatMap(boss=>Array.from({length:10},(_,i)=>({boss,seed:408101+i}))),rows=[];
+const save=status=>writeFileSync('docs/metrics/boss-balance-current-60.json',JSON.stringify({scope:'Single frozen current policy, 10 games per boss; BOT outcomes are not human win rates.',hashes,bosses,seeds:'408101–408110',status,rows},null,2));save('running');
+await Promise.all(Array.from({length:4},async()=>{while(queue.length){const{boss,seed}=queue.shift();
+ const r=await new Promise(resolve=>{const p=spawn(process.execPath,['scripts/cooperative-deep-validation.mjs','--worker','--policy=after',`--boss=${boss}`,`--seed=${seed}`,'--raw-root=docs/metrics/boss-balance-current-raw','--raw-tag=sixty'],{windowsHide:true});let out='',err='';p.stdout.on('data',c=>out+=c);p.stderr.on('data',c=>err+=c);p.on('close',code=>{try{const r=JSON.parse(out);if(code)r.processFailure=code;resolve(r);}catch{resolve({bossId:boss,seed,complete:false,error:err||out});}});});
+ rows.push(r);save('running');console.log(`${rows.length}/60 ${boss}/${seed}`);
+}}));
+for(const f of files)if(hash(f)!==hashes[f])throw Error('Changed source '+f);save('finished');
