@@ -53,6 +53,7 @@ const ASSETS = [
   './js/game/domination-friend.js',
   './js/game/domination-strategy.js',
   './js/game/bot-planner.js',
+  './js/game/played-meld.js',
   './js/boss/boss-bot-strategy.js',
   './js/game/bot-planner-worker.js',
   './js/game/domination-decree.js',

@@ -1,22 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import { BuracoBot } from '../bot.js';
 import { isValidBossSequence } from '../js/boss/boss-engine.js';
-
-const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-const fn = name => {
-  const start = app.indexOf(`function ${name}(`);
-  return app.slice(start, app.indexOf('\n}', start) + 2);
-};
-const rules = vm.createContext({ isValidSequenceMeld: isValidBossSequence,
-  RANKS_SEQ: ['2','3','4','5','6','7','8','9','10','J','Q','K','A'],
-  RANKS_SEQ_LOW: ['A','2','3','4','5','6','7','8','9','10','J','Q','K'] });
-vm.runInContext(['optimizeMeld', 'normalizeMeldOrder', 'isWildcard', 'missingRankBetween', 'pushWildToEdge', 'autoSwapWildWhenFillingGap'].map(fn).join('\n'), rules);
-rules.IDX_HIGH = Object.fromEntries(rules.RANKS_SEQ.map((rank, i) => [rank, i]));
-rules.IDX_LOW = Object.fromEntries(rules.RANKS_SEQ_LOW.map((rank, i) => [rank, i]));
-rules.showMessage = () => {};
+import { normalizePlayedMeld } from '../js/game/played-meld.js';
 const cards = ranks => ranks.map((rank, i) => ({ id: `${rank}-${i}`, rank, suit: '♦', joker: false }));
 function setup(baseRanks, topRank = '2') {
   const base = cards(baseRanks);
@@ -25,10 +11,7 @@ function setup(baseRanks, topRank = '2') {
     players: [{ id: 0, teamId: 0, hand: [] }, { id: 1, teamId: 1, hand: [top] }],
     teams: [{ id: 0, melds: [] }, { id: 1, melds: [base] }], stock: Array(20).fill({}), discard: [top], deadChunksTaken: [0, 0] };
   const engine = { getState: () => state, isActive: () => true, isValidSequenceMeld: isValidBossSequence,
-    normalizeMeld(meld) {
-      rules.optimizeMeld(meld); rules.normalizeMeldOrder(meld);
-      rules.autoSwapWildWhenFillingGap(meld); rules.optimizeMeld(meld); rules.normalizeMeldOrder(meld);
-    }, canTeamTakeDeadNow: () => true, teamHasGoodCanastra: () => true };
+    normalizeMeld: normalizePlayedMeld, canTeamTakeDeadNow: () => true, teamHasGoodCanastra: () => true };
   engine.normalizeMeld(base);
   return { state, engine, base, top };
 }

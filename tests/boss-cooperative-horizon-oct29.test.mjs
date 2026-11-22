@@ -8,6 +8,7 @@ import { planBossTurn,rankBossMoves,rankBossDiscardPickups,rankBossDiscards,proj
 import { quoteBossDiscardPickup,classifyBossMeldKind,beginBossTurn,advanceBossTurn,selectNextBossIntent } from '../js/boss/boss-engine.js';
 import { buildBossDebugScenario } from '../js/boss/boss-debug-scenarios.js';
 import { createUndoTransaction,restoreUndoTransaction } from '../js/game/undo-transaction.js';
+import { normalizePlayedMeld } from '../js/game/played-meld.js';
 import { scenario,card,fixtureEngine } from './boss-cooperative-fixture.mjs';
 const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 const run=(prefix,rs,suit='♣')=>rs.map((r,i)=>card(`${prefix}:${i}`,r,suit));
@@ -80,6 +81,7 @@ for(const urgency of ['victory','deadline'])test(`Completed clean can be sacrifi
 });
 test('Without Morto, safe final strike is proved canonically; unsafe emptying is rejected',async()=>{
   const s=extension();s.players[0].hand=[card('nine','9','♣')];s.deadChunksTaken[0]=2;
+  normalizePlayedMeld(s.teams[0].melds[0]);
   assert.equal(simulateBossMove(s,0,{meldIndex:0,cardIds:['nine']}),null);
   s.boss.hp=110;const next=simulateBossMove(s,0,{meldIndex:0,cardIds:['nine']});assert.ok(next);
   assert.equal(projectBossTurnExit(next,0).state.boss.result.victory,true);

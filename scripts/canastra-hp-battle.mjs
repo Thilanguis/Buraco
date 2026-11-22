@@ -6,12 +6,14 @@ import { createHash } from 'node:crypto';
 import { CURRENT_DAMAGE, PROPOSED_DAMAGE } from './canastra-hp-loader.mjs';
 import * as rules from '../js/boss/boss-engine.js';
 import * as registry from '../js/boss/boss-registry.js';
-import { selectBossRecoveryDiscardIndex } from '../js/boss/boss-bot-strategy.js';
+import { canFinishBossAfterMove, selectBossRecoveryDiscardIndex } from '../js/boss/boss-bot-strategy.js';
 import { BossBuracoBot } from '../boss-bot.js';
 import { createDeck, dealInitialDeck } from '../js/deck.js';
 import { stockIsExhausted, pauseBlocksPlay } from '../js/game/match-control.js';
 import { isDominationDiscardDecreeActive } from '../js/game/domination-decree.js';
 import { bossObservableState } from '../js/game/bot-planner.js';
+import { classifyMeldForUi, isWildcard, normalizeMeldOrder, normalizePlayedMeld, optimizeMeld,
+  autoSwapWildWhenFillingGap as swapPlayedMeldWildcard } from '../js/game/played-meld.js';
 import { random } from './boss-battle-experiment.mjs';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
@@ -24,8 +26,7 @@ function fn(name) {
 const helperNames = ['isCurrentBossMode', 'canPerformCommonGameAction', 'passTurn', 'takeDeadIfAvailableForPlayer',
   'canTeamTakeDeadNow', 'teamHasGoodCanastra', 'processBossDeadReward', 'processBossMeldChange', 'finishGame',
   'shuffle', 'recycleDeadToStockIfPossible', 'sortHand', 'cardBasePoints', 'computeTeamMeldScore',
-  'classifyMeldForUi', 'isWildcard', 'optimizeMeld', 'normalizeMeldOrder', 'missingRankBetween',
-  'pushWildToEdge', 'autoSwapWildWhenFillingGap', 'isValidSequenceMeld'];
+  'showWildcardSwap', 'autoSwapWildWhenFillingGap', 'isValidSequenceMeld'];
 const helpersSource = helperNames.map(fn).join('\n');
 const start = app.indexOf('const botEngine = {');
 const engineSource = app.slice(start, app.indexOf('\n};\n\nfunction createBotEngineForSession', start) + 4);
@@ -49,6 +50,27 @@ function assertConservation(s) {
     throw Error(`Deck conservation failed: ${cards.length} cards / ${new Set(cards.map(c => c.id)).size} IDs`);
   }
   for (const meld of s.teams[0].melds) if (!rules.isValidBossSequence(meld)) throw Error('Illegal real meld');
+}
+
+// Same app methods for full games and regression tests resumed from a trace.
+export function createBattleEngine(s, { console: output = console, newActionId, commitState }) {
+  const context = vm.createContext({ state: s, ...rules, ...registry, canFinishBossAfterMove, selectBossRecoveryDiscardIndex,
+    classifyMeldForUi, isWildcard, normalizeMeldOrder, normalizePlayedMeld, optimizeMeld, swapPlayedMeldWildcard,
+    BossBuracoBot: FastBot, stockIsExhausted, pauseBlocksPlay, isDominationDiscardDecreeActive,
+    structuredClone, Date, Math, console: output,
+    SUITS: ['♠','♦','♣','♥'], RANKS_SEQ: ['2','3','4','5','6','7','8','9','10','J','Q','K','A'],
+    RANKS_SEQ_LOW: ['A','2','3','4','5','6','7','8','9','10','J','Q','K'], DEAD_CHUNK_SIZE: 11,
+    window: {}, document: { querySelector: () => null, getElementById: () => null },
+    setTimeout: cb => { cb(); return 0; }, localExitPending: false, isDebugMode: false,
+    myPlayerIndex: 0, localUndoStack: [], discardPickupAnimating: false, friendOperationPending: false,
+    friendPlayback: null, ignoreOwnActionId: null, isDominationFriendBusy: () => false,
+    queueDominationFriendTurn: noop, waitForDominationDecreeReaction: async () => false,
+    processDominationReward: async () => null, animateDeadToHandLocal: async () => {},
+    renderAll: noop, showMessage: noop, showBotTurnMessage: noop, showPendingBossChoiceMessage: noop,
+    playCanastraSfx: noop, startTurnTimerIfNeeded: noop, ensureCardId: c => { if (!c?.id) throw Error('Unidentified card'); },
+    newActionId, packCard: c => structuredClone(c), commitState });
+  vm.runInContext(helpersSource + '\n' + engineSource + '\nglobalThis.engine = botEngine;', context);
+  return context;
 }
 
 export async function battle(bossId, seed, { system = 'current', hp, maxTurns = 400, trace = false, onDecision = null } = {}) {
@@ -97,24 +119,9 @@ export async function battle(bossId, seed, { system = 'current', hp, maxTurns = 
   const fakeConsole = { log: noop, warn: (...args) => errors.push({ level: 'warn', text: args.map(String).join(' ') }),
     error: (...args) => errors.push({ level: 'error', text: args.map(String).join(' ') }) };
   globalThis.console = fakeConsole;
-  const context = vm.createContext({ state: s, ...rules, ...registry, selectBossRecoveryDiscardIndex,
-    BossBuracoBot: FastBot, stockIsExhausted, pauseBlocksPlay, isDominationDiscardDecreeActive,
-    structuredClone, Date, Math, console: fakeConsole,
-    SUITS: ['♠','♦','♣','♥'], RANKS_SEQ: ['2','3','4','5','6','7','8','9','10','J','Q','K','A'],
-    RANKS_SEQ_LOW: ['A','2','3','4','5','6','7','8','9','10','J','Q','K'], DEAD_CHUNK_SIZE: 11,
-    IDX_HIGH: Object.fromEntries(['2','3','4','5','6','7','8','9','10','J','Q','K','A'].map((v,i) => [v,i])),
-    IDX_LOW: Object.fromEntries(['A','2','3','4','5','6','7','8','9','10','J','Q','K'].map((v,i) => [v,i])),
-    window: {}, document: { querySelector: () => null, getElementById: () => null },
-    setTimeout: cb => { cb(); return 0; }, localExitPending: false, isDebugMode: false,
-    myPlayerIndex: 0, localUndoStack: [], discardPickupAnimating: false, friendOperationPending: false,
-    friendPlayback: null, ignoreOwnActionId: null, isDominationFriendBusy: () => false,
-    queueDominationFriendTurn: noop, waitForDominationDecreeReaction: async () => false,
-    processDominationReward: async () => null, animateDeadToHandLocal: async () => {},
-    renderAll: noop, showMessage: noop, showBotTurnMessage: noop, showPendingBossChoiceMessage: noop,
-    playCanastraSfx: noop, startTurnTimerIfNeeded: noop, ensureCardId: c => { if (!c?.id) throw Error('Unidentified card'); },
-    newActionId: () => `sim_${seed}_${++serial}`, packCard: c => structuredClone(c),
+  const context = createBattleEngine(s, { console: fakeConsole,
+    newActionId: () => `sim_${seed}_${++serial}`,
     commitState: async () => { commits++; assertConservation(s); actions.push(structuredClone(s.lastAction)); } });
-  vm.runInContext(helpersSource + '\n' + engineSource + '\nglobalThis.engine = botEngine;', context);
   const engine = context.engine;
   const decisions = [], turnStates = [], decisionTimes = [], turnTimes = [];
   if (trace || onDecision) engine.recordCooperativePlan = decision => {

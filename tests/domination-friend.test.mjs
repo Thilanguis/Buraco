@@ -6,6 +6,7 @@ import { createActionGate, pauseBlocksPlay } from '../js/game/match-control.js';
 import { cleanDominationMelds, dominationOpeningCards, dominationStockEndgame } from '../js/game/domination-strategy.js';
 import { isPlausibleSequenceTriple, planPairIndexesWithTop, plannerFingerprint } from '../js/game/bot-planner.js';
 import { debugFriendMeld } from '../js/game/domination-dev-tools.js';
+import { classifyMeldForUi, isWildcard, normalizeMeldOrder, optimizeMeld } from '../js/game/played-meld.js';
 // Isolated app handlers still require the real shared pause/action dependencies.
 const vm = { ...nativeVm, createContext: (context) => nativeVm.createContext({
   pauseBlocksPlay, localActionGate: createActionGate(), isDebugMode: false, currentLobby: null, myPlayerIndex: -1,
@@ -114,28 +115,16 @@ function appFunction(name) {
   const start = app.indexOf(`function ${name}(`);
   return app.slice(start, app.indexOf('\n}', start) + 2);
 }
-const functions = ['isWildcard', 'optimizeMeld', 'normalizeMeldOrder', 'classifyMeldForUi'].map(appFunction).join('\n');
-const context = vm.createContext({
-  getDominationFriend,
-  activeDominationFriends,
-  dominationFriends,
-  normalizeDominationFriends,
-  friendControllerId: 'test-host',
-  isValidSequenceMeld: isValidBossSequence,
-  RANKS_SEQ: ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'],
-  RANKS_SEQ_LOW: ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'],
-});
-vm.runInContext(functions, context);
 const rules = {
   prepare(cards) {
     const copy = cards.map((card) => ({ ...card }));
-    context.optimizeMeld(copy);
-    context.normalizeMeldOrder(copy);
+    optimizeMeld(copy);
+    normalizeMeldOrder(copy);
     return copy;
   },
   valid: isValidBossSequence,
-  classify: (cards) => context.classifyMeldForUi(cards).kind,
-  isWild: (card, meld) => context.isWildcard(card, meld),
+  classify: (cards) => classifyMeldForUi(cards).kind,
+  isWild: isWildcard,
 };
 const cards = (ranks, suit = '♣', prefix = 'table') => ranks.map((rank, i) => ({ id: `${prefix}_${i}`, rank, suit, joker: rank === 'JOKER' }));
 function game(mode = '1x1_dominacao') {
@@ -2186,9 +2175,9 @@ test('DevTools concede o mesmo bonus ao Dominador e a amiga fora do turno dela',
       debugTargetPlayer: () => state.players[1],
       currentTeam: () => state.teams[1],
       currentPlayer: () => state.players[1],
-      optimizeMeld: context.optimizeMeld,
-      normalizeMeldOrder: context.normalizeMeldOrder,
-      classifyMeldForUi: context.classifyMeldForUi,
+      optimizeMeld,
+      normalizeMeldOrder,
+      classifyMeldForUi,
       ensureCardId() {},
       packCard: (card) => ({ ...card }),
       sortHand() {},
