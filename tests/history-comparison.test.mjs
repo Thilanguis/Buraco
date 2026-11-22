@@ -9,10 +9,15 @@ test('confrontos ordenam, deduplicam, calculam empates, sequência e pontos nega
  assert.deepEqual(s.streak,{outcome:'win',count:2});assert.deepEqual(s.mine,{best:-100,average:-100});
  assert.equal(comparePlayers([match('2',null),match('1')],'g','l').streak.outcome,'draw');
 });
-test('parceiros, modalidades, bots e testes não se confundem',()=>{
- const list=[match('1'),match('2',0,0,{mode:'2x2'}),match('3',0,1,{category:'test'}),match('4',0,1,{category:'bots'}),match('5',0,1,{participants:[{uid:'g',name:'Gabriel',teamId:0},{uid:'l',name:'BOT Luana',teamId:1}]})];
+test('confrontos incluem parcerias competitivas e excluem bots, testes e batalhas contra chefes',()=>{
+ const bossWithPartner=match('6',1,0,{category:'boss',mode:'boss_matriarca'});
+ const bossOnly=match('7',1,0,{category:'boss',mode:'boss_nemesis',participants:[{uid:'g',name:'Gabriel',teamId:0},{uid:'f',name:'Fernanda',teamId:0}]});
+ const mislabeledBoss=match('8',0,0,{mode:'boss_dimitrescu'});
+ const list=[match('1'),match('2',0,0,{mode:'2x2'}),match('3',0,1,{category:'test'}),match('4',0,1,{category:'bots'}),match('5',0,1,{participants:[{uid:'g',name:'Gabriel',teamId:0},{uid:'l',name:'BOT Luana',teamId:1}]}),bossWithPartner,bossOnly,mislabeledBoss];
  assert.equal(comparePlayers(list,'g','l').played,1);
- assert.equal(comparePlayers(list,'g','l','partners').played,1);
+ const partners=comparePlayers(list,'g','l','partners');
+ assert.deepEqual([partners.played,partners.wins,partners.losses,partners.draws],[1,1,0,0]);
+ assert.deepEqual(comparisonPlayers(list,'g'),[{uid:'l',name:'Luana'}]);
  assert.equal(comparePlayers(list,'g','l','opponents','2x2').played,0);
  assert.equal(comparePlayers(list,'g','g').played,0);
  assert.equal(comparePlayers(list,'g','missing').mine.best,null);

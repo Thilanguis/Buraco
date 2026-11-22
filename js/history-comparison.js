@@ -2,11 +2,11 @@
 export function comparisonMatches(matches, uid) {
   const seen = new Set();
   return matches.filter(m => {
-    if (seen.has(m.matchId)) return false;
+    if (seen.has(m.matchId) || m.category !== 'players' || m.mode?.startsWith('boss_')
+      || m.participants.some(p => p.bot || /bot/i.test(p.name))
+      || !m.participants.some(p => p.uid === uid)) return false;
     seen.add(m.matchId);
-    return m.category !== 'test' && m.category !== 'bots'
-      && !m.participants.some(p => p.bot || /bot/i.test(p.name))
-      && m.participants.some(p => p.uid === uid);
+    return true;
   }).sort((a,b) => b.finishedAt - a.finishedAt);
 }
 

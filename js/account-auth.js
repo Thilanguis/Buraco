@@ -200,10 +200,11 @@ export function installAccountMenu(account) {
   const identity = document.createElement('button');
   identity.type = 'button';
   identity.className = 'account-identity';
-  identity.setAttribute('aria-label', 'Abrir meu perfil e histórico de partidas');
+  identity.setAttribute('aria-label', 'Abrir Meu perfil');
+  identity.setAttribute('aria-haspopup', 'dialog');
   const welcome = document.createElement('span');
   welcome.className = 'account-welcome';
-  welcome.textContent = 'JOGADOR';
+  welcome.textContent = 'Meu perfil';
   const label = document.createElement('span');
   label.className = 'account-name';
   label.textContent = account.name;
@@ -213,18 +214,27 @@ export function installAccountMenu(account) {
   const stats = document.createElement('span');
   stats.className = 'account-stats';
   stats.setAttribute('role', 'status');
-  stats.textContent = 'Carregando…';
-  nameRow.append(label, stats);
-  identity.append(welcome, nameRow);
+  stats.textContent = 'Entre jogadores · Carregando…';
+  nameRow.append(label);
+  identity.append(welcome, nameRow, stats);
   let statsBusy = false;
-  let statsRevision = 0;
+  let statsFailed = false;
   let stopHistory = null;
-  function showStats(totals) {
-    stats.textContent = `${totals.played.toLocaleString('pt-BR')} ${totals.played === 1 ? 'partida' : 'partidas'} · ${totals.winRate}% vitórias`;
+  function showStats(totals, complete = true) {
+    statsFailed = false;
+    const totalsLabel = totals.played
+      ? `${totals.played.toLocaleString('pt-BR')} ${totals.played === 1 ? 'partida' : 'partidas'} · ${totals.winRate}% vitórias`
+      : 'Sem partidas registradas';
+    stats.textContent = `Entre jogadores · ${complete ? totalsLabel : 'Histórico parcial'}`;
     stats.title = 'Mesmo resumo de “Entre jogadores” no perfil. Sem bots, chefes ou testes.';
   }
+  function showStatsError() {
+    statsFailed = true;
+    stats.textContent = 'Entre jogadores · Estatísticas indisponíveis';
+    stats.title = 'Abra o perfil para tentar novamente.';
+  }
   window.addEventListener('account-history-loaded', event => {
-    if (event.detail?.uid === account.uid && event.detail.complete) { statsRevision++; showStats(event.detail.stats); }
+    if (event.detail?.uid === account.uid && event.detail.complete) showStats(event.detail.stats);
   });
   async function refreshStats() {
     if (statsBusy) return;
@@ -232,26 +242,22 @@ export function installAccountMenu(account) {
     try {
       const [{ subscribeHistory }, { playerHistoryStats }] = await Promise.all([import('./history-store.js'), import('./history-totals.js')]);
       stopHistory?.();
-      stopHistory = subscribeHistory(account.uid, matches => {
-        statsRevision++;
-        showStats(playerHistoryStats(matches, account.uid));
-      }, () => {
-        stats.textContent = 'Estatísticas indisponíveis';
-        stats.title = 'Não foi possível atualizar o histórico. Abra o perfil para tentar novamente.';
-      });
+      stopHistory = subscribeHistory(account.uid, (matches, { complete = true } = {}) => {
+        showStats(playerHistoryStats(matches, account.uid), complete);
+      }, showStatsError);
     } catch {
-      stats.textContent = 'Estatísticas indisponíveis';
-      stats.title = 'Não foi possível consultar o histórico. Tente novamente ao abrir o perfil.';
+      showStatsError();
     } finally { statsBusy = false; }
   }
   void refreshStats();
   identity.onclick = async () => {
-    if (stats.textContent === 'Estatísticas indisponíveis') void refreshStats();
+    if (statsFailed) void refreshStats();
     identity.disabled = true;
     try {
       const [{ openAccountPage }, { loadHistoryPage, subscribeHistory }] = await Promise.all([import('./account-page.js'), import('./history-store.js')]);
       openAccountPage({
         account,
+        trigger: identity,
         loadMatches: loadHistoryPage,
         subscribeMatches: subscribeHistory,
         resetPassword: () => sendPasswordResetEmail(auth, account.email),
@@ -266,6 +272,7 @@ export function installAccountMenu(account) {
           window.dispatchEvent(new Event('account-profile-updated'));
         },
       });
+      welcome.textContent = 'Meu perfil';
     } catch {
       welcome.textContent = 'Não foi possível abrir. Tente novamente.';
     } finally {

@@ -22,6 +22,24 @@ export const doc = (_db, collection, uid) => ({collection,uid});
 export async function getDocFromServer(ref) { if(window.restoreFixture) await new Promise(resolve=>window.releaseProfile=resolve); const data=window.fixture.profiles[ref.uid]; return {exists:()=>!!data,data:()=>data}; }
 export async function setDoc(ref,data) { if(ref.collection!=='userProfiles') throw Error('unexpected collection'); if(window.fixture.failWrite) {window.fixture.failWrite=false;throw {code:'permission-denied'};} window.fixture.writes.push({ref,data}); window.fixture.profiles[ref.uid]=data; }
 `;
+const historyStub = `
+export const collection = (_db,...path) => path.join('/');
+export const query = (ref) => ref;
+export const orderBy = () => null;
+export const limit = () => null;
+export const startAfter = () => null;
+export const getDocsFromServer = () => { throw Error('Histórico deveria usar assinatura'); };
+export function onSnapshot(ref,options,next) {
+  if (ref !== 'userProfiles/test-user/matches' || !options.includeMetadataChanges) throw Error('Consulta incorreta');
+  const participants=[{uid:'test-user',name:'Maria Silva',teamId:0},{uid:'other-user',name:'Ana',teamId:1}];
+  const teams=[{id:0,score:1200,canastras:{}},{id:1,score:500,canastras:{}}];
+  const match=(category,mode,winnerTeamId)=>({matchId:category,category,mode,winnerTeamId,participants,teams,finishedAt:1});
+  const docs=[match('players','1x1',0),match('boss','boss_nemesis',1),match('test','1x1',1)].map(item=>({data:()=>item}));
+  queueMicrotask(()=>next({docs,metadata:{fromCache:true,hasPendingWrites:false}}));
+  window.confirmHistory=()=>next({docs,metadata:{fromCache:false,hasPendingWrites:false}});
+  return ()=>{};
+}
+`;
 try {
   for (const viewport of [{width:390,height:844},{width:844,height:390},{width:1280,height:800}]) {
     const page = await browser.newPage({viewport});
@@ -30,12 +48,15 @@ try {
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin !== 'http://account.test') return route.abort();
-      if (url.pathname === '/') return route.fulfill({contentType:'text/html',body:`<link rel="stylesheet" href="/styles/account.css"><body class="account-pending"><div id="configSection"></div><script type="module">import {requireAccount,installAccountMenu} from '/js/account-auth.js'; const account=await requireAccount(); window.accepted=account; installAccountMenu(account);</script>`});
+      if (url.pathname === '/') return route.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/styles/account.css"><link rel="stylesheet" href="/styles/profile.css"><body class="account-pending"><div id="configSection"></div><script type="module">import {requireAccount,installAccountMenu} from '/js/account-auth.js'; const account=await requireAccount(); window.accepted=account; installAccountMenu(account);</script>`});
       if (url.pathname === '/auth-stub.js') return route.fulfill({contentType:'text/javascript',body:authStub});
+      if (url.pathname === '/history-stub.js') return route.fulfill({contentType:'text/javascript',body:historyStub});
       if (url.pathname === '/js/firebase.js') return route.fulfill({contentType:'text/javascript',body:dbStub});
       const path = url.pathname.slice(1);
-      if (!['js/account-auth.js','js/account-profile.js','styles/account.css'].includes(path)) return route.abort();
-      const source = (await readFile(new URL(path,root),'utf8')).replace('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js','/auth-stub.js');
+      if (!['js/account-auth.js','js/account-profile.js','js/account-page.js','js/history-store.js','js/history-totals.js','js/history-comparison.js','js/match-history.js','styles/account.css','styles/profile.css'].includes(path)) return route.abort();
+      const source = (await readFile(new URL(path,root),'utf8'))
+        .replace('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js','/auth-stub.js')
+        .replace('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js','/history-stub.js');
       return route.fulfill({contentType:path.endsWith('.css')?'text/css':'text/javascript',body:source});
     });
     await page.goto('http://account.test');
@@ -86,8 +107,17 @@ try {
     await page.waitForFunction(()=>!!window.accepted);
     assert.equal(await page.locator('#accountGate').count(),0);
     assert.equal(await page.evaluate(()=>document.body.classList.contains('account-pending')),false);
+    await page.getByText('Entre jogadores · Histórico parcial',{exact:true}).waitFor();
+    await page.evaluate(()=>window.confirmHistory());
+    await page.getByText('Entre jogadores · 1 partida · 100% vitórias',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Abrir Meu perfil'}).click();
+    await page.locator('#overviewPanel .profile-stat').first().waitFor();
+    assert.deepEqual(await page.locator('#overviewPanel .profile-stat strong').allTextContents(),['1','1','100%','1.200']);
+    await page.keyboard.press('Escape');
+    await page.locator('#accountPage').waitFor({state:'detached'});
+    assert.equal(await page.locator('.account-identity').evaluate(button=>button===document.activeElement),true);
     assert.deepEqual(failures,[]);
     await page.close();
   }
-  console.log('PASS: login, erro, recuperação, cadastro, recuperação de falha no perfil e layout em 3 telas; nenhuma requisição Firebase real.');
+  console.log('PASS: login, cadastro, recuperação, estatísticas do menu e abertura/retorno do perfil em 3 telas; Firebase em memória.');
 } finally { await browser.close(); }
