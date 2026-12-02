@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
+import { BuracoBot } from '../bot.js';
 import { BossBuracoBot } from '../boss-bot.js';
 import { planBossTurn,rankBossMoves,rankBossDiscardPickups,rankBossDiscards,projectBossTurnExit,
   simulateBossMove,selectBossRecoveryDiscardIndex,teamFutureValue,BOSS_LOOKAHEAD_BUDGET } from '../js/boss/boss-bot-strategy.js';
@@ -79,8 +80,9 @@ for(const urgency of ['victory','deadline'])test(`Completed clean can be sacrifi
   assert.ok(d.best.diagnostics.sacrifice>=650);
   assert.equal(d.best.diagnostics.reason,urgency==='victory'?'canonical-victory':'canonical-deadline-rescue');
 });
-test('Without Morto, safe final strike is proved canonically; unsafe emptying is rejected',async()=>{
+test('Without Morto or Reinforcement, safe final strike is proved canonically; unsafe emptying is rejected',async()=>{
   const s=extension();s.players[0].hand=[card('nine','9','♣')];s.deadChunksTaken[0]=2;
+  s.boss.reinforcement={used:{0:{count:1,kind:'direct'}}};
   normalizePlayedMeld(s.teams[0].melds[0]);
   assert.equal(simulateBossMove(s,0,{meldIndex:0,cardIds:['nine']}),null);
   s.boss.hp=110;const next=simulateBossMove(s,0,{meldIndex:0,cardIds:['nine']});assert.ok(next);
@@ -149,8 +151,15 @@ test('Recovery after planner failure preserves Joker, valuable2 and legal natura
   s.pickedDiscardCardId='plain';assert.notEqual(selectBossRecoveryDiscardIndex(s,0,()=>false),3);
   assert.equal(selectBossRecoveryDiscardIndex(s,0,()=>true),-1);
 });
-test('Normal BOT, shared planner, friends, production rules and assets remain byte-identical to HEAD',()=>{
-  for(const file of ['bot.js','js/game/bot-planner.js','js/game/domination-friend.js','js/boss/boss-engine.js','js/boss/bosses/banker.js','js/boss/bosses/nemesis.js']) {
-    assert.deepEqual(readFileSync(new URL('../'+file,import.meta.url)),execFileSync('git',['show',`HEAD:${file}`]));
+test('O seletor real encaminha somente partidas contra chefes ao BOT cooperativo', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const source = app.match(/function botControllerForState\(gameState = state\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(source, 'seletor de BOT do app');
+  const selectBot = runInNewContext(`${source}\nbotControllerForState`, { BossBuracoBot, BuracoBot });
+  for (const mode of ['1x1', '2x2', '1x2', '1x3', '1x1_duploMorto', '1x1_dominacao']) {
+    assert.equal(selectBot({ mode }), BuracoBot, mode);
+  }
+  for (const bossId of bosses) {
+    assert.equal(selectBot(scenario({ bossId })), BossBuracoBot, bossId);
   }
 });

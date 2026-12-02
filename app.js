@@ -24,7 +24,7 @@ import {
   stopAllGameSfx,
 } from './js/audio.js';
 import { applyDominationDecree, canUseDominationDecree, dominationDecreeUsed, isDominationDiscardDecreeActive, shouldShowDominationDecreeDiscardLock } from './js/game/domination-decree.js';
-import { applyPauseVote, pauseBlocksPlay, stockIsExhausted, createActionGate } from './js/game/match-control.js';
+import { applyPauseVote, pauseBlocksPlay, stockIsExhausted, hasCooperativeStockGrace, createActionGate } from './js/game/match-control.js';
 import { db, deleteDoc, doc, onSnapshot, runTransaction, setDoc, updateDoc } from './js/firebase.js';
 import { activeAccount } from './js/account-auth.js';
 import { profileInLobby, teamForSeat } from './js/account-profile.js';
@@ -32,6 +32,7 @@ import { buildMatchSummary, prepareHistoryWrites } from './js/match-history.js';
 import { createDeck, dealInitialDeck } from './js/deck.js';
 import { saveBossSpecialTransaction, sameBossRevision, bossStateRevision } from './js/game/boss-state-transaction.js';
 import { renderCooperativeSpecial } from './js/boss/ui/cooperative-special-ui.js';
+import { renderCooperativeReinforcement, syncCooperativeMenuHelp } from './js/boss/ui/cooperative-reinforcement-ui.js';
 import { createCooperativeSpecialPresenter, SPECIAL_PROTECTED_SELECTOR, SPECIAL_STAGE_SELECTOR } from './js/boss/ui/cooperative-special-presentation.js';
 import { createSpecialAudioCue } from './js/boss/ui/cooperative-special-audio.js';
 import { getAudioBalance } from './js/audio-balance.js';
@@ -42,6 +43,11 @@ import {
   activateBossSpecial,
   getBossSpecialUseStatus,
   applyBossFinalStrike,
+  getCooperativeReinforcementStatus,
+  prepareCooperativeReinforcement,
+  resolveCooperativeReinforcement,
+  openCooperativeTurnWithoutStock,
+  quoteBossFinalStrike,
   applyBossMeldTransition,
   applyBossResourceDefeat,
   advanceBossTurn,
@@ -137,9 +143,9 @@ import { renderDominationFriend, presentDominationFriend, playDominationFriendTi
 import { opponentSeats, OPPONENT_SEAT_IDS, renderOpponentBacks } from './js/game/opponent-seats.js';
 import { cardFrontHTML, suitClass, deckFaceClass } from './js/game/card-face.js';
 import { ITEM_DEFINITIONS } from './js/boss/dimitrescu-castle.js';
-import { renderCastleHud, castleItemHelp, castleItemChip, danielaDiscardActive } from './js/boss/ui/dimitrescu-castle-view.js';
+import { renderCastleHud, castleItemHelp, castleItemChip, describeCastleBattleEvent, danielaDiscardActive } from './js/boss/ui/dimitrescu-castle-view.js';
 import { matriarchBloomFlowersHTML } from './js/boss/ui/matriarch-bloom-view.js';
-import { canFinishBossAfterMove, selectBossRecoveryDiscardIndex } from './js/boss/boss-bot-strategy.js';
+import { canBossBotEmptyHandAfterMove, chooseBossBotFinish, selectBossRecoveryDiscardIndex } from './js/boss/boss-bot-strategy.js';
 import { createResourceFeedbackPresenter } from './js/boss/ui/resource-feedback.js';
 import { createVisionHintEvaluator } from './js/game/domination-vision-hint.js';
 import { createVisionAlert } from './js/game/domination-vision-alert.js';
@@ -249,7 +255,7 @@ onPageLoad(() => {
 });
 
 onPageLoad(() => {
-  const battleDetails = document.getElementById('bossBattleDetails');
+  const battleDetails = document.getElementById('bossBattleLog');
   battleDetails?.addEventListener('toggle', () => {
     if (!battleDetails.open || !state?.boss?.eventLog?.length) return;
     const latest = state.boss.eventLog[state.boss.eventLog.length - 1];
@@ -773,6 +779,8 @@ window.isStealModeActive = false; // Controle da visão da mesa
 
 function cancelGameAnimations() {
   cooperativeSpecialPresenter.cancel();
+  const finishDialog = document.getElementById('cooperativeFinishDialog');
+  if (finishDialog?.open) finishDialog.close();
   clearCastleItemSelection();
   if (bossPresentationTimer) {
     clearTimeout(bossPresentationTimer);
@@ -964,10 +972,75 @@ function processBossDeadReward() {
 
 function confirmBossFinalStrike() {
   if (!isCurrentBossMode()) return true;
+  if (getCooperativeReinforcementStatus(state, currentPlayer()?.id).available) return true;
   const warning = getBossUiAdapter(state.boss?.id)?.finalStrikeWarning?.({ gameState: state, playerId: currentPlayer()?.id });
   if (warning) return window.confirm(warning);
   const name = getBossDefinition(state.boss?.id)?.name || 'o chefe';
   return window.confirm(`Finalizar o ataque contra ${name}?\n\nCaso sobreviva, a equipe perderá a batalha.`);
+}
+
+async function finishCooperativeStrike(outcome, player) {
+  if (outcome.event?.reborn && !state.boss.result) {
+    passTurn({ preserveUndo: true });
+    state.lastAction = { id: newActionId(), type: 'bossRebirth', playerId: player.id, bossEvent: outcome.event, ts: Date.now() };
+    renderAll();
+    return commitState();
+  }
+  return finishGame(player.teamId, { skipFinalStrike: true, bossEvent: outcome.event });
+}
+
+async function handleCooperativeEmptyHand(player, kind, bot = false) {
+  const pending = prepareCooperativeReinforcement(state, player.id, kind);
+  if (!pending) return null;
+  if (!bot) return 'pending';
+  const choice = chooseBossBotFinish(state, player.id);
+  const outcome = resolveCooperativeReinforcement(state, { playerId: player.id, id: pending.id, choice });
+  if (!outcome) return null;
+  if (choice === 'final') await finishCooperativeStrike(outcome, player);
+  else sortHand(player.hand);
+  return choice;
+}
+
+async function chooseCooperativeFinish(id, choice) {
+  return localActionGate.run(async () => {
+    const pending = state?.boss?.reinforcement?.pending;
+    const player = state?.players?.[myPlayerIndex];
+    if (!pending || pending.id !== id || pending.playerId !== player?.id || committing || state.debugPaused) return;
+    const before = structuredClone(state);
+    const undoBefore = localUndoStack.length;
+    saveStateForUndo('bossReinforcement');
+    const outcome = resolveCooperativeReinforcement(state, { playerId: player.id, id, choice });
+    if (!outcome) {
+      localUndoStack.length = undoBefore;
+      return;
+    }
+    const proposal = state;
+    let saved;
+    if (choice === 'final') {
+      saved = await finishCooperativeStrike(outcome, player);
+    } else {
+      sortHand(player.hand);
+      if (outcome.kind === 'indirect') passTurn({ preserveUndo: true });
+      state.lastAction = { id: newActionId(), type: 'bossReinforcement', playerId: player.id, bossEvent: outcome.event, ts: Date.now() };
+      ignoreOwnActionId = state.lastAction.id;
+      renderAll();
+      saved = await commitState();
+    }
+    if (!saved && state === proposal) {
+      state = before;
+      localUndoStack.length = undoBefore;
+      renderAll();
+    }
+  });
+}
+
+async function commitCooperativeTurnWithoutStock(player, save = commitState) {
+  if (!player.hand.length) passTurn({ preserveUndo: true });
+  state.lastAction = { id: newActionId(), type: 'bossStockGrace', playerId: player.id, bossEvent: state._pendingBossEvent || null, ts: Date.now() };
+  delete state._pendingBossEvent;
+  ignoreOwnActionId = state.lastAction.id;
+  renderAll();
+  await save();
 }
 
 function captureUndoUiState(selectedCardIds = null) {
@@ -3013,7 +3086,7 @@ function scheduleDominationFriend() {
 }
 
 async function commitState() {
-  if (!state || window.isClosingGame) return;
+  if (!state || window.isClosingGame) return false;
   const commitEpoch = window.devToolsGameplayEpoch || 0;
   const commitSession = window.gameSessionId;
   const currentCommit = () => commitEpoch === (window.devToolsGameplayEpoch || 0) && commitSession === window.gameSessionId && !window.isClosingGame;
@@ -3024,7 +3097,7 @@ async function commitState() {
     const hasDead = state.deadPiles && state.deadPiles.some((p) => p && p.length > 0);
     if (hasDead) {
       await recycleDeadToStockIfPossible();
-      if (!currentCommit()) return;
+      if (!currentCommit()) return false;
     }
   }
 
@@ -3035,15 +3108,15 @@ async function commitState() {
   }
 
   pendingCommit = true;
-  if (committing) return;
+  if (committing) return false;
 
   committing = true;
   try {
     while (pendingCommit) {
-      if (!currentCommit()) return;
+      if (!currentCommit()) return false;
       if (!state || window.isClosingGame) {
         pendingCommit = false;
-        break;
+        return false;
       }
       pendingCommit = false;
       if (state.mode === '1x1_dominacao') {
@@ -3065,7 +3138,7 @@ async function commitState() {
           saveHistory();
           return { accepted: true, state: proposal };
         });
-        if (!currentCommit()) return;
+        if (!currentCommit()) return false;
         if (!saved?.accepted) {
           pendingCommit = false;
           localUndoStack = [];
@@ -3075,7 +3148,7 @@ async function commitState() {
             startTurnTimerIfNeeded();
             scheduleDominationFriend();
           }
-          return;
+          return false;
         }
         if (state === localState) state.friendRevision = saved.state.friendRevision;
       } else {
@@ -3087,31 +3160,36 @@ async function commitState() {
           if (!currentCommit()) return null;
           if (!snapshot.exists() || !snapshot.data().stateJson) return null;
           const latest = JSON.parse(snapshot.data().stateJson);
-          if (latest.matchStartedAt !== proposal.matchStartedAt || latest.surrender?.active || ((pauseBlocksPlay(latest) || latest.debugPaused) && !(isDebugMode && window.devToolsMutationActive)) || (latest.pauseControlRevision || 0) !== (proposal.pauseControlRevision || 0)) return latest;
+          if (latest.matchStartedAt !== proposal.matchStartedAt || latest.surrender?.active || ((pauseBlocksPlay(latest) || latest.debugPaused) && !(isDebugMode && window.devToolsMutationActive)) || (latest.pauseControlRevision || 0) !== (proposal.pauseControlRevision || 0)) return { accepted: false, state: latest };
           if (isBossMode(proposal)) {
-            if (!sameBossRevision(latest, { ...proposal, bossStateRevision: expectedBossRevision })) return latest;
+            if (!sameBossRevision(latest, { ...proposal, bossStateRevision: expectedBossRevision })) return { accepted: false, state: latest };
             proposal.bossStateRevision = bossStateRevision(latest) + 1;
           }
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
           transaction.update(gameRef, { stateJson: JSON.stringify(proposal), updatedAt: Date.now() });
           saveHistory();
-          return null;
+          return { accepted: true };
         });
-        if (!currentCommit()) return;
-        if (!saved && isBossMode(proposal) && state === localState) state.bossStateRevision = proposal.bossStateRevision;
-        if (saved) {
-          state = saved;
+        if (!currentCommit()) return false;
+        if (!saved?.accepted) {
           pendingCommit = false;
           localUndoStack = [];
-          renderAll();
+          if (saved?.state && state === localState) {
+            state = saved.state;
+            renderAll();
+          }
+          return false;
         }
+        if (isBossMode(proposal) && state === localState) state.bossStateRevision = proposal.bossStateRevision;
       }
     }
+    return true;
   } catch (err) {
-    if (!currentCommit()) return;
+    if (!currentCommit()) return false;
     console.error('commitState failed:', err);
     if (state?.finished) showMessage('Não foi possível salvar o resultado. Confira a conexão antes de sair ou pedir revanche.');
+    return false;
   } finally {
     if (currentCommit()) committing = false;
   }
@@ -3193,6 +3271,7 @@ function observeCooperativeSpecialSnapshot(next) {
 }
 
 function passTurn({ preserveUndo = false, debugExecution = false } = {}) {
+  const stockGrace = state.boss?.reinforcement?.stockGraceThroughTurn;
   const manualLabBot = debugExecution && isDebugMode && window.devToolsMutationActive && !state?.surrender?.active && !hasPendingBossChoices(state) && !isBossTurnActive(state);
   if (!manualLabBot && !canPerformCommonGameAction(state)) {
     if (hasPendingBossChoices(state)) showPendingBossChoiceMessage();
@@ -3222,6 +3301,11 @@ function passTurn({ preserveUndo = false, debugExecution = false } = {}) {
   state.requiredDiscardCard = null;
   state.pickedDiscardCardId = null;
   if (isCurrentBossMode()) prepareBossVaultTurn(state, state.currentPlayer);
+  if (Number.isInteger(stockGrace) && state.turnNumber > stockGrace && stockIsExhausted(state) && !state.boss.result) {
+    state._pendingBossEvent = applyBossResourceDefeat(state);
+    state.finished = true;
+    state.winnerTeamId = 1;
+  }
   return true;
 }
 
@@ -3879,11 +3963,11 @@ function canTeamTakeDead(teamId) {
   return !!state.deadPiles?.[deadIndex]?.length;
 }
 
-function teamHasGoodCanastra(teamId) {
+function teamHasGoodCanastra(teamId, ignoredMeldIndex = -1) {
   const team = state.teams[teamId];
   if (!team?.melds?.length) return false;
-  return team.melds.some((m) => {
-    if (!m || m.length < 7) return false;
+  return team.melds.some((m, index) => {
+    if (index === ignoredMeldIndex || !m || m.length < 7) return false;
     const kind = classifyMeldForUi(m).kind;
     return kind === 'limpa' || kind === 'real' || kind === 'asas';
   });
@@ -3909,7 +3993,7 @@ async function drawBossTurnExtras(player) {
   for (let i = 0; i < extraCount; i++) {
     if (!state.stock.length) await recycleDeadToStockIfPossible();
     if (!state.stock.length) {
-      await finishGame(null);
+      if (!hasCooperativeStockGrace(state)) await finishGame(null);
       break;
     }
     const card = state.stock.pop();
@@ -3962,6 +4046,10 @@ async function drawFromStockOnce() {
   const fromRect = fromEl ? getRect(fromEl) : null;
 
   saveStateForUndo('drawStock');
+  if (state.boss?.reinforcement && openCooperativeTurnWithoutStock(state, currentPlayer().id)) {
+    await commitCooperativeTurnWithoutStock(currentPlayer());
+    return;
+  }
 
   // J2 compra 2; uma compra parcial da Visao ainda permite apenas 1.
   const isDominador = (state.mode === '1x1_duploMorto' || state.mode === '1x1_dominacao') && state.currentPlayer === 1;
@@ -4285,14 +4373,11 @@ async function drawFromDiscardOnce(options = {}) {
     // 🛡️ TRAVA DA MATEMÁTICA: O cálculo exato que você descreveu
     const futureHandSize = hand.length - selectedCards.length + (pickupQuote.count - 1);
     if ((futureHandSize === 0 || futureHandSize === 1) && !canTeamTakeDeadNow(team.id)) {
-      const hasCanasta = teamHasGoodCanastra(team.id);
-      let willCreateCanastra = false;
-
-      if (isNewMeld) {
-        willCreateCanastra = ['limpa', 'real', 'asas'].includes(classifyMeldForUi([...selectedCards, top]).kind);
-      } else {
-        willCreateCanastra = ['limpa', 'real', 'asas'].includes(classifyMeldForUi([...team.melds[extendedMeldIndex], ...selectedCards, top]).kind);
-      }
+      const bossMode = isCurrentBossMode();
+      const hasCanasta = teamHasGoodCanastra(team.id, bossMode && !isNewMeld ? extendedMeldIndex : -1);
+      const candidate = isNewMeld ? [...selectedCards, top] : [...team.melds[extendedMeldIndex], ...selectedCards, top];
+      const kind = bossMode ? classifyMeldPreview(candidate).kind : classifyMeldForUi(candidate).kind;
+      const willCreateCanastra = ['limpa', 'real', 'asas'].includes(kind);
 
       if (!hasCanasta && !willCreateCanastra) {
         showMessage(`❌ Matemática inválida: Vai sobrar ${futureHandSize} carta(s) sem ter canastra limpa!`);
@@ -4446,6 +4531,7 @@ async function drawFromDiscardOnce(options = {}) {
     await friendDraw;
 
     const tookDead = domReward?.tookDead || (await checkPostMeldStatus(me));
+    if (state.finished) return;
     if (tookDead) await animateDeadToHandLocal(tookDead.deadIndex);
 
     state.lastAction = {
@@ -4758,6 +4844,7 @@ async function checkPostMeldStatus(player) {
 
   if (!tookDead) {
     if (teamHasGoodCanastra(teamId)) {
+      if (isCurrentBossMode() && await handleCooperativeEmptyHand(player, 'direct')) return null;
       showMessage('🏆 Batida direta!');
       await finishGame(teamId);
     }
@@ -4810,9 +4897,11 @@ async function attemptExtendExistingMeld(cards, indexes) {
     }
     const cardsLeft = hand.length - indexes.length;
     if ((cardsLeft === 0 || cardsLeft === 1) && !canTeamTakeDeadNow(team.id)) {
-      const hasCanasta = teamHasGoodCanastra(team.id);
+      const bossMode = isCurrentBossMode();
+      const hasCanasta = teamHasGoodCanastra(team.id, bossMode ? forcedIndex : -1);
       optimizeMeld(combined); // Re-calcula se virou suja ou limpa no simulador
-      const willCreateCanastra = ['limpa', 'real', 'asas'].includes(classifyMeldForUi(combined).kind);
+      const kind = bossMode ? classifyMeldPreview(combined).kind : classifyMeldForUi(combined).kind;
+      const willCreateCanastra = ['limpa', 'real', 'asas'].includes(kind);
       if (!hasCanasta && !willCreateCanastra) {
         showMessage(`❌ Você não pode ficar com ${cardsLeft} carta(s) sem ter canastra limpa!`);
         return false;
@@ -4917,6 +5006,7 @@ async function attemptExtendExistingMeld(cards, indexes) {
     await friendDraw;
 
     const tookDead = domReward?.tookDead || (await checkPostMeldStatus(currentPlayer()));
+    if (state.finished) return true;
     if (tookDead) await animateDeadToHandLocal(tookDead.deadIndex);
 
     state.lastAction = {
@@ -4964,9 +5054,11 @@ async function attemptExtendExistingMeld(cards, indexes) {
 
   const cardsLeft = hand.length - indexes.length;
   if ((cardsLeft === 0 || cardsLeft === 1) && !canTeamTakeDeadNow(team.id)) {
-    const hasCanasta = teamHasGoodCanastra(team.id);
+    const bossMode = isCurrentBossMode();
+    const hasCanasta = teamHasGoodCanastra(team.id, bossMode ? candidateMeldIndexes[0] : -1);
     optimizeMeld(combinedCheck); // Re-calcula se virou suja ou limpa no simulador
-    const willCreateCanastra = ['limpa', 'real', 'asas'].includes(classifyMeldForUi(combinedCheck).kind);
+    const kind = bossMode ? classifyMeldPreview(combinedCheck).kind : classifyMeldForUi(combinedCheck).kind;
+    const willCreateCanastra = ['limpa', 'real', 'asas'].includes(kind);
     if (!hasCanasta && !willCreateCanastra) {
       showMessage(`❌ Você não pode ficar com ${cardsLeft} carta(s) sem ter canastra limpa!`);
       return false;
@@ -5042,6 +5134,7 @@ async function attemptExtendExistingMeld(cards, indexes) {
   await friendDraw;
 
   const tookDead = domReward?.tookDead || (await checkPostMeldStatus(currentPlayer()));
+  if (state.finished) return true;
   if (tookDead) await animateDeadToHandLocal(tookDead.deadIndex);
 
   state.lastAction = {
@@ -5229,6 +5322,7 @@ async function makeMeldFromSelection(forceNew = false) {
     await friendDraw;
 
     const tookDead = domReward?.tookDead || (await checkPostMeldStatus(currentPlayer()));
+    if (state.finished) return true;
     if (tookDead) await animateDeadToHandLocal(tookDead.deadIndex);
 
     state.lastAction = {
@@ -5389,17 +5483,20 @@ async function discardSelectedCardOnce() {
   if (p.hand.length === 0) tookDead = takeDeadIfAvailableForPlayer(p);
 
   if (p.hand.length === 0 && !canTeamTakeDeadNow(p.teamId)) {
-    await finishGame(p.teamId);
-    return;
+    if (!(isCurrentBossMode() && await handleCooperativeEmptyHand(p, 'indirect'))) {
+      await finishGame(p.teamId);
+      return;
+    }
   }
 
   if (tookDead) await animateDeadToHandLocal(tookDead.deadIndex);
 
-  if (stockIsExhausted(state)) {
+  const waitingForFinishChoice = !!state.boss?.reinforcement?.pending;
+  if (!waitingForFinishChoice && stockIsExhausted(state)) {
     await finishGame(null);
     return;
   }
-  passTurn({ preserveUndo: true });
+  if (!waitingForFinishChoice) passTurn({ preserveUndo: true });
 
   state.lastAction = {
     id: newActionId(),
@@ -5415,7 +5512,7 @@ async function discardSelectedCardOnce() {
 
   renderAll();
   await commitState();
-  showMessage('✅ Carta descartada. Turno encerrado.');
+  if (!waitingForFinishChoice) showMessage('✅ Carta descartada. Turno encerrado.');
 }
 
 function computeTeamMeldScore(team) {
@@ -5530,7 +5627,7 @@ async function finishGame(winnerTeamId, options = {}) {
   playCanastraSfx('fim');
 
   renderAll();
-  await commitState();
+  return commitState();
 }
 
 function getBackClass(card) {
@@ -8118,6 +8215,8 @@ function renderBossHud() {
 
   const kindLabels = { suja: 'Canastra suja', limpa: 'Canastra limpa', real: 'Canastra real', asas: 'Canastra Ás-a-Ás' };
   const describeBossEvent = (entry) => {
+    const castleEvent = describeCastleBattleEvent(state, entry);
+    if (castleEvent) return castleEvent;
     if (entry.type === 'bossDamage')
       return {
         icon: '💥',
@@ -8143,6 +8242,7 @@ function renderBossHud() {
     if (entry.type === 'rebirth') return { icon: '✨', title: 'Renascimento Esmeralda', detail: entry.outcome || 'A Matriarca retornou com 300 HP.' };
     if (entry.type === 'bloodChange') return { icon: '🩸', title: entry.origin || 'Sede de Sangue', detail: entry.outcome || entry.dangerChangeLabel || `Sede ${entry.amount > 0 ? '+' : ''}${entry.amount}` };
     if (entry.type === 'playerTurn') return { icon: '👥', title: `${entry.playerName} concluiu o turno`, detail: `${entry.cardsInHand} carta(s) na mão` };
+    if (entry.type === 'cooperativeReinforcement') return { icon: '🂠', title: `${entry.playerName} recebeu um Reforço`, detail: `${entry.count} carta(s) do Monte. Restaram ${entry.stockRemaining}.` };
     if (entry.type === 'finalStrike') return { icon: '⚔️', title: 'Ataque final', detail: `${entry.damage} de dano` };
     return { icon: '📋', title: 'Evento da batalha', detail: entry.outcome || entry.reason || 'Estado atualizado' };
   };
@@ -8162,7 +8262,9 @@ function renderBossHud() {
   });
   const latestLog = boss.eventLog?.[boss.eventLog.length - 1];
   const latestLogKey = latestLog ? `${latestLog.actionId || latestLog.id || latestLog.type}:${latestLog.at || latestLog.round || 0}` : null;
-  const detailsOpen = document.getElementById('bossBattleDetails')?.open;
+  const battleLog = document.getElementById('bossBattleLog');
+  battleLog.hidden = boss.id !== 'dimitrescu' && !Object.keys(boss.reinforcement?.used || {}).length;
+  const detailsOpen = battleLog.open && document.getElementById('bossBattleDetails')?.open;
   if (detailsOpen && latestLogKey) lastSeenBossLogKey = latestLogKey;
   const newLogMarker = document.getElementById('bossLogNew');
   if (newLogMarker) newLogMarker.hidden = !latestLogKey || latestLogKey === lastSeenBossLogKey || !!detailsOpen;
@@ -8586,6 +8688,10 @@ function renderAll() {
   const currentChip = document.querySelector('.current-player-chip');
   if (currentChip) currentChip.classList.toggle('is-my-turn', isMyTurnRightNow);
   document.getElementById('stockCount').textContent = state.stock.length;
+  renderCooperativeReinforcement({ document, state, playerId: state.players[myPlayerIndex]?.id,
+    createHelp: createBossCombatHelp, onChoose: chooseCooperativeFinish, onUndo: window.executeUndo,
+    canPlayWithoutPurchase: isMyTurnRightNow && !state.hasDrawnThisTurn && hasCooperativeStockGrace(state) && !isBossVaultDrawRequired(state, myPlayerIndex),
+    canUndo: canRestoreUndoTransaction(localUndoStack.at(-1), state, myPlayerIndex) });
 
   // ==========================================================
   // MOTOR DE RENDERIZAÇÃO 3D DINÂMICO (Monte, Lixo e Mortos)
@@ -11281,7 +11387,7 @@ const botEngine = {
     if (me.hand.length === 0) {
       const tookDead = takeDeadIfAvailableForPlayer(me);
       if (!tookDead) {
-        if (teamHasGoodCanastra(me.teamId)) await finishGame(me.teamId);
+        if (teamHasGoodCanastra(me.teamId) && !(s.boss && await handleCooperativeEmptyHand(me, 'direct', true))) await finishGame(me.teamId);
       } else {
         showMessage(`🤖 Bot ${me.name} pegou o Morto!`);
         return tookDead;
@@ -11301,7 +11407,7 @@ const botEngine = {
     if (!validateBossMeldPlay(s, me.id, cards).allowed) return false;
     if (!(await this.evaluateBossMeldMutation(botIndex, team.melds.length, 'simple', classifyMeldForUi(cards).kind, cards))) return false;
     if (isBossMode(s) && cards.length === me.hand.length && !canTeamTakeDeadNow(team.id)
-      && !canFinishBossAfterMove(s, botIndex, { meldIndex: null, cardIds: cards.map(card => card.id) })) return false;
+      && !canBossBotEmptyHandAfterMove(s, botIndex, { meldIndex: null, cardIds: cards.map(card => card.id) })) return false;
 
     handIndexes.sort((a, b) => b - a).forEach((idx) => me.hand.splice(idx, 1));
 
@@ -11314,6 +11420,7 @@ const botEngine = {
     const bossEvent = await processBossMeldChange(me, 'simple', classifyMeldForUi(cards).kind, meldIdx, cards, true);
     if (s.finished) return;
     const tookDead = domReward?.tookDead || (await this._checkBotMortoOrWin(botIndex));
+    if (s.finished || s.currentPlayer !== botIndex) return true;
     if (tookDead) await animateDeadToHandLocal(tookDead.deadIndex);
 
     const freshS = this.getState();
@@ -11373,7 +11480,7 @@ const botEngine = {
     const kindAfter = classifyMeldForUi(previewMeld).kind;
     if (!(await this.evaluateBossMeldMutation(botIndex, meldIndex, kindBefore, kindAfter, cards))) return false;
     if (isBossMode(s) && cards.length === me.hand.length && !canTeamTakeDeadNow(team.id)
-      && !canFinishBossAfterMove(s, botIndex, { meldIndex, cardIds: cards.map(card => card.id) })) return false;
+      && !canBossBotEmptyHandAfterMove(s, botIndex, { meldIndex, cardIds: cards.map(card => card.id) })) return false;
 
     handIndexes.sort((a, b) => b - a).forEach((idx) => me.hand.splice(idx, 1));
 
@@ -11384,6 +11491,7 @@ const botEngine = {
     const bossEvent = await processBossMeldChange(me, kindBefore, classifyMeldForUi(team.melds[meldIndex]).kind, meldIndex, cards);
     if (s.finished) return;
     const tookDead = domReward?.tookDead || (await this._checkBotMortoOrWin(botIndex));
+    if (s.finished || s.currentPlayer !== botIndex) return true;
     if (tookDead) await animateDeadToHandLocal(tookDead.deadIndex);
 
     const freshS = this.getState();
@@ -11409,6 +11517,7 @@ const botEngine = {
     const s = this.getState();
     if (!s) return;
     if (s.hasDrawnThisTurn) return false;
+    if (s.mode?.startsWith('boss_') && (s.finished || s.boss?.result || s.currentPlayer !== botIndex)) return false;
     const me = s.players[botIndex];
     const botVault = getBossVault(s, botIndex);
     if (botVault && (isBossVaultDrawRequired(s, botIndex) || shouldBossBotReclaimVault(s, botIndex))) {
@@ -11419,6 +11528,10 @@ const botEngine = {
         return;
       }
       if (!canPerformCommonGameAction(s)) return false;
+    }
+    if (s.boss?.reinforcement && openCooperativeTurnWithoutStock(s, me.id)) {
+      await commitCooperativeTurnWithoutStock(me, () => this.commitState());
+      return true;
     }
     const bossExtraCount = consumeBossExtraDraw(s, botIndex);
     const drawCount = ((s.mode === '1x1_duploMorto' || s.mode === '1x1_dominacao') && botIndex === 1 && !s.partialDraw ? 2 : 1) + bossExtraCount;
@@ -11654,8 +11767,9 @@ const botEngine = {
     s.partialDraw = false;
     s.pickedDiscardCardId = null;
 
-    const tookDead = domReward?.tookDead || (await this._checkBotMortoOrWin(botIndex));
     notifyBossPurchaseCompleted(s, me.id);
+    const tookDead = domReward?.tookDead || (await this._checkBotMortoOrWin(botIndex));
+    if (s.finished || s.currentPlayer !== botIndex) return true;
 
     const freshS = this.getState();
     if (freshS) {
@@ -11701,9 +11815,13 @@ const botEngine = {
     if (me.hand.length === 0) tookDead = takeDeadIfAvailableForPlayer(me);
 
     if (me.hand.length === 0 && !canTeamTakeDeadNow(me.teamId)) {
-      if (teamHasGoodCanastra(me.teamId)) await finishGame(me.teamId);
-      else await finishGame(me.teamId === 0 ? 1 : 0);
-      return true;
+      const clean = teamHasGoodCanastra(me.teamId);
+      const resolution = clean && s.boss && await handleCooperativeEmptyHand(me, 'indirect', true);
+      if (!resolution) {
+        await finishGame(clean ? me.teamId : me.teamId === 0 ? 1 : 0);
+        return true;
+      }
+      if (resolution === 'final') return true;
     }
 
     if (stockIsExhausted(s)) {
@@ -12696,7 +12814,7 @@ window.updateMenuDynamic = function () {
   const playersContainer = document.getElementById('playersContainer');
   const playersMenuBlock = document.getElementById('playersMenuBlock');
   const humiliationRules = document.getElementById('humiliationRules');
-  const bossModeRules = document.getElementById('bossModeRules');
+  syncCooperativeMenuHelp(document, cooperative && !!bossDefinition);
 
   const p1 = document.getElementById('boxP1');
   const lbl1 = document.getElementById('lblP1');
@@ -12718,14 +12836,12 @@ window.updateMenuDynamic = function () {
     if (playersMenuBlock) playersMenuBlock.style.display = 'none';
     playersContainer.style.display = 'none';
     humiliationRules.style.display = 'none';
-    if (bossModeRules) bossModeRules.style.display = 'none';
     return;
   }
 
   if (playersMenuBlock) playersMenuBlock.style.display = 'block';
   playersContainer.style.display = 'grid';
   humiliationRules.style.display = 'none';
-  if (bossModeRules) bossModeRules.style.display = 'none';
 
   // 1. Cores e Estilos dos Times para facilitar a visualização (Identidade visual da mesa)
   const styleT1 = 'position: relative; border-left: 4px solid #22c55e; background: rgba(34, 197, 94, 0.08); padding: 6px 10px; border-radius: 6px; margin-bottom: 5px; display: block;';
@@ -13934,11 +14050,39 @@ window.debugSetupDead = async () => {
   showMessage('Descarte a única carta para pegar o morto.');
 };
 
-window.debugSetupWin = async () => {
+window.debugSetupWin = async (reinforcement = false) => {
   if (!ensureDevToolsAction()) return;
   const me = debugTargetPlayer();
   if (!me) return;
   const team = state.teams.find(t => t.id === me.teamId);
+  if (reinforcement) {
+    if (!isCurrentBossMode() || isBossTurnActive(state) || hasPendingBossChoices(state) || !state.stock.length) {
+      showMessage('O cenário de Reforço precisa de uma batalha no turno dos jogadores e de cartas no Monte.');
+      return;
+    }
+    if (!teamHasGoodCanastra(team.id)) {
+      showMessage('Prepare primeiro uma Canastra Limpa no DevTools.');
+      return;
+    }
+    const keep = me.hand.find(card => !isBossCardBlocked(state, me.id, card.id, 'discard')) || me.hand[0];
+    if (!keep) return;
+    for (const pile of state.deadPiles) state.discard.unshift(...pile.splice(0));
+    state.discard.unshift(...me.hand.filter(card => card.id !== keep.id));
+    if (state.stock.length > 21) state.discard.unshift(...state.stock.splice(0, state.stock.length - 21));
+    me.hand = [keep];
+    delete state.boss.reinforcement;
+    state.currentPlayer = state.players.indexOf(me);
+    state.deadChunksTaken[team.id] = 2;
+    state.hasDrawnThisTurn = true;
+    state.partialDraw = false;
+    state.pickedDiscardCardId = null;
+    state.requiredDiscardCard = null;
+    state.boughtCardIds = [];
+    renderAll();
+    await commitState();
+    showMessage('Descarte a carta restante para escolher entre o Reforço e o Ataque Final.');
+    return;
+  }
 
   // 1. Trava o sistema dizendo que a equipe já pegou o morto máximo permitido
   state.deadChunksTaken[team.id] = state.deadChunksMax[team.id];
@@ -14263,7 +14407,7 @@ function renderPauseVote() {
     overlay?.remove();
     return;
   }
-  for (const id of ['cardArtDialog', 'cardSearchDialog']) {
+  for (const id of ['cardArtDialog', 'cardSearchDialog', 'cooperativeFinishDialog']) {
     const dialog = document.getElementById(id);
     if (dialog?.open) dialog.close();
   }

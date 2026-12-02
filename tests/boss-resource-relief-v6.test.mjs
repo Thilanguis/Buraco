@@ -19,7 +19,7 @@ const MODE_BY_BOSS = Object.freeze({
 // production API. Its dependencies and normalization are the real engine's.
 const engineUrl = new URL('../js/boss/boss-engine.js', import.meta.url);
 const engineSource = (await readFile(engineUrl, 'utf8')).replace(
-  /from '(\.\/[^']+)'/g,
+  /from '(\.{1,2}\/[^']+)'/g,
   (_, specifier) => `from '${new URL(specifier, engineUrl).href}'`,
 );
 const { changeChains } = await import(`data:text/javascript;base64,${Buffer.from(`${engineSource}\nexport { changeChains };`).toString('base64')}`);

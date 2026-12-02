@@ -3,6 +3,7 @@ import { cleanDominationMelds, dominationOpeningCards, dominationStockEndgame } 
 import { isPlausibleSequenceTriple, planPairIndexesWithTop, plannerFingerprint, observeBossPublicAction, bossStockOpportunityValue } from './js/game/bot-planner.js';
 import { rankBossDiscardPickups, rankBossDiscards, selectBossRecoveryDiscardIndex, cooperativeBossPriorities, prepareBossStrategyState, canFinishBossAfterMeld, planBossTurn, bossFinalNaturalMoves, bossOrderFeasibility, hasPendingBossMirrorChoice } from './js/boss/boss-bot-strategy.js';
 import { MATRIARCH_MAX_FLOWERS } from './js/boss/boss-balance.js';
+import { getCooperativeReinforcementStatus } from './js/boss/boss-engine.js';
 
 // Main-thread scheduling only, never game information or a persistent plan.
 let bossYieldChannel=null;
@@ -1028,7 +1029,8 @@ export class BossBuracoBot {
     if (engine.canTeamTakeDeadNow(team.id)) return true;
     const bossState = engine.getState?.();
     const bossMode = !!bossState?.mode?.startsWith('boss_');
-    const safeBossFinish = !bossMode || typeof engine.canSafelyFinishBoss !== 'function' || engine.canSafelyFinishBoss()
+    const safeBossFinish = !bossMode || getCooperativeReinforcementStatus(bossState, me.id).available
+      || typeof engine.canSafelyFinishBoss !== 'function' || engine.canSafelyFinishBoss()
       || (pendingMeld && canFinishBossAfterMeld(bossState,bossState.players.findIndex(p=>p.id===me.id),pendingMeld));
     if (engine.teamHasGoodCanastra(team.id)) return safeBossFinish;
 

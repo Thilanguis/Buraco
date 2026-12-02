@@ -11,7 +11,8 @@ import { applyBossMeldTransition, classifyBossMeldKind, isValidBossSequence,
   getBossNeheleniaPriorities, getBossCombatPriorities, getBossNaturePriorities,
   getBossDimitrescuPriorities, getBossDominatrixPriorities, normalizeBossState, applyBossFinalStrike,
   validateBossMeldPlay, applyBossDeadTaken, resolveNeheleniaMirroredMeldChoice, getBossSpecialUseStatus,
-  getBossVaultQuote } from './boss-engine.js';
+  getBossVaultQuote, getCooperativeReinforcementStatus, prepareCooperativeReinforcement,
+  resolveCooperativeReinforcement, quoteBossFinalStrike } from './boss-engine.js';
 
 // Internal states have already crossed bossObservableState's JSON boundary.
 // Clone every mutable array/object without serializing the same history and
@@ -145,6 +146,21 @@ export function canFinishBossAfterMove(s,botIndex,move) {
   applyBossFinalStrike(next,0,s.players[botIndex].id);
   return next.boss.result?.victory===true;
 }
+export function canBossBotEmptyHandAfterMove(state, botIndex, move) {
+  const visible = bossObservableState(state, botIndex);
+  const player = visible.players[botIndex];
+  if (!getCooperativeReinforcementStatus(visible, player.id).available) return canFinishBossAfterMove(visible, botIndex, move);
+  const next = simulateBossMove(visible, botIndex, move);
+  if (!next || next.boss.result?.victory === false) return false;
+  if (next.boss.defeated || next.boss.result?.victory) return true;
+  return !!prepareCooperativeReinforcement(next, player.id, 'direct');
+}
+
+export function chooseBossBotFinish(state, playerId) {
+  const index = state.players.findIndex(player => player.id === playerId);
+  const forecast = quoteBossFinalStrike(bossObservableState(state, index), playerId);
+  return forecast?.victory || !getCooperativeReinforcementStatus(state, playerId).available ? 'final' : 'reinforcement';
+}
 export function teamFutureValue(melds) {
   return (melds || []).reduce((sum, m) => {
     const kind = classifyBossMeldKind(m);
@@ -173,18 +189,25 @@ function hasCleanFinish(s,botIndex) {
 export function projectBossTurnExit(state,botIndex) {
   return projectVisibleTurnExit(bossObservableState(state,botIndex),botIndex);
 }
-function projectVisibleTurnExit(state,botIndex) {
-  const s=copy(state),p=s.players[botIndex];let deadCards=0;
+function projectVisibleTurnExit(state,botIndex,kind='direct') {
+  const s=copy(state),p=s.players[botIndex];let deadCards=0, reinforcementCards=0;
   if(!p.hand.length && !s.boss.result && !s.boss.defeated) {
     if(canReachDead(s,botIndex)) {
       const pile=s.deadPiles.find(a=>a.length);
       deadCards=Math.min(11,pile.length);p.hand.push(...pile.splice(0,deadCards));
       s.deadChunksTaken ||= [];s.deadChunksTaken[p.teamId]=(s.deadChunksTaken[p.teamId] || 0)+1;
       applyBossDeadTaken(s);
-    } else if(hasCleanFinish(s,botIndex)) applyBossFinalStrike(s,0,p.id);
+    } else if(hasCleanFinish(s,botIndex)) {
+      const pending = prepareCooperativeReinforcement(s,p.id,kind);
+      if (pending) {
+        const choice = chooseBossBotFinish(s,p.id);
+        const outcome = resolveCooperativeReinforcement(s,{playerId:p.id,id:pending.id,choice});
+        if (choice === 'reinforcement') reinforcementCards = outcome?.event.count || 0;
+      } else applyBossFinalStrike(s,0,p.id);
+    }
     else return {state:s,legal:false,deadCards:0};
   }
-  return {state:s,legal:true,deadCards};
+  return {state:s,legal:true,deadCards,reinforcementCards};
 }
 function health(s) {
   return Number(s.boss?.hp || 0) + Number(s.boss?.bloodLinkProtection || 0)
@@ -210,6 +233,16 @@ function reserveWeight(s, stockSize = s.stock.length) {
   // Continuous scarcity, not a last-minute panic toggle; Mortos add runway.
   const dead = (s.deadPiles || []).reduce((n, p) => n + p.length, 0);
   return .25 + .75 * Math.min(1, (stockSize + dead * .5) / 30);
+}
+function reinforcementOpportunity(state, botIndex, count) {
+  if (!count) return 0;
+  const stock = state.stock.length;
+  const partner = state.players.find((_, index) => index !== botIndex);
+  const own = bossStockOpportunityValue(state, botIndex);
+  const shared = count * 3 / Math.max(1, stock - count);
+  const partnerNow = getCooperativeReinforcementStatus(state, partner?.id).count;
+  const partnerAfter = getCooperativeReinforcementStatus({...state, stock:state.stock.slice(count)}, partner?.id).count;
+  return count * (own / 2 - shared) - (partnerNow - partnerAfter) * 5;
 }
 export function strategyValue(s, botIndex) {
   if (s.boss?.result?.victory === true || (s.boss?.defeated&&!s.boss?.result)) return 100000;
@@ -245,7 +278,7 @@ export function simulateBossMove(state, botIndex, move, {creditEligibleCardIds=n
     creditEligibleCardIds,cardOriginsById});
   if(p.hand.length<=1 && !canReachDead(s,botIndex)) {
     if(s.boss.result?.victory===false)return null;
-    if(!s.boss.defeated && !s.boss.result) {
+    if(!s.boss.defeated && !s.boss.result && !getCooperativeReinforcementStatus(s,p.id).available) {
       const finish=copy(s);applyBossFinalStrike(finish,0,p.id);
       if(finish.boss.result?.victory!==true)return null;
     }
@@ -273,7 +306,7 @@ function projectDiscard(s, botIndex, card) {
   const events=notifyBossCardDiscarded(next, player.id, card);
   const orderPoints=events.filter(e=>e.type==='dominatrixOrder'&&e.orderType==='discard_suit')
     .reduce((sum,e)=>sum+e.dominationApplied,0);
-  const projected=deadlineProjection(next,botIndex,{planDiscard:false});
+  const projected=deadlineProjection(next,botIndex,{planDiscard:false,exitKind:'indirect'});
   const opportunity=discardOpportunity(s,botIndex,card);
   // Price the points actually charged by an order against the value of keeping
   // the card. The generic team risk greatly discounts an early personal order.
@@ -288,7 +321,7 @@ function isTentacleTarget(s, botIndex) {
     && intent.payload.targetPlayerId === s.players[botIndex].id;
 }
 
-function deadlineProjection(s, botIndex, { planDiscard = true } = {}) {
+function deadlineProjection(s, botIndex, { planDiscard = true, exitKind = 'direct' } = {}) {
   // app.js ends immediately on this canonical flag. Do not invent a later
   // punishment/heal after a contribution has already won the match.
   if(s.boss?.defeated&&!s.boss?.result)return {value:strategyValue(s,botIndex),state:s};
@@ -302,7 +335,7 @@ function deadlineProjection(s, botIndex, { planDiscard = true } = {}) {
       .filter(Boolean).sort((a,b) => b.value-a.value || deadHandCount(a.state,botIndex)-deadHandCount(b.state,botIndex) || a.discardCardId.localeCompare(b.discardCardId));
     if (alternatives.length) return alternatives[0];
   }
-  const exit=projectVisibleTurnExit(s,botIndex),probe=exit.state;
+  const exit=projectVisibleTurnExit(s,botIndex,exitKind),probe=exit.state;
   if(!exit.legal)return {value:-100000,state:probe,deferredPartnerIds:[]};
   if(probe.boss.result || probe.boss.defeated)return {value:strategyValue(probe,botIndex),state:probe,deferredPartnerIds:[]};
   const round=probe.boss.roundNumber;
@@ -312,7 +345,8 @@ function deadlineProjection(s, botIndex, { planDiscard = true } = {}) {
   const deferredPartnerIds=probe.boss.roundNumber===round ? probe.players.filter(p=>p.id!==probe.players[botIndex].id
     && !(probe.boss.playersActedThisRound || []).includes(p.id)).map(p=>p.id) : [];
   const deferredRisk=neheleniaDeferredRisk(probe,botIndex,deferredPartnerIds);
-  return {value:strategyValue(probe,botIndex)+exit.deadCards*9*reserveWeight(s)-deferredRisk,state:probe,
+  return {value:strategyValue(probe,botIndex)+exit.deadCards*9*reserveWeight(s)
+    +reinforcementOpportunity(s,botIndex,exit.reinforcementCards)-deferredRisk,state:probe,
     deadCards:exit.deadCards,deferredPartnerIds,deferredRisk};
 }
 // These obligations belong to our turn even when the engine resolves them at

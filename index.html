@@ -197,10 +197,14 @@
                   </div>
                 </div>
 
-                <div id="bossModeRules" class="boss-menu-rules" style="display: none">
-                  <strong>Chefe da Mesa</strong>
-                  <span>Dois jogadores cooperam, compartilham os jogos e enfrentam um chefe em três fases.</span>
-                </div>
+                <details id="bossModeRules" class="boss-menu-rules" hidden>
+                  <summary>Como jogar no Cooperativo</summary>
+                  <p>Dois cooperadores compartilham os jogos da mesa. Baixem cartas e formem canastras para causar dano ao chefe.</p>
+                  <strong>Reforço Cooperativo</strong>
+                  <p id="cooperativeMenuReinforcement"></p>
+                  <strong>Especial Cooperativo</strong>
+                  <p id="cooperativeMenuSpecial"></p>
+                </details>
 
                 <div id="variantMenuField" class="menu-field">
                   <label for="variantSelect">Regra</label>
@@ -523,6 +527,7 @@
           <button onclick="debugMeld('asas')" style="font-size: 10px; padding: 6px; background: #8b5cf6">Canastra Ás-a-Ás</button>
           <button onclick="debugSetupDead()" style="font-size: 10px; padding: 6px; background: #0f766e">Prep: Pegar Morto</button>
           <button onclick="debugSetupWin()" style="font-size: 10px; padding: 6px; background: #1d4ed8">Prep: Bater</button>
+          <button onclick="debugSetupWin(true)" style="font-size: 10px; padding: 6px; background: #7c5c24">Prep: Reforço</button>
           <details id="debugVisionLab" hidden>
             <summary style="font-size: 10px; color: #e9d5ff; cursor: pointer">👁️ Testar aviso da Visão</summary>
             <div style="display: flex; gap: 4px; margin-top: 6px">
@@ -821,15 +826,15 @@
                   <small id="bossTotalDamage" class="boss-total-damage">0 de dano total</small>
                   <div id="bossActionDetails" class="boss-action-details"></div>
                   <div id="bossEffects" class="boss-effects"></div>
-                  <section class="boss-log-card">
-                    <div class="boss-log-title">
-                      <span>REGISTRO DA BATALHA</span>
-                      <span id="bossLogNew" class="boss-log-new" hidden>NOVO</span>
-                      <strong id="bossLogCount">0</strong>
-                    </div>
-                    <div id="bossEventLog" class="boss-event-log"></div>
-                  </section>
                 </div>
+                <details id="bossBattleLog" class="boss-log-card" hidden>
+                  <summary class="boss-log-title">
+                    <span>Registro da batalha</span>
+                    <span id="bossLogNew" class="boss-log-new" hidden>NOVO</span>
+                    <strong id="bossLogCount">0</strong>
+                  </summary>
+                  <div id="bossEventLog" class="boss-event-log"></div>
+                </details>
               </div>
             </details>
             <div id="bossChoicePanel" class="boss-choice-panel" style="display: none">
@@ -879,6 +884,8 @@
                   Monte (
                   <span id="stockCount">0</span>
                   )
+                  <span id="stockReinforcement" hidden><span></span></span>
+                  <button id="cooperativePlayWithoutPurchase" type="button" hidden>Jogar sem comprar</button>
                 </div>
               </div>
 
@@ -988,6 +995,22 @@
       </div>
     </div>
 
+    <dialog id="cooperativeFinishDialog" aria-labelledby="cooperativeFinishTitle">
+      <h2 id="cooperativeFinishTitle">Sua mão está vazia</h2>
+      <div class="cooperative-finish-options">
+        <button id="cooperativeFinalStrike" type="button">
+          <strong>Ataque Final</strong>
+          <span id="cooperativeAttackDamage"></span>
+          <span id="cooperativeAttackOutcome"></span>
+        </button>
+        <button id="cooperativeReinforce" type="button" autofocus>
+          <strong>Reforço Cooperativo</strong>
+          <span id="cooperativeReinforceCards"></span>
+          <span id="cooperativeReinforceOutcome"></span>
+        </button>
+      </div>
+      <button id="cooperativeUndoFinish" type="button" hidden>Desfazer a última jogada</button>
+    </dialog>
     <dialog id="cardArtDialog" aria-labelledby="cardArtTitle" aria-describedby="cardArtNotice">
       <button id="closeCardArtBtn" type="button" aria-label="Fechar ampliação" autofocus>✕</button>
       <h2 id="cardArtTitle">Arte da carta</h2>

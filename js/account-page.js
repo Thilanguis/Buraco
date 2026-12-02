@@ -360,6 +360,13 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
         );
       detail.append(node('p', '', `${categories[match.category]} · ${match.variant === 'fechado' ? 'Buraco fechado' : 'Buraco aberto'} · ${duration(match.durationSeconds)}`));
       if (bossBattle && players.textContent) detail.append(node('p', '', `Cooperadores: ${players.textContent}`));
+      if (bossBattle && Array.isArray(match.cooperativeReinforcements)) {
+        for (const entry of match.cooperativeReinforcements) {
+          const player = match.participants.find(participant => participant.seat === entry.seat);
+          if (!player || !Number.isInteger(entry.count) || entry.count < 1) continue;
+          detail.append(node('p', '', `${player.name} recebeu ${entry.count} ${entry.count === 1 ? 'carta' : 'cartas'} pelo Reforço Cooperativo.`));
+        }
+      }
       if (match.mode === '1x1_dominacao') {
         const options = match.dominationOptions;
         const settings = node('section', 'match-options');

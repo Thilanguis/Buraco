@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { CURRENT_DAMAGE, PROPOSED_DAMAGE } from './canastra-hp-loader.mjs';
 import * as rules from '../js/boss/boss-engine.js';
 import * as registry from '../js/boss/boss-registry.js';
-import { canFinishBossAfterMove, selectBossRecoveryDiscardIndex } from '../js/boss/boss-bot-strategy.js';
+import { canBossBotEmptyHandAfterMove, chooseBossBotFinish, selectBossRecoveryDiscardIndex } from '../js/boss/boss-bot-strategy.js';
 import { BossBuracoBot } from '../boss-bot.js';
 import { createDeck, dealInitialDeck } from '../js/deck.js';
 import { stockIsExhausted, pauseBlocksPlay } from '../js/game/match-control.js';
@@ -25,6 +25,7 @@ function fn(name) {
 }
 const helperNames = ['isCurrentBossMode', 'canPerformCommonGameAction', 'passTurn', 'takeDeadIfAvailableForPlayer',
   'canTeamTakeDeadNow', 'teamHasGoodCanastra', 'processBossDeadReward', 'processBossMeldChange', 'finishGame',
+  'handleCooperativeEmptyHand', 'finishCooperativeStrike', 'commitCooperativeTurnWithoutStock',
   'shuffle', 'recycleDeadToStockIfPossible', 'sortHand', 'cardBasePoints', 'computeTeamMeldScore',
   'showWildcardSwap', 'autoSwapWildWhenFillingGap', 'isValidSequenceMeld'];
 const helpersSource = helperNames.map(fn).join('\n');
@@ -54,7 +55,7 @@ function assertConservation(s) {
 
 // Same app methods for full games and regression tests resumed from a trace.
 export function createBattleEngine(s, { console: output = console, newActionId, commitState }) {
-  const context = vm.createContext({ state: s, ...rules, ...registry, canFinishBossAfterMove, selectBossRecoveryDiscardIndex,
+  const context = vm.createContext({ state: s, ...rules, ...registry, canBossBotEmptyHandAfterMove, chooseBossBotFinish, selectBossRecoveryDiscardIndex,
     classifyMeldForUi, isWildcard, normalizeMeldOrder, normalizePlayedMeld, optimizeMeld, swapPlayedMeldWildcard,
     BossBuracoBot: FastBot, stockIsExhausted, pauseBlocksPlay, isDominationDiscardDecreeActive,
     structuredClone, Date, Math, console: output,

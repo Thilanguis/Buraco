@@ -22,6 +22,9 @@ export function buildMatchSummary(gameId, state, scores) {
   if (!participantIds.length) return null;
   const boss = state.mode.startsWith('boss_');
   const test = !!(state.historyTest || state.debugScenario?.active);
+  const reinforcements = boss ? Object.entries(state.boss?.reinforcement?.used || {})
+    .filter(([, entry]) => Number.isInteger(entry?.count) && ['direct', 'indirect'].includes(entry.kind))
+    .map(([seat, entry]) => ({ seat: Number(seat), count: entry.count, kind: entry.kind })) : [];
   const best = Math.max(...scores.map(s => s.score));
   const leaders = scores.filter(s => s.score === best);
   // Quem bateu (winnerTeamId no motor) e quem venceu por pontos podem ser diferentes.
@@ -35,6 +38,7 @@ export function buildMatchSummary(gameId, state, scores) {
     category: test ? 'test' : boss ? 'boss' : participants.some(p => p.bot) ? 'bots' : 'players',
     participants, participantIds, winnerTeamId, finisherTeamId: state.winnerTeamId ?? null,
     reason: boss ? state.boss?.result?.reason || 'boss_result' : state.winnerTeamId == null ? 'stock_exhausted' : 'finished',
+    ...(reinforcements.length ? { cooperativeReinforcements: reinforcements } : {}),
     teams: scores.map(s => ({ id: s.team.id, name: s.team.name, score: s.score,
       meldPoints: s.meldPoints || 0, handPenalty: s.handPenalty || 0,
       deadPenalty: s.penaltyMorto || 0, finishBonus: s.bonusBatida || 0,

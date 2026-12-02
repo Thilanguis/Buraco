@@ -44,7 +44,7 @@ Rótulos têm até duas linhas, sem mudar tamanho ou espaçamento das cartas: Ex
 
 ### Especial Cooperativo — regra e apresentação
 
-Barra ao lado do X nos controles do jogador, nunca no retrato do chefe. Saldo compartilhado por jogo físico: Limpa25, Real50, Ás-a-Ás100; evoluções acrescentam a diferença e não repetem crédito. Saldo guarda excedente; cada uso gasta100 e pode ser repetido. Humano escolhe beneficiário, inclusive BOT; BOT não gasta automaticamente.
+Barra ao lado do X nos controles do jogador. O saldo compartilhado ganha 10 por Suja, 25 por Limpa, 50 por Real e 100 por Ás-a-Ás. O mesmo jogo físico concede só a diferença ao evoluir. Saves mantêm o saldo já registrado, sem crédito retroativo por Sujas anteriores. Cada uso gasta 100, preserva o excedente e pode ser repetido. Um humano escolhe o beneficiário, inclusive BOT.
 
 Retira exatamente cinco cartas do topo do Lixo, nunca do Monte. Com menos de cinco, não ativa nem gasta. Compra normal é separada. Respeita bloqueios do usuário/beneficiário e reações de Daniela, Pólen, Ágio e Espelho, preservando IDs e itens. Não cria obrigação nova de encaixar imediatamente o topo como uma compra normal. Fluxo autoritativo compara revisão, deduplica eventos e restaura cartas/carga/efeitos juntos no undo; rejeição não produz animação nem gasto.
 
@@ -53,6 +53,16 @@ As seis PNGs e seis MP3s fornecidos já estão integrados. Ada/Dimitrescu, Jill/
 Duração centralizada em `SPECIAL_PRESENTATION`, atualmente3000ms: entrada750ms, pausa1500ms e saída750ms. Cinco versos começam aos900ms; voo900ms/carta, intervalo75ms, última chegada2100ms. Imagem inválida/lenta (400ms) ou falta de área segura mantém o voo como fallback. Overlay cosmético com `pointer-events: none`, sem alterar layout real nem aguardar para liberar o action gate ou snapshots.
 
 Cada cliente apresenta uma vez o ID confirmado; baseline/reload, snapshots duplicados, reconexão e undo não repetem. Som inicia no cue de entrada, ou junto do voo fallback, não na chegada. Mute geral interrompe; música desligada ainda permite SFX. `prefers-reduced-motion` dispensa PNG, voo e áudio de entrada, mas concede normalmente as cartas. Saída/troca de partida, undo, evento obsoleto, resize e aba oculta cancelam elementos, timers e som; falha de asset/autoplay não afeta gameplay.
+
+### Reforço Cooperativo
+
+Depois de a equipe pegar os dois Mortos tradicionais, cada cooperador pode receber um Reforço ao esvaziar legalmente a mão com direito a bater. O Monte mostra a oferta individual atual. A escolha compara o Ataque Final de 100 de dano base, processado pelo motor do chefe, com `min(Monte, 8, max(1, floor(Monte / 3)))` cartas. O Monte vazio impede um novo Reforço. Com 21 cartas, o jogador recebe 7 e deixa 14 no Monte.
+
+- Pelo jogo ou encaixe na mesa, o jogador recebe as cartas e continua o mesmo turno. A compra normal já foi usada.
+- Pelo descarte, o jogador recebe as cartas e encerra o turno. Se o Reforço esvaziar o Monte, a exaustão espera até o fim da oportunidade de jogo do beneficiário. Durante essa janela, com o Monte vazio, clicar no Monte libera a jogada sem comprar. As condições normais de vitória e derrota dos chefes continuam valendo.
+- A retirada é do topo do Monte e mantém os IDs físicos. Ela não gasta o Especial, não aumenta a contagem de Mortos e não dispara reações exclusivas de compra normal, do Lixo ou dos Mortos.
+- O BOT escolhe um Ataque Final somente se a projeção provar vitória quando há alternativa de Reforço. No planejamento, estima o valor das cartas desconhecidas pela informação pública e desconta o custo para o Monte e para o Reforço do parceiro.
+- As escolhas humanas pendentes são salvas junto da jogada que esvaziou a mão. A revisão da partida protege o consumo concorrente. O Voltar restaura a mão, o Monte, o direito de uso e a janela de exaustão. No DevTools, `Prep: Reforço` prepara o descarte com uma carta depois de montar uma Limpa.
 
 ### Áudio
 
@@ -2179,7 +2189,7 @@ Especial: o motor exige um humano como ativador, embora permita um BOT como bene
 
 Jogo Espelhado: quando a escolha do reflexo ainda está pendente, o BOT planeja a escolha antes da contribuição. Compara os dois desfechos pelo resolvedor canônico em cópias, sem consultar o slot verdadeiro; só o ramo verdadeiro permite tentar a contribuição normal. O falso mantém perda da carta, Desorientação e Espelhos. A execução usa o fluxo existente de `executeMeldExtend`, com cancelamento/fingerprint. [Correção e validação em 100 pares novos](RELATORIO_CORRECAO_JOGO_ESPELHADO.md).
 
-O BOT compara até3 ações com orçamento finito, executa somente a primeira e recalcula após confirmação. Usa somente mão própria e informação pública; interrompe a busca ao receber Morto desconhecido, preserva descarte legal e exige Ataque Final comprovado para terminar sem Morto. Objetivos ainda abertos ao parceiro são desconhecidos, não falhas certas. A avaliação final de extensões naturais antes do descarte é ranqueada; o passe cego antigo continua desativado.
+O BOT compara até três ações com orçamento finito, executa a primeira e recalcula após confirmação. Usa a própria mão e informação pública. Avalia a batida, o Morto ou o Reforço conforme a saída disponível. Objetivos do parceiro ainda em andamento são desconhecidos. As extensões naturais antes do descarte são ranqueadas.
 
 Proteção de Limpa/Real/Ás-a-Ás é custo heurístico de oportunidade, não novo dano nem veto absoluto: vitória e emergência canônicas podem justificar sacrifício. Compras do Lixo mantêm a cotação legal do topo e avaliam continuações limitadas. Planos/projeções não entram em saves/Firebase; yields revalidam cancelamento/fingerprint. O BOT clássico e as Amigas não mudaram.
 

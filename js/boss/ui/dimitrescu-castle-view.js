@@ -27,6 +27,22 @@ export function castleItemChip(type, boss) {
   return { anticoagulant: 'REGEN ↓', cold_flask: 'CURA ×', relic: 'SILENCIA' }[type] || '';
 }
 
+export function describeCastleBattleEvent(state, event) {
+  if (state.boss?.id !== 'dimitrescu') return null;
+  if (!['castleItem', 'daughterBleed', 'daughterDeath'].includes(event.type)) return null;
+  const target = state.boss.combatEntities?.find(daughter => daughter.id === event.targetId)?.name || 'A filha';
+  if (event.type === 'castleItem') {
+    const player = state.players.find(entry => entry.id === event.playerId)?.name || 'Um cooperador';
+    const item = ITEM_DEFINITIONS[event.itemType]?.label || 'um item';
+    const detail = event.appliedDamage > 0 ? `${target} perdeu ${event.appliedDamage} HP.` : `Aplicado em ${target}.`;
+    return { icon: '⚔️', title: `${player} usou ${item}`, detail };
+  }
+  if (event.type === 'daughterBleed') {
+    return { icon: '🩸', title: 'Hemorragia', detail: `${target} perdeu ${event.amount} HP.` };
+  }
+  return { icon: '💀', title: `${target} foi derrotada`, detail: Number.isFinite(event.fury) ? `A Fúria da Lady subiu para ${event.fury}.` : '' };
+}
+
 // Presentation only. The mechanics keep their once-per-round event guard.
 export function danielaDiscardActive(state) {
   return state?.boss?.id === 'dimitrescu' && !castleFrozen(state.boss) && !state.finished && !state.boss.result &&

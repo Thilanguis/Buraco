@@ -12,7 +12,7 @@ import { createUndoTransaction, restoreUndoTransaction } from '../js/game/undo-t
 
 // Exercise real state transitions without adding production exports for tests.
 const url = new URL('../js/boss/boss-engine.js', import.meta.url);
-const source = (await readFile(url, 'utf8')).replace(/from '(\.\/[^']+)'/g,
+const source = (await readFile(url, 'utf8')).replace(/from '(\.{1,2}\/[^']+)'/g,
   (_, path) => `from '${new URL(path, url).href}'`);
 const { resolveIntent, applyDamageToBoss, succeedNatureThreat, chooseDominatrixFavoriteTargets } = await import(`data:text/javascript;base64,${Buffer.from(`${source}\nexport { resolveIntent, applyDamageToBoss, succeedNatureThreat, chooseDominatrixFavoriteTargets };`).toString('base64')}`);
 

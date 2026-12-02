@@ -22,6 +22,7 @@ function resume(seed, turn) {
 
 test('Dominadora 409214/63: a Suja executada não autoriza uma batida ficticiamente letal', async () => {
   const { state, engine, Bot, player, index, actions } = resume(409214, 63);
+  state.boss.reinforcement = { used: { [player.id]: { count: 1, kind: 'direct' } } };
   const meldIndex = 5;
   assert.deepEqual(player.hand.map(card => card.id), ['deck_80', 'deck_40']);
   const candidate = [...state.teams[0].melds[meldIndex], ...player.hand];

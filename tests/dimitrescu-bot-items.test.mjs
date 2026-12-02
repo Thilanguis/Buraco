@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createUndoTransaction,restoreUndoTransaction } from '../js/game/undo-transaction.js';
 import { BossBuracoBot } from '../boss-bot.js';
-import { getCastleBotItem,useCastleItem,normalizeBossState,isBossCardBlocked } from '../js/boss/boss-engine.js';
+import { completeBossPlayerTurn,getCastleBotItem,useCastleItem,normalizeBossState,isBossCardBlocked } from '../js/boss/boss-engine.js';
 import { rankBossDiscards,selectBossRecoveryDiscardIndex } from '../js/boss/boss-bot-strategy.js';
 import { rankCastleBotItems } from '../js/boss/castle-bot-strategy.js';
+import { damageDaughter } from '../js/boss/dimitrescu-castle.js';
+import { describeCastleBattleEvent } from '../js/boss/ui/dimitrescu-castle-view.js';
 import { castleScenario,appItemEngine,runWatchdog } from './castle-bot-fixture.mjs';
 import { fixtureEngine,card } from './boss-cooperative-fixture.mjs';
 for(const type of ['explosive','dagger','relic','cold_flask','anticoagulant'])test(`${type}: registry-only item is used canonically, or protected from ordinary discard`,async()=>{
@@ -29,6 +31,53 @@ test('after buying, production BOT calls the app item transaction before melds a
   assert.deepEqual(order,['items','melds','items']);assert.equal(metrics.commits,1);
   assert.equal(s.boss.castleItems.item.consumed,true);
   assert.notEqual(s.discard.at(-1).id,'item');assert.equal(s.currentPlayer,1);
+});
+
+test('Cassandra congelada com 75 HP sobrevive à hemorragia e morre com Explosivo do BOT sem baixas', async () => {
+  class FastBot extends BossBuracoBot { static async sleep() {} }
+  for (const botHasExplosive of [false, true]) {
+    const s = castleScenario();
+    s.players[0].name = 'BOT Luana';
+    s.currentPlayer = 1;
+    if (!botHasExplosive) delete s.boss.castleItems.item;
+    const cassandra = s.boss.combatEntities.find(daughter => daughter.id === 'cassandra');
+    for (const type of ['dagger', 'explosive', 'cold_flask']) {
+      s.players[1].hand.push(card(type));
+      s.boss.castleItems[type] = { type, consumed: false };
+      assert.ok(useCastleItem(s, 1, type, cassandra.id));
+    }
+    damageDaughter(s, cassandra, cassandra.hp - 75, 'previous-attack', undefined, { source: 'attack', playerId: 1 });
+    completeBossPlayerTurn(s, 1, { deferNextBossTurn: true });
+    s.currentPlayer = 0;
+    s.turnNumber++;
+    s.hasDrawnThisTurn = false;
+    s.stock.splice(-2, 2, card('draw-one', '5', '♣'), card('draw-two', '9', '♦'));
+    const before = s.boss.eventLog.length;
+    const ladyHp = s.boss.hp;
+    const { engine: itemEngine } = appItemEngine(s);
+    const engine = fixtureEngine(s);
+    engine.executeCastleItems = id => itemEngine.executeCastleItems(id);
+
+    await FastBot.playTurn(s, 0, engine);
+
+    assert.equal(engine.metrics.stockDraws, 1);
+    assert.equal(engine.metrics.moves, 0);
+    assert.equal(cassandra.hp, botHasExplosive ? 0 : 60);
+    assert.equal(s.boss.hp, ladyHp, 'Vínculo transmite apenas ataques diretos');
+    const events = s.boss.eventLog.slice(before).filter(event => event.targetId === cassandra.id);
+    const entries = events.map(event => describeCastleBattleEvent(s, event)).filter(Boolean);
+    if (botHasExplosive) {
+      assert.deepEqual(events.map(event => event.type), ['daughterDeath', 'castleItem']);
+      assert.equal(events[1].appliedDamage, 75);
+      assert.deepEqual(entries.map(entry => entry.title), ['Cassandra foi derrotada', 'BOT Luana usou Explosivo']);
+      assert.equal(entries[1].detail, 'Cassandra perdeu 75 HP.');
+    } else {
+      assert.deepEqual(events.map(event => event.type), ['daughterBleed', 'daughterRegen']);
+      assert.equal(events[1].blocked, true);
+      assert.equal(entries[0].title, 'Hemorragia');
+      assert.equal(entries[0].detail, 'Cassandra perdeu 15 HP.');
+    }
+  }
 });
 test('Joker, valuable 2 and sole canastra completion are not automatically sacrificed',()=>{
   for(const special of ['JOKER','2','9']) {

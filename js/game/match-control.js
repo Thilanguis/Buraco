@@ -1,5 +1,9 @@
 export const pauseBlocksPlay = state => !!(state?.pause?.paused || state?.pause?.request);
-export const stockIsExhausted = state => !!state && !state.finished && state.stock?.length === 0 && !state.deadPiles?.some(pile => pile?.length);
+export const hasCooperativeStockGrace = state => state?.mode?.startsWith('boss_') && state.stock?.length === 0
+  && Number.isInteger(state.boss?.reinforcement?.stockGraceThroughTurn)
+  && (state.turnNumber || 0) <= state.boss.reinforcement.stockGraceThroughTurn;
+export const stockIsExhausted = state => !!state && !state.finished && state.stock?.length === 0
+  && !state.deadPiles?.some(pile => pile?.length) && !hasCooperativeStockGrace(state);
 
 // Merge votes into the latest transaction state, never a stale client vote map.
 export function applyPauseVote(state, playerId, action, now = Date.now()) {

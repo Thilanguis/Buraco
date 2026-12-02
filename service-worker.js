@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v310';
+const CACHE_NAME = 'buraco-v315';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',
@@ -44,6 +44,7 @@ const ASSETS = [
   './index.html',
   './app.js',
   './bot.js',
+  './boss-bot.js',
   './js/deck.js',
   './js/audio.js',
   './js/firebase.js',
@@ -69,6 +70,7 @@ const ASSETS = [
   './js/boss/boss-engine.js',
   './js/boss/boss-special.js',
   './js/boss/ui/cooperative-special-ui.js',
+  './js/boss/ui/cooperative-reinforcement-ui.js',
   './js/game/boss-state-transaction.js',
   './js/boss/boss-combat.js',
   './js/boss/dimitrescu-castle.js',

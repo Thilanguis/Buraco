@@ -24,6 +24,7 @@ import { CASTLE_BALANCE, ladyBloodBalance, ladyTitheParameters, ladyTitheBlood, 
 export { distributeCastleItems } from './dimitrescu-castle.js';
 import { canReceiveNeheleniaIllusionLock } from './mechanics/nehelenia.js';
 import { normalizeBossSpecial, creditBossSpecial, consumeBossSpecial } from './boss-special.js';
+import { hasCooperativeStockGrace } from '../game/match-control.js';
 
 export { getRestorativeDewHealing } from './boss-balance.js';
 
@@ -4361,7 +4362,7 @@ export function hasPendingBossChoices(gameState) {
 
 export function canBossPerformCommonAction(gameState) {
   const boss = normalizeBossState(gameState);
-  return !boss?.result && !hasPendingBossChoices(gameState) && !isBossTurnActive(gameState);
+  return !boss?.result && !boss?.reinforcement?.pending && !hasPendingBossChoices(gameState) && !isBossTurnActive(gameState);
 }
 
 export function getBossSpecialUseStatus(gameState, request) {
@@ -4839,7 +4840,7 @@ export function applyBossMeldTransition(gameState, {
   const legacyKey = `${teamId}:${meldIndex}`;
   const meldId = resolveBossMeldId(gameState, teamId, meldIndex, true);
   const key = meldId || legacyKey;
-  creditBossSpecial(boss, key, newKind);
+  creditBossSpecial(boss, key, newKind, oldKind);
   const previous = boss.meldProgress[key] || boss.meldProgress[legacyKey] || {
     damageValue: BOSS_DAMAGE_BY_KIND[oldKind] || 0,
     debtValue: DEBT_REDUCTION_BY_KIND[oldKind] || 0,
@@ -6078,7 +6079,7 @@ function resolveIntent(gameState, { keepIntent = false, appliedAt = Date.now() }
 // Gameplay callers keep the default and announce the next boss turn normally.
 export function completeBossPlayerTurn(gameState, playerId, { deferNextBossTurn = false } = {}) {
   const boss = normalizeBossState(gameState);
-  if (!boss || boss.result || boss.pendingChoices.length || isBossTurnActive(gameState)) return null;
+  if (!boss || boss.result || boss.reinforcement?.pending || boss.pendingChoices.length || isBossTurnActive(gameState)) return null;
   detectPendingPhase(gameState);
   const turnId = `turn_${gameState.turnNumber}_${playerId}`;
   if (boss.resolvedTurnIds.includes(turnId)) return null;
@@ -6183,12 +6184,94 @@ export function completeBossPlayerTurn(gameState, playerId, { deferNextBossTurn 
   return event;
 }
 
+export const COOPERATIVE_REINFORCEMENT = Object.freeze({ divisor: 3, min: 1, max: 8 });
+const FINAL_STRIKE_DAMAGE = 100;
+
+export function calculateCooperativeReinforcement(stockCount) {
+  if (!Number.isFinite(stockCount) || stockCount <= 0) return 0;
+  const { divisor, min, max } = COOPERATIVE_REINFORCEMENT;
+  return Math.min(stockCount, max, Math.max(min, Math.floor(stockCount / divisor)));
+}
+
+export function getCooperativeReinforcementStatus(gameState, playerId) {
+  const player = gameState?.players?.find(entry => entry.id === playerId);
+  const boss = gameState?.boss;
+  const stock = gameState?.stock?.length || 0;
+  let reason = null;
+  if (!isBossMode(gameState) || !boss || player?.teamId !== 0 || gameState.finished || boss.result || boss.defeated) reason = 'inactive';
+  else if (boss.reinforcement?.used?.[playerId]) reason = 'used';
+  else if (!stock) reason = 'empty';
+  else if ((gameState.deadChunksTaken?.[player.teamId] || 0) < 2) reason = 'dead';
+  const count = reason ? 0 : calculateCooperativeReinforcement(stock);
+  return { available: !reason, reason, count, remaining: stock - count };
+}
+
+function canResolveReinforcementHand(gameState, playerId) {
+  const player = gameState.players[gameState.currentPlayer];
+  return player?.id === playerId && player.hand.length === 0 && gameState.hasDrawnThisTurn && !gameState.partialDraw
+    && !gameState.pickedDiscardCardId && !gameState.surrender?.active && !gameState.pause?.paused && !gameState.pause?.request
+    && !isBossTurnActive(gameState) && !hasPendingBossChoices(gameState)
+    && gameState.teams[player.teamId]?.melds.some(meld => ['limpa', 'real', 'asas'].includes(classifyBossMeldKind(meld)));
+}
+
+export function prepareCooperativeReinforcement(gameState, playerId, kind) {
+  if (!getCooperativeReinforcementStatus(gameState, playerId).available || !canResolveReinforcementHand(gameState, playerId)) return null;
+  if (kind !== 'direct' && kind !== 'indirect') return null;
+  const reinforcement = gameState.boss.reinforcement ||= { used: {} };
+  if (reinforcement.pending) return null;
+  const turn = gameState.turnNumber || 0;
+  return reinforcement.pending = { id: `reinforcement_${turn}_${playerId}`, playerId, kind, turn };
+}
+
+export function quoteBossFinalStrike(gameState, playerId) {
+  const probe = structuredClone(gameState);
+  const event = applyBossFinalStrike(probe, 0, playerId);
+  if (!event) return null;
+  const target = gameState.boss.combatEntities?.find(entity => entity.id === event.targetId);
+  return { base: event.damage, damage: event.appliedDamage, absorbed: event.absorbedDamage || 0, target: target?.name || null,
+    bossHp: probe.boss.hp, reborn: !!event.reborn, victory: probe.boss.result?.victory === true };
+}
+
+export function resolveCooperativeReinforcement(gameState, { playerId, id, choice }) {
+  const reinforcement = gameState?.boss?.reinforcement;
+  const pending = reinforcement?.pending;
+  if (!pending || pending.id !== id || pending.playerId !== playerId || pending.turn !== (gameState.turnNumber || 0)) return null;
+  if (choice !== 'final' && choice !== 'reinforcement') return null;
+  const status = getCooperativeReinforcementStatus(gameState, playerId);
+  if (!status.available || !canResolveReinforcementHand(gameState, playerId)) return null;
+  delete reinforcement.pending;
+  if (choice === 'final') return { kind: pending.kind, choice, event: applyBossFinalStrike(gameState, 0, playerId) };
+
+  const player = gameState.players[gameState.currentPlayer];
+  const cards = gameState.stock.splice(-status.count).reverse();
+  player.hand.push(...cards);
+  gameState.boughtCardIds = cards.map(card => card.id);
+  reinforcement.used[playerId] = { count: status.count, kind: pending.kind };
+  if (!gameState.stock.length) {
+    // Preserve one playable turn for the beneficiary; an indirect grant
+    // returns to their seat after one rotation of the table.
+    reinforcement.stockGraceThroughTurn = pending.turn + (pending.kind === 'indirect' ? gameState.players.length : 0);
+  }
+  const event = recordEvent(gameState.boss, { type: 'cooperativeReinforcement', actionId: id,
+    playerId, playerName: player.name, kind: pending.kind, count: status.count, stockRemaining: status.remaining });
+  return { kind: pending.kind, choice, event };
+}
+
+export function openCooperativeTurnWithoutStock(gameState, playerId) {
+  if (gameState.hasDrawnThisTurn || gameState.players[gameState.currentPlayer]?.id !== playerId ||
+      gameState.finished || gameState.pause?.paused || gameState.pause?.request || gameState.surrender?.active ||
+      !hasCooperativeStockGrace(gameState) || !canBossPerformCommonAction(gameState)) return false;
+  gameState.hasDrawnThisTurn = true;
+  gameState.partialDraw = false;
+  return true;
+}
+
 export function applyBossFinalStrike(gameState, projectedTeamScore, playerId = gameState.currentPlayer) {
   // The legacy score argument remains compatible with existing callers/saves,
   // but never scales finish damage. Damage always uses the canonical pipeline.
   const boss = normalizeBossState(gameState);
   if (!boss || boss.result) return null;
-  const damage = 100;
+  const damage = FINAL_STRIKE_DAMAGE;
   const damageResult = applyDamageToBoss(gameState, damage, { breaksCocoon: true, sourceActionId: `final_${boss.actionSequence + 1}`, playerId });
   boss.stats.totalDamage += damage;
   boss.stats.finalStrike = damage;

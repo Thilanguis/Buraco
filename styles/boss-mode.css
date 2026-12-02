@@ -8,7 +8,7 @@
   border-radius: 6px;
   background: rgba(69, 10, 10, 0.28);
   color: #fecaca;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -16,9 +16,9 @@
   color: #fca5a5;
   letter-spacing: 0.4px;
 }
-.boss-menu-rules span {
-  display: block;
-}
+.boss-menu-rules summary { cursor: pointer; font-weight: 800; }
+.boss-menu-rules p { margin: 4px 0 8px; }
+.boss-menu-rules p:last-child { margin-bottom: 0; }
 
 .boss-hud {
   min-height: 168px;
@@ -680,6 +680,60 @@
 }
 .boss-help-anchored p { max-height: min(290px, calc(100vh - 85px)); overflow: auto; }
 .boss-mode #drawDiscardBtn .pile-info { position: relative; }
+
+#stockReinforcement:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #ded6c5;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#stockReinforcement[data-available="true"] { color: #ffdb83; }
+#stockReinforcement button { pointer-events: auto; }
+#cooperativePlayWithoutPurchase:not([hidden]) {
+  display: block;
+  margin: 3px auto 0;
+  padding: 4px 6px;
+  border: 1px solid #987235;
+  border-radius: 5px;
+  color: #ffdb83;
+  background: #271e19;
+  font: inherit;
+  cursor: pointer;
+}
+#cooperativeFinishDialog {
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: clamp(14px, 4vw, 26px);
+  border: 1px solid #8c692d;
+  border-radius: 12px;
+  color: #f6efe0;
+  background: #14121b;
+}
+#cooperativeFinishDialog::backdrop { background: rgb(5 5 12 / 76%); }
+#cooperativeFinishDialog h2 { margin: 0 0 16px; font-size: 1.15rem; }
+.cooperative-finish-options { display: grid; gap: 10px; }
+.cooperative-finish-options button {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid #5e5362;
+  border-radius: 7px;
+  background: #211c2a;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+.cooperative-finish-options button strong { color: #ffdb83; }
+.cooperative-finish-options button:focus-visible { outline: 2px solid #ffdb83; outline-offset: 2px; }
+#cooperativeReinforce { border-color: #b68739; }
+#cooperativeUndoFinish { margin-top: 12px; min-height: 36px; }
 .boss-mode #bossDiscardHelpButton {
   position: absolute; left: calc(100% + 5px); top: 50%; translate: none; transform: translateY(-50%);
   margin: 0; pointer-events: auto;
