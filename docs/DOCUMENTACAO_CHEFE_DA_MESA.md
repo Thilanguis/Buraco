@@ -56,13 +56,13 @@ Cada cliente apresenta uma vez o ID confirmado; baseline/reload, snapshots dupli
 
 ### Reforço Cooperativo
 
-Depois de a equipe pegar os dois Mortos tradicionais, cada cooperador pode receber um Reforço ao esvaziar legalmente a mão com direito a bater. O Monte mostra a oferta individual atual. A escolha compara o Ataque Final de 100 de dano base, processado pelo motor do chefe, com `min(Monte, 8, max(1, floor(Monte / 3)))` cartas. O Monte vazio impede um novo Reforço. Com 21 cartas, o jogador recebe 7 e deixa 14 no Monte.
+Depois de a equipe pegar os dois Mortos tradicionais, cada cooperador pode receber um Reforço ao esvaziar legalmente a mão com direito a bater. O indicador abaixo das pilhas mostra a oferta individual atual. A escolha compara o Ataque Final de 100 de dano base, processado pelo motor do chefe, com `min(Lixo elegível, 8, max(3, floor(Lixo elegível / 3)))` cartas do topo do Lixo. Com uma ou duas cartas elegíveis, o jogador recebe todas. Entre três e oito, recebe três. Com 21, recebe sete. A pilha sem cartas elegíveis ou bloqueada impede o Reforço. As reações à retirada do Lixo continuam valendo.
 
 - Pelo jogo ou encaixe na mesa, o jogador recebe as cartas e continua o mesmo turno. A compra normal já foi usada.
-- Pelo descarte, o jogador recebe as cartas e encerra o turno. Se o Reforço esvaziar o Monte, a exaustão espera até o fim da oportunidade de jogo do beneficiário. Durante essa janela, com o Monte vazio, clicar no Monte libera a jogada sem comprar. As condições normais de vitória e derrota dos chefes continuam valendo.
+- Pelo descarte, o Reforço é calculado sobre as cartas que já estavam no Lixo. A carta recém-descartada fica no topo, e o jogador recebe as cartas logo abaixo dela e encerra o turno. Se a pilha estava vazia antes, essa batida só pode seguir pelo Ataque Final. Esvaziar o Lixo não encerra a batalha. Se a compra normal já esvaziou o Monte, a exaustão aguarda a oportunidade de jogar do beneficiário. Nessa janela, **Jogar sem comprar** abre o turno sem criar cartas.
 - A retirada é do topo do Monte e mantém os IDs físicos. Ela não gasta o Especial, não aumenta a contagem de Mortos e não dispara reações exclusivas de compra normal, do Lixo ou dos Mortos.
-- O BOT escolhe um Ataque Final somente se a projeção provar vitória quando há alternativa de Reforço. No planejamento, estima o valor das cartas desconhecidas pela informação pública e desconta o custo para o Monte e para o Reforço do parceiro.
-- As escolhas humanas pendentes são salvas junto da jogada que esvaziou a mão. A revisão da partida protege o consumo concorrente. O Voltar restaura a mão, o Monte, o direito de uso e a janela de exaustão. No DevTools, `Prep: Reforço` prepara o descarte com uma carta depois de montar uma Limpa.
+- O BOT avalia as cartas visíveis do topo do Lixo, as reações do chefe e o custo para o Reforço do parceiro. Evita ficar preso com uma carta quando há um descarte que mantém a batalha aberta, salvo se a carta visível permitir vencer no mesmo turno.
+- As escolhas humanas pendentes são salvas junto da jogada que esvaziou a mão. A revisão da partida protege o consumo concorrente. O Voltar restaura a mão, o Lixo, o direito de uso e a janela de exaustão. No DevTools, `Prep: Reforço` prepara o descarte com uma carta depois de montar uma Limpa.
 
 ### Áudio
 

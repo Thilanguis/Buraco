@@ -681,20 +681,40 @@
 .boss-help-anchored p { max-height: min(290px, calc(100vh - 85px)); overflow: auto; }
 .boss-mode #drawDiscardBtn .pile-info { position: relative; }
 
-#stockReinforcement:not([hidden]) {
+.cooperative-pile-actions { display: none; }
+.cooperative-pile-actions:has(> :not([hidden])) {
   display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 0 6px 4px;
+  position: relative;
+  z-index: 5;
+}
+.board-middle:has(+ .cooperative-pile-actions > :not([hidden])) {
+  align-items: flex-start;
+  padding-bottom: 4px;
+}
+#discardReinforcement:not([hidden]) {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
+  min-height: 23px;
+  padding: 0 7px 0 9px;
+  border: 1px solid rgba(213, 169, 84, 0.42);
+  border-radius: 999px;
+  background: rgba(16, 13, 12, 0.93);
   color: #ded6c5;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: clamp(10px, 1.1vw, 12px);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
 }
-#stockReinforcement[data-available="true"] { color: #ffdb83; }
-#stockReinforcement button { pointer-events: auto; }
+#discardReinforcement[data-available="true"] { color: #ffdb83; }
+#discardReinforcement button { margin: 0; flex: none; pointer-events: auto; }
 #cooperativePlayWithoutPurchase:not([hidden]) {
-  display: block;
-  margin: 3px auto 0;
   padding: 4px 6px;
   border: 1px solid #987235;
   border-radius: 5px;

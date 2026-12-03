@@ -149,17 +149,23 @@ export function canFinishBossAfterMove(s,botIndex,move) {
 export function canBossBotEmptyHandAfterMove(state, botIndex, move) {
   const visible = bossObservableState(state, botIndex);
   const player = visible.players[botIndex];
-  if (!getCooperativeReinforcementStatus(visible, player.id).available) return canFinishBossAfterMove(visible, botIndex, move);
   const next = simulateBossMove(visible, botIndex, move);
   if (!next || next.boss.result?.victory === false) return false;
   if (next.boss.defeated || next.boss.result?.victory) return true;
-  return !!prepareCooperativeReinforcement(next, player.id, 'direct');
+  return !!prepareCooperativeReinforcement(next, player.id, 'direct') || quoteBossFinalStrike(next, player.id)?.victory === true;
 }
 
 export function chooseBossBotFinish(state, playerId) {
   const index = state.players.findIndex(player => player.id === playerId);
-  const forecast = quoteBossFinalStrike(bossObservableState(state, index), playerId);
-  return forecast?.victory || !getCooperativeReinforcementStatus(state, playerId).available ? 'final' : 'reinforcement';
+  const visible = bossObservableState(state, index);
+  const forecast = quoteBossFinalStrike(visible, playerId);
+  if (forecast?.victory || !getCooperativeReinforcementStatus(visible, playerId).available) return 'final';
+  const pending = visible.boss.reinforcement?.pending;
+  if (forecast?.reborn && pending) {
+    resolveCooperativeReinforcement(visible, { playerId, id:pending.id, choice:'reinforcement' });
+    if (visible.boss.result?.victory === false) return 'final';
+  }
+  return 'reinforcement';
 }
 export function teamFutureValue(melds) {
   return (melds || []).reduce((sum, m) => {
@@ -234,15 +240,15 @@ function reserveWeight(s, stockSize = s.stock.length) {
   const dead = (s.deadPiles || []).reduce((n, p) => n + p.length, 0);
   return .25 + .75 * Math.min(1, (stockSize + dead * .5) / 30);
 }
-function reinforcementOpportunity(state, botIndex, count) {
+function reinforcementOpportunity(state, botIndex, count, kind) {
   if (!count) return 0;
-  const stock = state.stock.length;
   const partner = state.players.find((_, index) => index !== botIndex);
-  const own = bossStockOpportunityValue(state, botIndex);
-  const shared = count * 3 / Math.max(1, stock - count);
+  // The hand projection already values the actual cards taken from the Lixo.
   const partnerNow = getCooperativeReinforcementStatus(state, partner?.id).count;
-  const partnerAfter = getCooperativeReinforcementStatus({...state, stock:state.stock.slice(count)}, partner?.id).count;
-  return count * (own / 2 - shared) - (partnerNow - partnerAfter) * 5;
+  const discard = state.discard.slice();
+  discard.splice(discard.length - count - Number(kind === 'indirect'), count);
+  const partnerAfter = getCooperativeReinforcementStatus({...state, discard}, partner?.id).count;
+  return -(partnerNow - partnerAfter) * 5;
 }
 export function strategyValue(s, botIndex) {
   if (s.boss?.result?.victory === true || (s.boss?.defeated&&!s.boss?.result)) return 100000;
@@ -278,9 +284,19 @@ export function simulateBossMove(state, botIndex, move, {creditEligibleCardIds=n
     creditEligibleCardIds,cardOriginsById});
   if(p.hand.length<=1 && !canReachDead(s,botIndex)) {
     if(s.boss.result?.victory===false)return null;
-    if(!s.boss.defeated && !s.boss.result && !getCooperativeReinforcementStatus(s,p.id).available) {
-      const finish=copy(s);applyBossFinalStrike(finish,0,p.id);
-      if(finish.boss.result?.victory!==true)return null;
+    if(!s.boss.defeated && !s.boss.result) {
+      const offer = p.hand.length ? copy(s) : s;
+      if (p.hand.length) {
+        notifyBossCardDiscarded(offer,p.id,p.hand[0]);
+        offer.discard.push(p.hand[0]);
+      }
+      const reinforcement = getCooperativeReinforcementStatus(offer,p.id,p.hand.length ? 'indirect' : 'direct');
+      // An atomic closed-discard pickup has no legal discard before its meld.
+      const isPickup = move.cardIds.some(id => cardOriginsById?.[id] === 'discard');
+      const risksForcedFinish = p.hand.length === 0 && reinforcement.count === 1 && !isPickup;
+      if ((!reinforcement.available || risksForcedFinish) && !quoteBossFinalStrike(s,p.id)?.victory
+        && (!reinforcement.available || (canEndTurnByDiscarding(state,botIndex)
+          && !projectOneCardReinforcementWin(projectVisibleTurnExit(s,botIndex).state,botIndex)))) return null;
     }
   }
   return s;
@@ -301,9 +317,9 @@ function discardOpportunity(s, botIndex, card) {
 function projectDiscard(s, botIndex, card) {
   if(s.players[botIndex].hand.length===1 && !canReachDead(s,botIndex) && !hasCleanFinish(s,botIndex))return null;
   const next = copy(s), player = next.players[botIndex];
+  const events=notifyBossCardDiscarded(next, player.id, card);
   player.hand = player.hand.filter(c => c.id !== card.id);
   next.discard.push(card);
-  const events=notifyBossCardDiscarded(next, player.id, card);
   const orderPoints=events.filter(e=>e.type==='dominatrixOrder'&&e.orderType==='discard_suit')
     .reduce((sum,e)=>sum+e.dominationApplied,0);
   const projected=deadlineProjection(next,botIndex,{planDiscard:false,exitKind:'indirect'});
@@ -312,6 +328,32 @@ function projectDiscard(s, botIndex, card) {
   // the card. The generic team risk greatly discounts an early personal order.
   const value=projected.value-opportunity-visibleDiscardAdjustment(s,botIndex,card)-12*orderPoints;
   return {...projected,discardCardId:card.id,opportunity,orderPoints,value};
+}
+
+function canEndTurnByDiscarding(state, botIndex) {
+  if (!state.hasDrawnThisTurn || state.partialDraw) return false;
+  const player = state.players[botIndex];
+  return player.hand.some(card => {
+    if (card.id === state.pickedDiscardCardId || isBossCardBlocked(state,player.id,card.id,'discard')) return false;
+    // Discarding can keep a reserve or take an indirect grant. Check real
+    // penalties too, since ending the turn can itself lose the battle.
+    const projected = projectDiscard(state,botIndex,card);
+    return projected && projected.state.boss.result?.victory !== false;
+  });
+}
+
+function projectOneCardReinforcementWin(state, botIndex) {
+  if (state.boss.result?.victory || (state.boss.defeated && !state.boss.result)) return state;
+  const player = state.players[botIndex];
+  if (state.boss.result || player.hand.length !== 1) return null;
+  const cardIds = [player.hand[0].id];
+  for (const [meldIndex] of state.teams[player.teamId].melds.entries()) {
+    const next = simulateBossMove(state,botIndex,{ meldIndex,cardIds });
+    if (!next) continue;
+    if (!next.boss.defeated && !next.boss.result) applyBossFinalStrike(next,0,player.id);
+    if (next.boss.result?.victory || (next.boss.defeated && !next.boss.result)) return next;
+  }
+  return null;
 }
 
 function isTentacleTarget(s, botIndex) {
@@ -338,6 +380,10 @@ function deadlineProjection(s, botIndex, { planDiscard = true, exitKind = 'direc
   const exit=projectVisibleTurnExit(s,botIndex,exitKind),probe=exit.state;
   if(!exit.legal)return {value:-100000,state:probe,deferredPartnerIds:[]};
   if(probe.boss.result || probe.boss.defeated)return {value:strategyValue(probe,botIndex),state:probe,deferredPartnerIds:[]};
+  if (exitKind === 'direct' && exit.reinforcementCards === 1) {
+    const victory = projectOneCardReinforcementWin(probe,botIndex);
+    if (victory) return {value:strategyValue(victory,botIndex),state:victory,deferredPartnerIds:[]};
+  }
   const round=probe.boss.roundNumber;
   completeBossPlayerTurn(probe,probe.players[botIndex].id,{deferNextBossTurn:true});
   // A remaining teammate turn is UNKNOWN, not a guaranteed pass/failure or a
@@ -346,7 +392,7 @@ function deadlineProjection(s, botIndex, { planDiscard = true, exitKind = 'direc
     && !(probe.boss.playersActedThisRound || []).includes(p.id)).map(p=>p.id) : [];
   const deferredRisk=neheleniaDeferredRisk(probe,botIndex,deferredPartnerIds);
   return {value:strategyValue(probe,botIndex)+exit.deadCards*9*reserveWeight(s)
-    +reinforcementOpportunity(s,botIndex,exit.reinforcementCards)-deferredRisk,state:probe,
+    +reinforcementOpportunity(s,botIndex,exit.reinforcementCards,exitKind)-deferredRisk,state:probe,
     deadCards:exit.deadCards,deferredPartnerIds,deferredRisk};
 }
 // These obligations belong to our turn even when the engine resolves them at

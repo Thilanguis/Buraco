@@ -5,7 +5,7 @@ import { runInContext } from 'node:vm';
 import * as engine from '../js/boss/boss-engine.js';
 import { applyBossFinalStrike, calculateCooperativeReinforcement, prepareCooperativeReinforcement,
   getCooperativeReinforcementStatus, resolveCooperativeReinforcement, quoteBossFinalStrike } from '../js/boss/boss-engine.js';
-import { chooseBossBotFinish, projectBossTurnExit } from '../js/boss/boss-bot-strategy.js';
+import { chooseBossBotFinish, planBossTurn, projectBossTurnExit } from '../js/boss/boss-bot-strategy.js';
 import { creditBossSpecial, normalizeBossSpecial } from '../js/boss/boss-special.js';
 import { createUndoTransaction, restoreUndoTransaction } from '../js/game/undo-transaction.js';
 import { hasCooperativeStockGrace, stockIsExhausted } from '../js/game/match-control.js';
@@ -14,8 +14,9 @@ import { createBattleEngine } from '../scripts/canastra-hp-battle.mjs';
 import { advance, card, scenario } from './boss-cooperative-fixture.mjs';
 
 const bosses = ['banker', 'dominadora', 'matriarca_esmeralda', 'nehelenia', 'nemesis', 'dimitrescu'];
-function ready(bossId = 'banker', stock = 21) {
+function ready(bossId = 'banker', discard = 21, stock = 13) {
   const state = scenario({ bossId, stock, partnerBot: true });
+  state.discard = Array.from({ length:discard }, (_, i) => card(`lixo:${i}`));
   state.matchStartedAt = 100;
   state.deadChunksTaken = [2, 0];
   state.boss.bossFlow = { stage: 'players' };
@@ -33,15 +34,16 @@ function appEngine(state) {
   return createBattleEngine(state, { newActionId: () => `action-${++serial}`, commitState: async () => true });
 }
 
-test('fórmula usa um terço arredondado para baixo, com limites de 1 e 8', () => {
-  const expected = new Map([[25,8],[24,8],[23,7],[21,7],[18,6],[15,5],[12,4],[9,3],[6,2],[3,1],[2,1],[1,1],[0,0]]);
-  for (const [stock, count] of expected) assert.equal(calculateCooperativeReinforcement(stock), count, String(stock));
+test('fórmula usa um terço arredondado para baixo, piso 3 e teto 8 limitados ao Lixo', () => {
+  const expected = new Map([[25,8],[24,8],[23,7],[21,7],[18,6],[15,5],[12,4],[11,3],[9,3],[8,3],[6,3],[5,3],[3,3],[2,2],[1,1],[0,0]]);
+  for (const [discard, count] of expected) assert.equal(calculateCooperativeReinforcement(discard), count, String(discard));
 });
 
 for (const bossId of bosses) {
   test(`${bossId}: Reforço direto conserva cartas, reações e direito individual`, () => {
     const state = ready(bossId);
-    const lastSeven = state.stock.slice(-7).reverse();
+    const lastSeven = state.discard.slice(-7).reverse();
+    const stock = structuredClone(state.stock);
     const before = structuredClone(state.boss);
     const undo = createUndoTransaction(state);
     const pending = prepareCooperativeReinforcement(state, 0, 'direct');
@@ -51,7 +53,10 @@ for (const bossId of bosses) {
     assert.equal(resolveCooperativeReinforcement(reloaded, { playerId:1, id:pending.id, choice:'reinforcement' }), null);
     const result = resolveCooperativeReinforcement(reloaded, { playerId:0, id:pending.id, choice:'reinforcement' });
     assert.equal(result.event.count, 7);
-    assert.equal(result.event.stockRemaining, 14);
+    assert.equal(result.event.source, 'discard');
+    assert.equal(result.event.discardRemaining, 14);
+    assert.equal(reloaded.discard.length, 14);
+    assert.deepEqual(reloaded.stock, stock);
     assert.deepEqual(reloaded.players[0].hand, lastSeven);
     assert.equal(reloaded.hasDrawnThisTurn, true);
     assert.equal(reloaded.currentPlayer, 0);
@@ -63,7 +68,7 @@ for (const bossId of bosses) {
     const { eventLog:previousLog, lastEvent:previousEvent, ...previousBoss } = before;
     assert.deepEqual(unmodifiedBoss, previousBoss);
     assert.deepEqual(reloaded.deadChunksTaken, [2, 0]);
-    assert.equal(restoreUndoTransaction(undo).state.stock.length, 21);
+    assert.equal(restoreUndoTransaction(undo).state.discard.length, 21);
     assert.deepEqual(getCooperativeReinforcementStatus(restoreUndoTransaction(undo).state, 0), { available:true, reason:null, count:7, remaining:14 });
   });
 }
@@ -76,7 +81,7 @@ test('mão legal, turno, jogo limpo, compra completa, Mortos e terminal são gua
     s => { s.teams[0].melds = []; },
     s => { s.partialDraw = true; },
     s => { s.hasDrawnThisTurn = false; },
-    s => { s.stock = []; },
+    s => { s.discard = []; },
     s => { s.boss.result = { victory: true }; },
     s => { s.mode = '2x2'; },
   ];
@@ -85,6 +90,34 @@ test('mão legal, turno, jogo limpo, compra completa, Mortos e terminal são gua
     edit(state);
     assert.equal(prepareCooperativeReinforcement(state, 0, 'direct'), null);
   }
+});
+
+test('Lixo bloqueado impede Reforço, inclusive numa escolha pendente anterior', () => {
+  const state = ready();
+  const pending = prepareCooperativeReinforcement(state, 0, 'direct');
+  state.boss.currentIntent = { abilityId:'credit_block', payload:{} };
+  assert.equal(getCooperativeReinforcementStatus(state, 0).reason, 'blocked');
+  assert.equal(resolveCooperativeReinforcement(state, { playerId:0, id:pending.id, choice:'reinforcement' }), null);
+  assert.equal(state.discard.length, 21);
+  state.boss.hp = 90;
+  assert.equal(resolveCooperativeReinforcement(state, { playerId:0, id:pending.id, choice:'final' }).choice, 'final');
+  assert.equal(state.boss.result.victory, true);
+});
+
+test('Reforço aplica a Sobretaxa do Lixo e o BOT encerra a batalha se ela completar a Dívida', async () => {
+  const state = ready();
+  state.boss.danger = 98;
+  state.boss.discardSurcharge = { amount:4, createdRound:state.boss.roundNumber, status:'active' };
+  state.players[0].hand = [card('last')];
+  const turn = state.turnNumber;
+  assert.equal(await appEngine(state).engine.executeDiscard(0, 0), true);
+  assert.equal(state.stock.length, 13);
+  assert.equal(state.players[0].hand.length, 7);
+  assert.equal(state.boss.discardSurcharge.status, 'consumed');
+  assert.equal(state.finished, true);
+  assert.equal(state.boss.result.reason, 'max_debt');
+  assert.equal(state.turnNumber, turn);
+  assert.equal(state.boss.stats.finalStrike, 0);
 });
 
 test('encaixe humano não conta como Limpa o próprio jogo que viraria Suja ao esvaziar a mão', async () => {
@@ -113,8 +146,11 @@ test('cada cooperador pode receber uma vez, com recálculo e registro final da p
   state.currentPlayer = 1;
   state.turnNumber++;
   state.players[1].hand.length = 0;
+  state.discard.push(card('second-discard'));
   assert.equal(accept(state, 1, 'indirect').event.count, 4);
-  assert.equal(state.stock.length, 10);
+  assert.equal(state.discard.length, 11);
+  assert.equal(state.discard.at(-1).id, 'second-discard');
+  assert.equal(state.stock.length, 13);
   assert.equal(state.boss.cooperativeSpecial.points, 0);
   state.finished = true;
   state.matchFinishedAt = 1100;
@@ -146,21 +182,29 @@ test('Ataque Final cotado equivale ao golpe real, inclusive proteção e Renasci
   assert.equal(attack.victory, false);
 });
 
-test('BOT real aplica Reforço ao esvaziar por jogo ou Lixo e preserva a vitória garantida', async () => {
-  for (const pickup of [false, true]) {
-    const state = ready();
-    state.players[0].hand = pickup ? [card('eleven', 'J', '♠')] : [card('ten', '10', '♠')];
-    const { engine: runtime } = appEngine(state);
-    if (pickup) {
-      state.hasDrawnThisTurn = false;
-      state.discard = [card('ten', '10', '♠')];
-      assert.equal(await runtime.executeDrawDiscardFechado(0, { action:'extend', meldIndex:0, handIndexes:[0] }), true);
-    } else await runtime.executeMeldExtend(0, 0, [0]);
-    assert.equal(state.boss.reinforcement.used[0].kind, 'direct');
-    assert.equal(state.players[0].hand.length, 7);
+test('BOT usa Reforço do Lixo após baixar a mão e preserva a vitória garantida', async () => {
+  for (const [discard, count] of [[2,2],[4,3],[8,3],[21,7]]) {
+    const state = ready('banker', discard);
+    state.players[0].hand = [card('ten', '10', '♠')];
+    const direct = appEngine(state).engine;
+    await direct.executeMeldExtend(0, 0, [0]);
+    assert.deepEqual(state.boss.reinforcement.used[0], { count, kind:'direct', source:'discard' });
+    assert.equal(state.players[0].hand.length, count);
+    assert.equal(state.discard.length, discard - count);
     assert.equal(state.hasDrawnThisTurn, true);
-    assert.equal(await runtime.executeDrawStock(0), false);
+    assert.equal(await direct.executeDrawStock(0), false);
   }
+
+  const pickup = ready('banker', 0);
+  pickup.hasDrawnThisTurn = false;
+  pickup.boss.hp = 120;
+  pickup.players[0].hand = [card('eleven', 'J', '♠')];
+  pickup.discard = [card('ten', '10', '♠')];
+  assert.equal(await appEngine(pickup).engine.executeDrawDiscardFechado(0, { action:'extend', meldIndex:0, handIndexes:[0] }), true);
+  assert.equal(pickup.discard.length, 0);
+  assert.equal(pickup.boss.result.victory, true);
+  assert.equal(pickup.boss.reinforcement, undefined);
+
   const won = ready();
   won.boss.hp = 30;
   won.players[0].hand = [card('hold')];
@@ -168,7 +212,7 @@ test('BOT real aplica Reforço ao esvaziar por jogo ou Lixo e preserva a vitóri
   assert.equal(await runtime.executeDiscard(0, 0), true);
   assert.equal(won.boss.result.victory, true);
   assert.equal(won.boss.reinforcement.used[0], undefined);
-  assert.equal(won.stock.length, 21);
+  assert.equal(won.stock.length, 13);
 });
 
 test('BOT preserva a oferta quando não esvazia e projeções não enxergam cartas ocultas', () => {
@@ -182,8 +226,8 @@ test('BOT preserva a oferta quando não esvazia e projeções não enxergam cart
   const projected = projectBossTurnExit(state, 0);
   assert.deepEqual(projected.state.players[0].hand, projectBossTurnExit(alternate, 0).state.players[0].hand);
   assert.equal(projected.reinforcementCards, 7);
-  assert.equal(projected.state.players[0].hand[0].rank, undefined);
-  assert.equal(state.stock.length, 21);
+  assert.deepEqual(projected.state.players[0].hand, state.discard.slice(-7).reverse());
+  assert.equal(state.stock.length, 13);
 });
 
 test('planejador e executor de uma dupla de BOTs usam a saída canônica nos seis chefes', async () => {
@@ -203,11 +247,67 @@ test('planejador e executor de uma dupla de BOTs usam a saída canônica nos sei
   }
 });
 
-test('Monte vazio após Reforço direto permite continuar e só encerra após o descarte', async () => {
+test('BOT preserva uma carta quando pode evitar um Reforço direto unitário não letal', async () => {
   const state = ready('banker', 1);
-  state.players[0].hand = [card('ten', '10', '♠')];
+  state.players[0].hand = [card('ten', '10', '♠'), card('jack', 'J', '♠')];
+  const empty = { meldIndex:0, cardIds:['ten', 'jack'] };
+  const partial = { meldIndex:0, cardIds:['ten'] };
+  const options = [empty, partial];
+  for (const top of [card('unusable', 'K', '♦'), card('bridge', 'Q', '♠')]) {
+    state.stock[state.stock.length - 1] = top;
+    const plan = await planBossTurn(state, 0, options);
+    assert.ok(plan.alternatives.some(row => row.plan[0].cardIds.join() === 'ten'));
+    assert.ok(plan.alternatives.every(row => row.plan.length === 1));
+  }
   const { engine: runtime } = appEngine(state);
+  assert.equal(await runtime.executeMeldExtend(0, 0, [0, 1]), false);
+  assert.equal(state.players[0].hand.length, 2);
   await runtime.executeMeldExtend(0, 0, [0]);
+  assert.equal(await runtime.executeDiscard(0, 0), true);
+  assert.deepEqual(state.boss.reinforcement.used[0], { count:1, kind:'indirect', source:'discard' });
+  assert.equal(state.players[0].hand[0].id, 'lixo:0');
+  assert.equal(state.discard.at(-1).id, 'jack');
+  assert.equal(state.currentPlayer, 1);
+  assert.equal(state.players[0].hand.length, 1);
+  assert.equal(state.boss.result, null);
+});
+
+test('BOT aceita Reforço direto unitário quando não há descarte legal e mantém Final letal', async () => {
+  const last = card('ten', '10', '♠');
+  const blocked = ready('dominadora', 1);
+  blocked.players[0].hand = [last];
+  blocked.boss.effects.push({ id:'choice_exposure', playerId:0, cardId:last.id });
+  assert.equal(engine.isBossCardBlocked(blocked, 0, last.id, 'discard'), true);
+  const move = { meldIndex:0, cardIds:[last.id] };
+  assert.ok((await planBossTurn(blocked, 0, [move])).best);
+  await appEngine(blocked).engine.executeMeldExtend(0, 0, [0]);
+  assert.deepEqual(blocked.boss.reinforcement.used[0], { count:1, kind:'direct', source:'discard' });
+
+  const lethal = ready('banker', 4);
+  lethal.boss.hp = 105;
+  lethal.players[0].hand = [last];
+  await appEngine(lethal).engine.executeMeldExtend(0, 0, [0]);
+  assert.equal(lethal.boss.result.victory, true);
+  assert.equal(lethal.boss.reinforcement.used[0], undefined);
+});
+
+test('BOT pode aceitar uma carta conhecida do Lixo quando o encaixe habilita um Final letal', async () => {
+  const state = ready('banker', 1);
+  state.boss.hp = 120;
+  state.players[0].hand = [card('ten', '10', '♠')];
+  state.discard[state.discard.length - 1] = card('jack', 'J', '♠');
+  const stock = structuredClone(state.stock);
+  const { engine: runtime, BossBuracoBot: Bot } = appEngine(state);
+  await Bot.playTurn(state, 0, runtime);
+  assert.equal(state.boss.result.victory, true);
+  assert.deepEqual(state.boss.reinforcement.used[0], { count:1, kind:'direct', source:'discard' });
+  assert.deepEqual(state.stock, stock);
+});
+
+test('Reforço direto ainda é jogável quando a compra normal já esvaziou o Monte', async () => {
+  const state = ready('banker', 1, 0);
+  accept(state, 0, 'direct');
+  const { engine: runtime } = appEngine(state);
   assert.equal(state.currentPlayer, 0);
   assert.equal(state.players[0].hand.length, 1);
   assert.equal(state.boss.reinforcement.stockGraceThroughTurn, state.turnNumber);
@@ -218,8 +318,8 @@ test('Monte vazio após Reforço direto permite continuar e só encerra após o 
   assert.equal(state.boss.result.reason, 'resources_exhausted');
 });
 
-test('Monte vazio após Reforço indireto concede um turno ao beneficiário e termina sem ciclo', async () => {
-  const state = ready('banker', 1);
+test('Reforço indireto com Monte vazio concede um turno ao beneficiário e termina sem ciclo', async () => {
+  const state = ready('banker', 1, 0);
   state.players[0].hand.push(card('last'));
   const { engine: runtime } = appEngine(state);
   assert.equal(await runtime.executeDiscard(0, 0), true);
@@ -239,6 +339,27 @@ test('Monte vazio após Reforço indireto concede um turno ao beneficiário e te
   assert.equal(await runtime.executeDiscard(0, 1), true);
   assert.equal(state.boss.result.reason, 'resources_exhausted');
   assert.equal(state.finished, true);
+});
+
+test('Reforço indireto conta apenas o Lixo anterior e preserva a carta descartada no topo', async () => {
+  for (const [discard, count] of [[0,0],[1,1],[2,2],[3,3],[5,3],[8,3],[21,7]]) {
+    const state = ready('banker', discard);
+    const last = card('played-last', 'J', '♥');
+    const received = count ? state.discard.slice(-count).reverse() : [];
+    state.players[0].hand = [last];
+    await appEngine(state).engine.executeDiscard(0, 0);
+    assert.equal(state.discard.at(-1).id, last.id);
+    assert.deepEqual(state.players[0].hand, received);
+    assert.equal(state.stock.length, 13);
+    if (count) {
+      assert.equal(state.boss.reinforcement.used[0].count, received.length);
+      assert.equal(state.currentPlayer, 1);
+      assert.equal(state.boss.result, null);
+    } else {
+      assert.equal(state.boss.reinforcement, undefined);
+      assert.equal(state.boss.result.reason, 'insufficient_final_strike');
+    }
+  }
 });
 
 test('Especial soma 10/15/25/50, sem duplicar e sem crédito retroativo de Suja antiga', () => {

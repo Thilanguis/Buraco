@@ -22,14 +22,16 @@ const environment = await initializeTestEnvironment({
 
 try {
   const path = 'buracoGames/reinforcement-release';
-  const state = scenario({ bossId:'dimitrescu', stock:21 });
+  const state = scenario({ bossId:'dimitrescu', stock:13 });
+  state.discard = Array.from({ length:21 }, (_, i) => card(`lixo:${i}`));
   state.matchStartedAt = 1000;
   state.players[0].name = 'Biel';
   state.players[0].isBot = false;
   state.deadChunksTaken = [2, 0];
   state.boss.bossFlow = { stage:'players' };
   state.teams[0].melds.push(['3','4','5','6','7','8','9'].map(rank => card(`m:${rank}`, rank, '♠')));
-  const pending = prepareCooperativeReinforcement(state, 0, 'direct');
+  state.discard.push(card('last-discard', '4', '♣'));
+  const pending = prepareCooperativeReinforcement(state, 0, 'indirect');
   assert.ok(pending);
   await environment.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), path), { stateJson:JSON.stringify(state), roomParticipantIds:['biel','ana'] });
@@ -56,7 +58,10 @@ try {
   assert.deepEqual((await Promise.all([submit(), submit()])).sort(), [false, true]);
   const stored = JSON.parse((await getDocFromServer(partner)).data().stateJson);
   assert.equal(stored.bossStateRevision, 1);
-  assert.equal(stored.stock.length, 14);
+  assert.equal(stored.stock.length, 13);
+  assert.equal(stored.discard.length, 15);
+  assert.equal(stored.discard.at(-1).id, 'last-discard');
+  assert.equal(stored.players[0].hand.some(card => card.id === 'last-discard'), false);
   assert.equal(stored.players[0].hand.length, 7);
   assert.equal(stored.boss.reinforcement.pending, undefined);
   console.log('PASS: commit real do jogo, duas abas do mesmo jogador e snapshot confirmado do parceiro.');

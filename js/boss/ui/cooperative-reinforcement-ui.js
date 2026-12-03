@@ -3,7 +3,7 @@ import { SPECIAL_CHARGE_HELP } from '../boss-special.js';
 
 const { divisor, min, max } = COOPERATIVE_REINFORCEMENT;
 const proportion = divisor === 3 ? 'um terço' : `1/${divisor}`;
-const reinforcementHelp = `Depois que a equipe pegar os dois Mortos, se você esvaziar a mão com direito a bater poderá escolher o Reforço ou o Ataque Final. O Reforço pega aproximadamente ${proportion} das cartas do Monte, arredondado para baixo, com mínimo de ${min} e máximo de ${max}. Cada cooperador pode receber um por batalha. Pela mesa, você continua o turno sem comprar de novo. Pelo descarte, o turno termina.`;
+const reinforcementHelp = `Depois que a equipe pegar os dois Mortos, se você esvaziar a mão com direito a bater poderá escolher o Reforço ou o Ataque Final. O Reforço pega ${proportion} das cartas do topo do Lixo, arredondado para baixo, com mínimo de ${min} e máximo de ${max}. Se houver menos de ${min} cartas elegíveis, você recebe as que estiverem disponíveis. Cada cooperador pode receber um por batalha. Os bloqueios e efeitos do Lixo se aplicam. Pela mesa, você continua o turno sem comprar de novo. Pelo descarte, você recebe cartas que já estavam no Lixo. A carta que você acabou de descartar fica na pilha e o turno termina.`;
 
 export function syncCooperativeMenuHelp(document, visible) {
   const panel = document.getElementById('bossModeRules');
@@ -19,24 +19,27 @@ export function syncCooperativeMenuHelp(document, visible) {
 const unavailable = {
   dead: 'Reforço após 2 Mortos',
   used: 'Reforço utilizado',
-  empty: 'Reforço indisponível',
+  empty: 'Reforço indisponível · Lixo vazio',
+  blocked: 'Reforço indisponível · Lixo bloqueado',
 };
 const cards = count => `${count} ${count === 1 ? 'carta' : 'cartas'}`;
 
 export function renderCooperativeReinforcement({ document, state, playerId, createHelp, onChoose, onUndo, canUndo, canPlayWithoutPurchase = false }) {
-  const slot = document.getElementById('stockReinforcement');
+  const slot = document.getElementById('discardReinforcement');
   const status = getCooperativeReinforcementStatus(state, playerId);
+  const pending = state.boss?.reinforcement?.pending;
+  const unavailableText = status.reason === 'empty' && pending?.kind === 'indirect' && pending.playerId === playerId
+    ? 'Sem cartas elegíveis para Reforço' : unavailable[status.reason] || '';
   slot.hidden = status.reason === 'inactive';
   slot.dataset.available = String(status.available);
-  slot.firstElementChild.textContent = status.available ? `Reforço +${cards(status.count)}` : unavailable[status.reason] || '';
+  slot.firstElementChild.textContent = status.available ? `Reforço do Lixo +${cards(status.count)}` : unavailableText;
   if (!slot.hidden && slot.children.length === 1 && createHelp) {
     slot.append(createHelp('Explicar Reforço Cooperativo', 'Reforço Cooperativo', reinforcementHelp));
   }
   document.getElementById('cooperativePlayWithoutPurchase').hidden = !canPlayWithoutPurchase;
 
   const dialog = document.getElementById('cooperativeFinishDialog');
-  const pending = state.boss?.reinforcement?.pending;
-  if (!pending || pending.playerId !== playerId || !status.available || state.pause?.request || state.pause?.paused || state.surrender?.active) {
+  if (!pending || pending.playerId !== playerId || status.reason === 'inactive' || state.pause?.request || state.pause?.paused || state.surrender?.active) {
     if (dialog.open) dialog.close();
     return;
   }
@@ -52,10 +55,15 @@ export function renderCooperativeReinforcement({ document, state, playerId, crea
     : `O chefe sobreviverá com ${attack.bossHp} HP. A equipe perderá a batalha.`;
   document.getElementById('cooperativeAttackOutcome').textContent =
     `${attack.absorbed ? `${attack.absorbed} de dano absorvido. ` : ''}${outcome}`;
-  document.getElementById('cooperativeReinforceCards').textContent =
-    `Receba ${cards(status.count)}. ${status.remaining ? `Restam ${cards(status.remaining)} no Monte.` : 'O Monte ficará vazio.'}`;
-  document.getElementById('cooperativeReinforceOutcome').textContent =
-    `Seu direito será usado e a batalha continua. ${pending.kind === 'direct' ? 'Você pode continuar jogando neste turno.' : 'Seu turno será encerrado.'}`;
+  reinforcement.disabled = !status.available;
+  const remaining = status.remaining === 0 ? 'O Lixo ficará vazio.'
+    : status.remaining === 1 ? 'Restará 1 carta no Lixo.' : `Restarão ${cards(status.remaining)} no Lixo.`;
+  document.getElementById('cooperativeReinforceCards').textContent = status.available
+    ? `Receba ${cards(status.count)} do Lixo. ${remaining}`
+    : unavailableText;
+  document.getElementById('cooperativeReinforceOutcome').textContent = status.available
+    ? `Seu direito será usado. Os efeitos do Lixo se aplicam. ${pending.kind === 'direct' ? 'Você pode continuar jogando neste turno.' : 'Seu turno será encerrado.'}`
+    : '';
   final.onclick = () => onChoose(pending.id, 'final');
   reinforcement.onclick = () => onChoose(pending.id, 'reinforcement');
   undo.hidden = !canUndo;

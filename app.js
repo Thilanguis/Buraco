@@ -972,9 +972,15 @@ function processBossDeadReward() {
   return isCurrentBossMode() ? applyBossDeadTaken(state) : null;
 }
 
-function confirmBossFinalStrike() {
+function confirmBossFinalStrike(discard = state.discard, lastDiscard = null) {
   if (!isCurrentBossMode()) return true;
-  if (getCooperativeReinforcementStatus(state, currentPlayer()?.id).available) return true;
+  const playerId = currentPlayer().id;
+  const preview = lastDiscard ? structuredClone(state) : { ...state, discard };
+  if (lastDiscard) {
+    notifyBossCardDiscarded(preview, playerId, lastDiscard);
+    preview.discard.push(lastDiscard);
+  }
+  if (getCooperativeReinforcementStatus(preview, playerId, lastDiscard ? 'indirect' : 'direct').available) return true;
   const warning = getBossUiAdapter(state.boss?.id)?.finalStrikeWarning?.({ gameState: state, playerId: currentPlayer()?.id });
   if (warning) return window.confirm(warning);
   const name = getBossDefinition(state.boss?.id)?.name || 'o chefe';
@@ -999,7 +1005,10 @@ async function handleCooperativeEmptyHand(player, kind, bot = false) {
   const outcome = resolveCooperativeReinforcement(state, { playerId: player.id, id: pending.id, choice });
   if (!outcome) return null;
   if (choice === 'final') await finishCooperativeStrike(outcome, player);
-  else sortHand(player.hand);
+  else if (state.boss.result) {
+    await finishGame(null, { skipFinalStrike: true, bossEvent: outcome.reactions.at(-1) || outcome.event });
+    return 'finished';
+  } else sortHand(player.hand);
   return choice;
 }
 
@@ -1020,6 +1029,8 @@ async function chooseCooperativeFinish(id, choice) {
     let saved;
     if (choice === 'final') {
       saved = await finishCooperativeStrike(outcome, player);
+    } else if (state.boss.result) {
+      saved = await finishGame(null, { skipFinalStrike: true, bossEvent: outcome.reactions.at(-1) || outcome.event });
     } else {
       sortHand(player.hand);
       if (outcome.kind === 'indirect') passTurn({ preserveUndo: true });
@@ -4432,7 +4443,8 @@ async function drawFromDiscardOnce(options = {}) {
         return;
       }
     }
-    if (futureHandSize === 0 && isCurrentBossMode() && !canTeamTakeDeadNow(team.id) && !confirmBossFinalStrike()) return;
+    if (futureHandSize === 0 && isCurrentBossMode() && !canTeamTakeDeadNow(team.id)
+      && !confirmBossFinalStrike(state.discard.slice(0, -pickupQuote.count))) return;
 
     if (pickupQuote.message) showMessage(pickupQuote.message);
     const pickupDecision = confirmBossDiscardPickup(me.id);
@@ -5483,7 +5495,7 @@ async function discardSelectedCardOnce() {
       renderHand();
       return;
     }
-    if (isCurrentBossMode() && !confirmBossFinalStrike()) {
+    if (isCurrentBossMode() && !confirmBossFinalStrike(state.discard, card)) {
       renderHand();
       return;
     }
@@ -8305,7 +8317,12 @@ function renderBossHud() {
     if (entry.type === 'rebirth') return { icon: '✨', title: 'Renascimento Esmeralda', detail: entry.outcome || 'A Matriarca retornou com 300 HP.' };
     if (entry.type === 'bloodChange') return { icon: '🩸', title: entry.origin || 'Sede de Sangue', detail: entry.outcome || entry.dangerChangeLabel || `Sede ${entry.amount > 0 ? '+' : ''}${entry.amount}` };
     if (entry.type === 'playerTurn') return { icon: '👥', title: `${entry.playerName} concluiu o turno`, detail: `${entry.cardsInHand} carta(s) na mão` };
-    if (entry.type === 'cooperativeReinforcement') return { icon: '🂠', title: `${entry.playerName} recebeu um Reforço`, detail: `${entry.count} carta(s) do Monte. Restaram ${entry.stockRemaining}.` };
+    if (entry.type === 'cooperativeReinforcement') {
+      const fromDiscard = entry.source === 'discard';
+      const remaining = fromDiscard ? entry.discardRemaining : entry.stockRemaining;
+      return { icon: '🂠', title: `${entry.playerName} recebeu um Reforço`,
+        detail: `${entry.count} carta(s) do ${fromDiscard ? 'Lixo' : 'Monte'}. Restaram ${remaining}.` };
+    }
     if (entry.type === 'finalStrike') return { icon: '⚔️', title: 'Ataque final', detail: `${entry.damage} de dano` };
     return { icon: '📋', title: 'Evento da batalha', detail: entry.outcome || entry.reason || 'Estado atualizado' };
   };
@@ -8781,6 +8798,7 @@ function renderAll() {
 
     const isMorto = baseCardClass.includes('morto');
     const isDiscard = backColor === 'discard';
+    const alignTop = isCurrentBossMode() && !isMorto;
     const divisor = isMorto ? 1 : 3; // Lixo e Monte vão empilhar na mesma velocidade
     let layers = Math.ceil(count / divisor);
     if (layers < 1) layers = 1;
@@ -8815,8 +8833,10 @@ function renderAll() {
       layer.style.height = '100%';
       layer.style.borderRadius = '6px';
 
-      layer.style.bottom = `${i * 1.2}px`;
-      layer.style.right = `${i * 0.3}px`;
+      const layerIndex = alignTop ? i - (layers - 1) : i;
+      const layerHeight = alignTop ? Math.min(1.2, 6 / Math.max(1, layers - 1)) : 1.2;
+      layer.style.bottom = `${layerIndex * layerHeight}px`;
+      layer.style.right = `${layerIndex * 0.3}px`;
       layer.style.zIndex = i;
       layer.style.margin = '0';
 
@@ -8900,7 +8920,7 @@ function renderAll() {
     discardFace.style.margin = '0';
 
     // 🚀 MÁGICA: A carta da face do lixo senta no topo exato do 3D
-    const topIndex = Math.max(0, discardLayers - 1);
+    const topIndex = isCurrentBossMode() ? 0 : Math.max(0, discardLayers - 1);
     discardFace.style.bottom = `${topIndex * 1.2}px`;
     discardFace.style.right = `${topIndex * 0.3}px`;
     discardFace.style.zIndex = 20;
@@ -11952,7 +11972,7 @@ const botEngine = {
         await finishGame(clean ? me.teamId : me.teamId === 0 ? 1 : 0);
         return true;
       }
-      if (resolution === 'final') return true;
+      if (resolution === 'final' || resolution === 'finished') return true;
     }
 
     if (stockIsExhausted(s)) {
@@ -11970,7 +11990,7 @@ const botEngine = {
     return true;
   },
 
-  async recoverBotTurn(botIndex) {
+  async recoverBotTurn(botIndex, { retryCastleItems = true } = {}) {
     const s = this.getState();
     const me = s?.players?.[botIndex];
     if (!s || !me || s.finished || s.currentPlayer !== botIndex) return false;
@@ -11980,7 +12000,7 @@ const botEngine = {
       if (!me.hand.length) return false;
     }
     normalizeBossState(s);
-    if(s.boss?.id==='dimitrescu')await this.executeCastleItems(me.id);
+    if(retryCastleItems && s.boss?.id==='dimitrescu')await this.executeCastleItems(me.id);
     const fresh=this.getState();
     if(!fresh)return false;
     if(fresh.finished||fresh.boss?.result||fresh.currentPlayer!==botIndex)return true;
@@ -14197,8 +14217,8 @@ window.debugSetupWin = async (reinforcement = false) => {
   if (!me) return;
   const team = state.teams.find(t => t.id === me.teamId);
   if (reinforcement) {
-    if (!isCurrentBossMode() || isBossTurnActive(state) || hasPendingBossChoices(state) || !state.stock.length) {
-      showMessage('O cenário de Reforço precisa de uma batalha no turno dos jogadores e de cartas no Monte.');
+    if (!isCurrentBossMode() || isBossTurnActive(state) || hasPendingBossChoices(state)) {
+      showMessage('O cenário de Reforço precisa de uma batalha no turno dos jogadores.');
       return;
     }
     if (!teamHasGoodCanastra(team.id)) {
@@ -14207,9 +14227,12 @@ window.debugSetupWin = async (reinforcement = false) => {
     }
     const keep = me.hand.find(card => !isBossCardBlocked(state, me.id, card.id, 'discard')) || me.hand[0];
     if (!keep) return;
+    if (!state.discard.length && !state.deadPiles.some(pile => pile.length) && me.hand.length === 1) {
+      showMessage('Prepare pelo menos uma carta no Lixo além da que será descartada.');
+      return;
+    }
     for (const pile of state.deadPiles) state.discard.unshift(...pile.splice(0));
     state.discard.unshift(...me.hand.filter(card => card.id !== keep.id));
-    if (state.stock.length > 21) state.discard.unshift(...state.stock.splice(0, state.stock.length - 21));
     me.hand = [keep];
     delete state.boss.reinforcement;
     state.currentPlayer = state.players.indexOf(me);
@@ -14512,6 +14535,7 @@ document.getElementById('localPlayerSelect').onchange = (e) => {
   if (state) renderAll();
 };
 document.getElementById('drawStockBtn').onclick = drawFromStock;
+document.getElementById('cooperativePlayWithoutPurchase').onclick = drawFromStock;
 document.getElementById('drawDiscardBtn').onclick = drawFromDiscard;
 
 // Suppress overlapping card gestures. Pause has its own versioned transaction.

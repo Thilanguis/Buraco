@@ -4392,16 +4392,21 @@ export function activateBossSpecial(gameState, request) {
   if (!action)return null;
   // The additional benefit is a real discard withdrawal. Keep source-specific
   // reactions, but not the normal-purchase flag, financing or Grabber trigger.
-  action.bossEvents=notifyBossDiscardTaken(gameState,request.recipientId,action.cards);
-  if(gameState.boss.id==='banker') {
-    const surcharge=consumeBossDiscardSurcharge(gameState,request.recipientId);
-    if(surcharge)action.bossEvents.push(surcharge);
-  }
+  action.bossEvents=applyAdditionalDiscardWithdrawal(gameState,request.recipientId,action.cards);
   if(gameState.boss.result) {
     gameState.finished=true;gameState.winnerTeamId=gameState.boss.result.victory?0:1;
     gameState.matchFinishedAt=Date.now();
   }
   return action;
+}
+
+function applyAdditionalDiscardWithdrawal(gameState, playerId, cards) {
+  const events = notifyBossDiscardTaken(gameState, playerId, cards);
+  if(gameState.boss.id==='banker') {
+    const surcharge=consumeBossDiscardSurcharge(gameState,playerId);
+    if(surcharge)events.push(surcharge);
+  }
+  return events;
 }
 
 function drawChoiceCards(gameState, playerId, count) {
@@ -6190,26 +6195,30 @@ export function completeBossPlayerTurn(gameState, playerId, { deferNextBossTurn 
   return event;
 }
 
-export const COOPERATIVE_REINFORCEMENT = Object.freeze({ divisor: 3, min: 1, max: 8 });
+export const COOPERATIVE_REINFORCEMENT = Object.freeze({ divisor: 3, min: 3, max: 8 });
 const FINAL_STRIKE_DAMAGE = 100;
 
-export function calculateCooperativeReinforcement(stockCount) {
-  if (!Number.isFinite(stockCount) || stockCount <= 0) return 0;
+export function calculateCooperativeReinforcement(discardCount) {
+  if (!Number.isFinite(discardCount) || discardCount <= 0) return 0;
   const { divisor, min, max } = COOPERATIVE_REINFORCEMENT;
-  return Math.min(stockCount, max, Math.max(min, Math.floor(stockCount / divisor)));
+  return Math.min(discardCount, max, Math.max(min, Math.floor(discardCount / divisor)));
 }
 
-export function getCooperativeReinforcementStatus(gameState, playerId) {
+export function getCooperativeReinforcementStatus(gameState, playerId, kind) {
   const player = gameState?.players?.find(entry => entry.id === playerId);
   const boss = gameState?.boss;
-  const stock = gameState?.stock?.length || 0;
+  const pending = boss?.reinforcement?.pending;
+  const pile = gameState?.discard || [];
+  const indirect = (kind ?? (pending?.playerId === playerId ? pending?.kind : null)) === 'indirect';
+  const eligible = indirect ? Math.max(0, pile.length - 1) : pile.length;
   let reason = null;
   if (!isBossMode(gameState) || !boss || player?.teamId !== 0 || gameState.finished || boss.result || boss.defeated) reason = 'inactive';
   else if (boss.reinforcement?.used?.[playerId]) reason = 'used';
-  else if (!stock) reason = 'empty';
   else if ((gameState.deadChunksTaken?.[player.teamId] || 0) < 2) reason = 'dead';
-  const count = reason ? 0 : calculateCooperativeReinforcement(stock);
-  return { available: !reason, reason, count, remaining: stock - count };
+  else if (!eligible) reason = 'empty';
+  else if (discardBlockedByBossState(indirect ? { ...gameState, discard:pile.slice(0, -1) } : gameState, boss, playerId)) reason = 'blocked';
+  const count = reason ? 0 : calculateCooperativeReinforcement(eligible);
+  return { available: !reason, reason, count, remaining: pile.length - count };
 }
 
 function canResolveReinforcementHand(gameState, playerId) {
@@ -6221,8 +6230,8 @@ function canResolveReinforcementHand(gameState, playerId) {
 }
 
 export function prepareCooperativeReinforcement(gameState, playerId, kind) {
-  if (!getCooperativeReinforcementStatus(gameState, playerId).available || !canResolveReinforcementHand(gameState, playerId)) return null;
   if (kind !== 'direct' && kind !== 'indirect') return null;
+  if (!getCooperativeReinforcementStatus(gameState, playerId, kind).available || !canResolveReinforcementHand(gameState, playerId)) return null;
   const reinforcement = gameState.boss.reinforcement ||= { used: {} };
   if (reinforcement.pending) return null;
   const turn = gameState.turnNumber || 0;
@@ -6244,23 +6253,27 @@ export function resolveCooperativeReinforcement(gameState, { playerId, id, choic
   if (!pending || pending.id !== id || pending.playerId !== playerId || pending.turn !== (gameState.turnNumber || 0)) return null;
   if (choice !== 'final' && choice !== 'reinforcement') return null;
   const status = getCooperativeReinforcementStatus(gameState, playerId);
-  if (!status.available || !canResolveReinforcementHand(gameState, playerId)) return null;
+  if (status.reason === 'inactive' || !canResolveReinforcementHand(gameState, playerId)) return null;
+  if (choice === 'reinforcement' && !status.available) return null;
   delete reinforcement.pending;
   if (choice === 'final') return { kind: pending.kind, choice, event: applyBossFinalStrike(gameState, 0, playerId) };
 
   const player = gameState.players[gameState.currentPlayer];
-  const cards = gameState.stock.splice(-status.count).reverse();
+  // On an indirect finish the last discard stays at the top of the pile.
+  const cards = gameState.discard.splice(status.remaining - Number(pending.kind === 'indirect'),status.count).reverse();
   player.hand.push(...cards);
   gameState.boughtCardIds = cards.map(card => card.id);
-  reinforcement.used[playerId] = { count: status.count, kind: pending.kind };
+  reinforcement.used[playerId] = { count: status.count, kind: pending.kind, source: 'discard' };
   if (!gameState.stock.length) {
-    // Preserve one playable turn for the beneficiary; an indirect grant
-    // returns to their seat after one rotation of the table.
-    reinforcement.stockGraceThroughTurn = pending.turn + (pending.kind === 'indirect' ? gameState.players.length : 0);
+    // When the normal draw already emptied the stock, allow the beneficiary
+    // to play the grant. An indirect grant needs one rotation of the table.
+    const graceTurn = pending.turn + (pending.kind === 'indirect' ? gameState.players.length : 0);
+    reinforcement.stockGraceThroughTurn = Math.max(reinforcement.stockGraceThroughTurn ?? graceTurn, graceTurn);
   }
   const event = recordEvent(gameState.boss, { type: 'cooperativeReinforcement', actionId: id,
-    playerId, playerName: player.name, kind: pending.kind, count: status.count, stockRemaining: status.remaining });
-  return { kind: pending.kind, choice, event };
+    playerId, playerName: player.name, kind: pending.kind, count: status.count, source: 'discard', discardRemaining: status.remaining });
+  const reactions = applyAdditionalDiscardWithdrawal(gameState, playerId, cards);
+  return { kind: pending.kind, choice, event, reactions };
 }
 
 export function openCooperativeTurnWithoutStock(gameState, playerId) {
