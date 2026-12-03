@@ -24,10 +24,75 @@ service cloud.firestore {
           && request.resource.data == resource.data;
       }
     }
-    // Salas por link: somente contas autenticadas. Não permitir listar todas as salas.
-    // A chave do time faz parte da sala e pode ser lida por quem tem acesso a ela.
+    // O link continua servindo para entrar no lobby ou assistir. Gravações de
+    // jogo têm uma lista de participantes independente do JSON das cartas.
     match /buracoGames/{gameId} {
-      allow get, create, update, delete: if request.auth != null;
+      function seats(data) {
+        return data.get('lobby', {}).get('seatAccountIds', []);
+      }
+      function seatOwner(owners, index) {
+        return index < owners.size() ? owners[index] : '';
+      }
+      function allowedSeatChange(before, after, index) {
+        let oldOwner = seatOwner(before, index);
+        let newOwner = seatOwner(after, index);
+        return oldOwner == newOwner
+          || (oldOwner == '' && newOwner == request.auth.uid)
+          || (oldOwner == request.auth.uid && newOwner == '');
+      }
+      function editLobby(before, after) {
+        let oldOwners = seats(before);
+        let newOwners = seats(after);
+        return after.get('lobby', null) is map
+          && !after.keys().hasAny(['stateJson', 'roomParticipantIds', 'historySummary', 'matchParticipantIds'])
+          && (request.auth.uid in oldOwners || request.auth.uid in newOwners || oldOwners.hasOnly(['']))
+          && newOwners is list && newOwners.size() <= 4
+          && allowedSeatChange(oldOwners, newOwners, 0) && allowedSeatChange(oldOwners, newOwners, 1)
+          && allowedSeatChange(oldOwners, newOwners, 2) && allowedSeatChange(oldOwners, newOwners, 3);
+      }
+      function startMatch(before, after) {
+        let owners = (before.keys().hasAny(['stateJson']) ? [] : seats(before)).toSet().difference([''].toSet());
+        let previousPlayers = before.get('matchParticipantIds', []).toSet();
+        let members = after.get('roomParticipantIds', []);
+        return after.get('stateJson', null) is string && members is list && members.size() <= 5 && request.auth.uid in members
+          && !after.keys().hasAny(['historySummary', 'matchParticipantIds', 'lobby'])
+          && (owners.size() == 0 || (request.auth.uid in owners && members.toSet() == owners))
+          && (previousPlayers.size() == 0 || (request.auth.uid in previousPlayers && members.toSet() == previousPlayers))
+          && (owners.size() > 0 || previousPlayers.size() > 0 || before.keys().hasAny(['stateJson'])
+            || members.hasOnly([request.auth.uid]));
+      }
+      function editManagedMatch(before, after) {
+        let members = before.roomParticipantIds;
+        return request.auth.uid in members && after.get('roomParticipantIds', []) == members
+          && after.get('stateJson', null) is string && after.get('matchParticipantIds', []).hasOnly(members);
+      }
+      function isLegacyMatch(data) {
+        return data.keys().hasAny(['stateJson']) && !data.keys().hasAny(['roomParticipantIds']);
+      }
+      function legacyMember(data) {
+        let members = data.get('matchParticipantIds', []);
+        // Partidas antigas em andamento têm somente o estado serializado.
+        return members.size() == 0 || request.auth.uid in members;
+      }
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && (editLobby({}, request.resource.data) || startMatch({}, request.resource.data));
+      allow update: if request.auth != null && (
+        (resource.data.keys().hasAny(['roomParticipantIds'])
+          && editManagedMatch(resource.data, request.resource.data))
+        || (isLegacyMatch(resource.data) && legacyMember(resource.data)
+          && ((!request.resource.data.keys().hasAny(['roomParticipantIds'])
+            && request.resource.data.get('stateJson', null) is string
+            && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null))
+            || startMatch(resource.data, request.resource.data)))
+        || (!resource.data.keys().hasAny(['stateJson', 'roomParticipantIds'])
+          && (editLobby(resource.data, request.resource.data) || startMatch(resource.data, request.resource.data)))
+      );
+      allow delete: if request.auth != null && (
+        request.auth.uid in resource.data.get('roomParticipantIds', [])
+        || (isLegacyMatch(resource.data) && legacyMember(resource.data))
+        || (!resource.data.keys().hasAny(['stateJson']) && request.auth.uid in seats(resource.data))
+      );
     }
     // Mantém a trava visual simples do DevTools; não concede permissões de administrador.
     match /appConfig/devtools {

@@ -24,7 +24,14 @@ Publicar em uma janela coordenada:
 2. Publicar imediatamente as regras finais versionadas: `firebase deploy --only firestore:rules --project buraco-27cb3` (ou colar `firestore.rules` no console). Não deixar só o novo site publicado com as permissões antigas de salas.
 3. Recarregar clientes antigos e validar cadastro/login/Pix com uma conta de teste escolhida pelo responsável.
 
-As regras finais exigem conta autenticada para ler/escrever uma sala pelo seu ID e negam listagem geral. Não implementam propriedade exclusiva de cadeira nem autorização por participante: quem possui conta e o link da sala tem acesso aos dados compartilhados nela, inclusive Pix. O mascaramento visual do Pix adversário não é sigilo em nível de banco.
+As regras daquela versão exigiam conta autenticada para acessar uma sala pelo ID e negavam listagem geral.
+
+## Permissões de sala — revisão de 30/11/2026
+
+- Convites continuam abrindo a sala para contas autenticadas. Uma conta pode ocupar uma cadeira livre ou liberar a própria. A leitura pelo link inclui os dados compartilhados pela sala, inclusive Pix.
+- Partidas novas registram os UIDs autorizados a gravar e encerrar a sala. A revanche mantém esses UIDs. Clientes anteriores ao registro de membros devem recarregar junto à atualização das regras.
+- Partidas antigas sem UIDs registrados continuam utilizáveis e começam a usar a lista de membros quando a sala publica uma nova partida. Quando o registro anterior já identifica os participantes, esses UIDs protegem as gravações legadas.
+- Verificação local com o emulador Firestore e `tests/firestore-room-access.emulator.mjs`. A publicação das regras é uma operação separada.
 
 O login por e-mail/senha está disponível no plano Spark, sujeito aos limites do serviço. Firestore também continua sujeito às cotas do plano; não há garantia de uso ilimitado.
 

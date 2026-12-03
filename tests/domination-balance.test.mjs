@@ -3,7 +3,8 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { createActionGate, pauseBlocksPlay } from '../js/game/match-control.js';
 import { isDominationDiscardDecreeActive } from '../js/game/domination-decree.js';
-import { isBossMode, notifyBossPurchaseCompleted } from '../js/boss/boss-engine.js';
+import { isBossMode, isValidBossSequence, notifyBossPurchaseCompleted } from '../js/boss/boss-engine.js';
+import { normalizePlayedMeld } from '../js/game/played-meld.js';
 import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
@@ -12,7 +13,7 @@ function fn(name) {
   return app.slice(start, app.indexOf('\n}', start) + 2);
 }
 function method(name) {
-  const start = app.indexOf(`  async ${name}(`);
+  const start = app.search(new RegExp(`^  (?:async )?${name}\\(`, 'm'));
   return app.slice(start, app.indexOf('\n  },', start) + 5);
 }
 const card = (id, rank = '6') => ({ id, rank, suit: '♣' });
@@ -29,7 +30,7 @@ function sandbox(state) {
     currentPlayer: () => state.players[1], currentTeam: () => state.teams[1], ensureMyTurn: () => true,
     isBossVaultDrawRequired: () => false, isBossDiscardBlocked: () => false, hasPendingBossChoices: () => false,
     hasAnyDeadToRecycle: () => true, validateBossClosedDiscardSelection: allowed,
-    isBossMeldLocked: () => false, canBossUseMeld: () => true, isValidSequenceMeld: () => true,
+    isBossMeldLocked: () => false, canBossUseMeld: () => true, isValidSequenceMeld: isValidBossSequence, normalizePlayedMeld,
     validateBossMeldPlay: allowed, canTeamTakeDeadNow: () => true, isCurrentBossMode: () => false,
     confirmBossDiscardPickup: allowed, classifyMeldForUi: () => ({ kind: 'simple' }), classifyMeldPreview: () => 'simple',
     prepareBossMeldMutation: async () => ({ allowed: true, undoSaved: true }),
@@ -50,7 +51,7 @@ test('jogador e bot: lixo encerra compra nos dois modos e variantes sem tocar o 
       const state = fixture(mode, variant);
       const live = sandbox(state);
       if (bot) {
-        vm.runInContext(`this.engine = { ${method('executeDrawDiscard')} ${method('executeDrawDiscardFechado')} ${method('executeDrawStock')} };`, live);
+        vm.runInContext(`this.engine = { ${method('canApplyClassicBotMeld')} ${method('executeDrawDiscard')} ${method('executeDrawDiscardFechado')} ${method('executeDrawStock')} };`, live);
         Object.assign(live.engine, { getState: () => state, commitState: async () => {},
           acceptBossDiscardSurcharge: () => ({ allowed: true }), evaluateBossMeldMutation: async () => true,
           normalizeMeld() {}, _checkBotMortoOrWin: async () => null,

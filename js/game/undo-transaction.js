@@ -26,6 +26,8 @@ export function restoreUndoTransaction(transaction) {
 
 export function canRestoreUndoTransaction(transaction, gameState, localPlayerId) {
   if (!transaction?.state || !gameState || gameState.finished) return false;
+  if (gameState.pause?.paused || gameState.pause?.request || gameState.surrender?.active || gameState.debugPaused) return false;
+  if (transaction.state.matchStartedAt !== gameState.matchStartedAt) return false;
   if (transaction.actorPlayerId !== localPlayerId) return false;
   const lastActor = gameState.lastAction?.playerId;
   return lastActor == null || lastActor === localPlayerId;

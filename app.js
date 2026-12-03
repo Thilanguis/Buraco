@@ -27,7 +27,7 @@ import { applyDominationDecree, canUseDominationDecree, dominationDecreeUsed, is
 import { applyPauseVote, pauseBlocksPlay, stockIsExhausted, hasCooperativeStockGrace, createActionGate } from './js/game/match-control.js';
 import { db, deleteDoc, doc, onSnapshot, runTransaction, setDoc, updateDoc } from './js/firebase.js';
 import { activeAccount } from './js/account-auth.js';
-import { profileInLobby, teamForSeat } from './js/account-profile.js';
+import { profileInLobby, roomMatchDocument, teamForSeat } from './js/account-profile.js';
 import { buildMatchSummary, prepareHistoryWrites } from './js/match-history.js';
 import { createDeck, dealInitialDeck } from './js/deck.js';
 import { saveBossSpecialTransaction, sameBossRevision, bossStateRevision } from './js/game/boss-state-transaction.js';
@@ -482,7 +482,7 @@ const urlParams = new URLSearchParams(window.location.search);
 let gameId = urlParams.get('game');
 if (!gameId) {
   // Se não tem sala na URL, gera um código aleatório (ex: a1b2c3) e redireciona
-  gameId = Math.random().toString(36).substring(2, 8);
+  gameId = crypto.randomUUID();
   window.location.replace(`?game=${gameId}`);
 }
 let myPlayerIndex = parseInt(urlParams.get('player'), 10);
@@ -541,6 +541,8 @@ async function syncAccountSeat(force = false, previousSeat = -1) {
       const snap = await transaction.get(gameRef);
       const data = snap.data();
       if (!data?.lobby || data.stateJson || data.lobby.mode !== mode || myPlayerIndex !== seat) return;
+      const owner = data.lobby.seatAccountIds?.[seat];
+      if (owner && owner !== activeAccount.uid) throw new Error('Cadeira ocupada');
       const lobby = profileInLobby(data.lobby, seat, activeAccount, previousSeat);
       if (JSON.stringify(lobby) !== JSON.stringify(data.lobby)) transaction.update(gameRef, { lobby, updatedAt: Date.now() });
     });
@@ -1077,7 +1079,15 @@ function restoreUndoUiState(ui = {}) {
 }
 
 window.executeUndo = async () => {
+  return localActionGate.run(executeUndoOnce);
+};
+
+async function executeUndoOnce() {
   const transaction = localUndoStack[localUndoStack.length - 1];
+  if (committing) {
+    showMessage('Aguarde a jogada atual ser salva antes de desfazer.');
+    return;
+  }
   if (state?.mode === '1x1_dominacao') {
     if (isDominationFriendBusy(state) || friendOperationPending || transaction?.state?.friendUsed !== state.friendUsed || JSON.stringify(dominationFriends(transaction?.state)) !== JSON.stringify(dominationFriends(state))) return;
   }
@@ -1086,12 +1096,21 @@ window.executeUndo = async () => {
     return;
   }
 
-  localUndoStack.pop();
-  cooperativeSpecialPresenter.cancel();
+  const sessionId = window.gameSessionId;
+  const gameplayEpoch = window.devToolsGameplayEpoch || 0;
+  const stateBeforeUndo = state;
   const restored = restoreUndoTransaction(transaction);
   const previousState = restored.state;
   if (isBossMode(state)) previousState.bossStateRevision = bossStateRevision(state);
-  if (state.mode === '1x1_dominacao') previousState.friendRevision = state.friendRevision || 0;
+  else if (state.mode === '1x1_dominacao') previousState.friendRevision = state.friendRevision || 0;
+  else previousState.classicStateRevision = state.classicStateRevision || 0;
+  // Pausa e votação de saída são controles da sala, não da jogada desfeita.
+  previousState.pause = structuredClone(state.pause);
+  previousState.surrender = structuredClone(state.surrender);
+  previousState.pauseControlRevision = state.pauseControlRevision || 0;
+  const liveFlow = state.boss?.bossFlow;
+  const restoredFlow = previousState.boss?.bossFlow;
+  if (liveFlow?.id && liveFlow.id === restoredFlow?.id) restoredFlow.endsAt = liveFlow.endsAt;
   const actionToUndo = state.lastAction; // Pega a ação que estamos revertendo
 
   // 1. Descobrir de onde as cartas vão sair (da mesa) ANTES de reverter o DOM
@@ -1121,11 +1140,7 @@ window.executeUndo = async () => {
     }
   }
 
-  // Trava a interface para evitar duplo clique durante o voo
-  const playerInterface = document.querySelector('.player-interface');
-  if (playerInterface) playerInterface.style.pointerEvents = 'none';
-
-  // 2. Restaura o estado e renderiza a tela (as cartas voltam pra posição original no DOM)
+  // 2. Confirma o undo antes de alterar a seleção ou animar as cartas.
   previousState.lastAction = {
     id: newActionId(),
     type: 'undoMove',
@@ -1133,54 +1148,51 @@ window.executeUndo = async () => {
     ts: Date.now(),
   };
   state = previousState;
+  ignoreOwnActionId = previousState.lastAction.id;
+  const saved = await commitState();
+  if (sessionId !== window.gameSessionId || gameplayEpoch !== (window.devToolsGameplayEpoch || 0) || window.isClosingGame) return;
+  if (!saved) {
+    if (ignoreOwnActionId === previousState.lastAction.id) ignoreOwnActionId = null;
+    if (state === previousState) {
+      state = stateBeforeUndo;
+      renderAll();
+    }
+    showMessage('Não foi possível desfazer a jogada.');
+    return;
+  }
+  if (localUndoStack.at(-1) === transaction) localUndoStack.pop();
+  cooperativeSpecialPresenter.cancel();
   bossResourceFeedbackPresenter?.clear();
   renderedBossFeedbackEventIds = null;
   restoreUndoUiState(restored.ui);
-  ignoreOwnActionId = state.lastAction.id;
-
   renderAll();
 
   // 3. Executa a animação de voo reversa
-  try {
-    if (cardsToAnimate.length > 0 && originRect) {
-      const anims = cardsToAnimate.map((c, i) => {
-        let toEl = cardElById(c.id); // Acha a carta na mão
-        let toRect = null;
-
-        if (actionToUndo.type === 'stealCard') {
-          // Se desfez um roubo, a carta volta pro escravo no topo
-          toRect = opponentAnchorRect(0);
-        } else if (toEl) {
-          toRect = getRect(toEl);
-        } else if (actionToUndo.type === 'meldMoveWild') {
-          // Se foi o coringa movido, a carta não vai pra mão, volta pro jogo de origem
-          toRect = meldCardsRect(actionToUndo.teamId, actionToUndo.fromMeldIndex);
-        }
-
-        if (!toRect) return Promise.resolve();
-
-        if (toEl) toEl.style.visibility = 'hidden'; // Esconde o elemento original enquanto voa
-
-        // Cria um pequeno espalhamento se forem várias cartas saindo da mesma pilha
-        const fromRect = { ...originRect, left: originRect.left + i * 10, top: originRect.top - i * 2 };
-
-        // Voa usando a física já existente do sistema
-        return flyRectToRect(c, fromRect, toRect, 'front').then(() => {
-          if (toEl) toEl.style.visibility = ''; // Revela a carta no lugar certo
-          impactAtRect(toRect);
-        });
-      });
-      await Promise.all(anims);
-    }
-  } finally {
-    if (playerInterface) playerInterface.style.pointerEvents = '';
+  if (cardsToAnimate.length > 0 && originRect) {
+    const anims = cardsToAnimate.map((c, i) => {
+      const toEl = cardElById(c.id);
+      let toRect = null;
+      if (actionToUndo.type === 'stealCard') {
+        toRect = opponentAnchorRect(0);
+      } else if (toEl) {
+        toRect = getRect(toEl);
+      } else if (actionToUndo.type === 'meldMoveWild') {
+        toRect = meldCardsRect(actionToUndo.teamId, actionToUndo.fromMeldIndex);
+      }
+      if (!toRect) return Promise.resolve();
+      if (toEl) toEl.style.visibility = 'hidden';
+      const fromRect = { ...originRect, left: originRect.left + i * 10, top: originRect.top - i * 2 };
+      return flyRectToRect(c, fromRect, toRect, 'front')
+        .then(() => impactAtRect(toRect))
+        .finally(() => { if (toEl) toEl.style.visibility = ''; });
+    });
+    await Promise.allSettled(anims);
   }
 
-  // Libera a interface e salva no Firebase
+  if (sessionId !== window.gameSessionId || gameplayEpoch !== (window.devToolsGameplayEpoch || 0) || window.isClosingGame) return;
   resetTurnTimer();
-  await commitState();
   showMessage('🔄 Jogada desfeita!');
-};
+}
 
 // --- CONTROLE DO ACORDEÃO DE METAS ---
 window.isGoalsHudCollapsed = false;
@@ -3154,16 +3166,21 @@ async function commitState() {
       } else {
         const localState = state;
         const proposal = structuredClone(state);
-        const expectedBossRevision = bossStateRevision(proposal);
+        const bossMode = isBossMode(proposal);
+        const expectedRevision = bossMode ? bossStateRevision(proposal) : proposal.classicStateRevision || 0;
         const saved = await runTransaction(db, async (transaction) => {
           const snapshot = await transaction.get(gameRef);
           if (!currentCommit()) return null;
           if (!snapshot.exists() || !snapshot.data().stateJson) return null;
           const latest = JSON.parse(snapshot.data().stateJson);
-          if (latest.matchStartedAt !== proposal.matchStartedAt || latest.surrender?.active || ((pauseBlocksPlay(latest) || latest.debugPaused) && !(isDebugMode && window.devToolsMutationActive)) || (latest.pauseControlRevision || 0) !== (proposal.pauseControlRevision || 0)) return { accepted: false, state: latest };
-          if (isBossMode(proposal)) {
-            if (!sameBossRevision(latest, { ...proposal, bossStateRevision: expectedBossRevision })) return { accepted: false, state: latest };
+          if (latest.mode !== proposal.mode || latest.matchStartedAt !== proposal.matchStartedAt || latest.surrender?.active || ((pauseBlocksPlay(latest) || latest.debugPaused) && !(isDebugMode && window.devToolsMutationActive)) || (latest.pauseControlRevision || 0) !== (proposal.pauseControlRevision || 0)) return { accepted: false, state: latest };
+          if (bossMode) {
+            if (!sameBossRevision(latest, { ...proposal, bossStateRevision: expectedRevision })) return { accepted: false, state: latest };
             proposal.bossStateRevision = bossStateRevision(latest) + 1;
+          } else {
+            const latestRevision = latest.classicStateRevision || 0;
+            if (latestRevision !== expectedRevision) return { accepted: false, state: latest };
+            proposal.classicStateRevision = latestRevision + 1;
           }
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
@@ -3181,7 +3198,10 @@ async function commitState() {
           }
           return false;
         }
-        if (isBossMode(proposal) && state === localState) state.bossStateRevision = proposal.bossStateRevision;
+        if (state === localState) {
+          if (bossMode) state.bossStateRevision = proposal.bossStateRevision;
+          else state.classicStateRevision = proposal.classicStateRevision;
+        }
       }
     }
     return true;
@@ -3753,6 +3773,15 @@ function validateDominationFriendSelection(mode, options) {
   return false;
 }
 
+async function publishRoomMatch(nextState, replaceMatch = false) {
+  return runTransaction(db, async (transaction) => {
+    const previous = (await transaction.get(gameRef)).data() || {};
+    if (previous.stateJson && !replaceMatch) return false;
+    transaction.set(gameRef, roomMatchDocument(nextState, activeAccount.uid, previous));
+    return true;
+  });
+}
+
 async function startGame(mode, names, variant, pixKeys = [], dominationOptions = readDominationMenuOptions(), historyOptions = {}) {
   if (!validateDominationFriendSelection(mode, dominationOptions)) return;
   activateGameSession();
@@ -3890,7 +3919,7 @@ async function startGame(mode, names, variant, pixKeys = [], dominationOptions =
   const battleDetails = document.getElementById('bossBattleDetails');
   if (battleDetails) battleDetails.open = false;
   lastSeenBossLogKey = null;
-  await setDoc(gameRef, { stateJson: JSON.stringify(newState), createdAt: Date.now() });
+  if (!(await publishRoomMatch(newState, !!(historyOptions.accountIds || historyOptions.test)))) return null;
   showMessage('Partida iniciada!');
   return newState;
 }
@@ -10735,10 +10764,12 @@ function renderScores(scores, winner) {
 }
 
 let turnScopedMessage = null;
+let bossRoundFeedback = false;
 
 function showMessage(msg, { turnScoped = false, playerIndex = null, turnNumber = null } = {}) {
   const message = document.getElementById('message');
   if (message) message.textContent = msg;
+  bossRoundFeedback = false;
   turnScopedMessage = turnScoped
     ? {
         playerIndex: playerIndex ?? state?.currentPlayer ?? null,
@@ -10756,11 +10787,12 @@ function showBotTurnMessage(msg) {
 }
 
 function syncTurnScopedFeedback({ isMyTurnRightNow = false, currentName = '' } = {}) {
-  if (!turnScopedMessage || !state) return;
-  const stale = turnScopedMessage.turnNumber !== state.turnNumber || turnScopedMessage.playerIndex !== state.currentPlayer;
-  if (!stale) return;
+  if (!state) return;
+  const stale = turnScopedMessage && (turnScopedMessage.turnNumber !== state.turnNumber || turnScopedMessage.playerIndex !== state.currentPlayer);
+  if (!stale && !bossRoundFeedback) return;
 
   turnScopedMessage = null;
+  bossRoundFeedback = false;
   const message = document.getElementById('message');
   if (!message) return;
 
@@ -10769,6 +10801,7 @@ function syncTurnScopedFeedback({ isMyTurnRightNow = false, currentName = '' } =
     return;
   }
   if (isBossTurnActive(state)) {
+    bossRoundFeedback = true;
     message.textContent = `${getBossDefinition(state.boss?.id)?.name || 'O chefe'} está preparando a ação da rodada.`;
     return;
   }
@@ -12294,18 +12327,34 @@ onSnapshot(gameRef, async (snap) => {
   // Discard stale revisions before cancelling; never interrupt our own DEV save.
   const prioritySnapshot = JSON.parse(data.stateJson);
   const samePriorityMatch = state?.matchStartedAt === (prioritySnapshot.matchStartedAt || data.createdAt?.toMillis?.() || Number(data.createdAt) || null);
-  const currentPriorityRevision = !isBossMode(prioritySnapshot) || bossStateRevision(prioritySnapshot) >= bossStateRevision(state);
+  const currentPriorityRevision = isBossMode(prioritySnapshot)
+    ? bossStateRevision(prioritySnapshot) >= bossStateRevision(state)
+    : (prioritySnapshot.classicStateRevision || 0) >= (state?.classicStateRevision || 0);
   const currentPriorityFriend = prioritySnapshot.mode !== '1x1_dominacao' || prioritySnapshot.friendGameId !== state?.friendGameId || (prioritySnapshot.friendRevision || 0) >= (state?.friendRevision || 0);
   if (samePriorityMatch && currentPriorityRevision && currentPriorityFriend && prioritySnapshot.debugPaused && !state?.debugPaused && !window.devToolsMutationActive) {
     interruptDevToolsGameplay();
     snapshotGameplayEpoch = window.devToolsGameplayEpoch;
   }
-  if (localActionGate.pending) await localActionGate.pending;
+  if (localActionGate.pending) {
+    if (samePriorityMatch && currentPriorityRevision && currentPriorityFriend
+      && (prioritySnapshot.pauseControlRevision || 0) > (state?.pauseControlRevision || 0)) {
+      // Present the confirmed vote now; the in-flight gesture still owns its
+      // original state and cannot overwrite a newer pause revision.
+      renderPauseVote(prioritySnapshot);
+    }
+    await localActionGate.pending;
+  }
   if (snapshotSequence !== gameSnapshotSequence || snapshotGameplayEpoch !== (window.devToolsGameplayEpoch || 0)) return;
 
   const newState = normalizeDominationFriends(JSON.parse(data.stateJson));
   newState.matchStartedAt ||= data.createdAt?.toMillis?.() || Number(data.createdAt) || null;
   if (isBossMode(newState) && state?.matchStartedAt === newState.matchStartedAt && bossStateRevision(newState) < bossStateRevision(state)) return;
+  if (!isBossMode(newState) && newState.mode !== '1x1_dominacao' && state?.matchStartedAt === newState.matchStartedAt &&
+    (newState.classicStateRevision || 0) < (state?.classicStateRevision || 0)) return;
+  if (Array.isArray(data.roomParticipantIds) && myPlayerIndex >= 0 && !isDebugMode) {
+    const ownSeat = newState.players.find((player) => player.accountUid === activeAccount.uid);
+    myPlayerIndex = ownSeat?.id ?? -1;
+  }
   if (newState.finished) newState.matchFinishedAt ||= newState.lastAction?.ts || Number(data.updatedAt) || Date.now();
   if (newState.finished && !data.historySummary) void recoverFinishedHistory().catch((error) => console.warn('Histórico pendente: reconecte para tentar novamente.', error.code));
   normalizeLegacyDiscardPurchase(newState);
@@ -12379,6 +12428,8 @@ onSnapshot(gameRef, async (snap) => {
 
   // 2. Após o término do voo, atualiza a memória com o novo estado e renderiza limpando o DOM de forma síncrona
   if (isBossMode(newState) && state?.matchStartedAt === newState.matchStartedAt && bossStateRevision(newState) < bossStateRevision(state)) return;
+  if (!isBossMode(newState) && newState.mode !== '1x1_dominacao' && state?.matchStartedAt === newState.matchStartedAt &&
+    (newState.classicStateRevision || 0) < (state?.classicStateRevision || 0)) return;
   if (snapshotSequence !== gameSnapshotSequence || snapshotGameplayEpoch !== (window.devToolsGameplayEpoch || 0)) return;
   if (snapshotSessionId !== window.gameSessionId || window.isClosingGame) return;
   if (newState.mode === '1x1_dominacao' && state?.friendGameId === newState.friendGameId && (newState.friendRevision || 0) < (state?.friendRevision || 0)) return;
@@ -12539,21 +12590,13 @@ onSnapshot(gameRef, async (snap) => {
               const sameTurn = isGameSessionActive(scheduledSessionId, scheduledSignal) && live && !live.finished && live.turnNumber === scheduledTurn && live.currentPlayer === scheduledBotIndex;
               if (sameTurn && canPerformCommonGameAction(live) && !isBossTurnActive(live) && !hasPendingBossChoices(live)) {
                 console.warn('[BOT] Rotina terminou sem avançar o turno; aplicando recuperação segura.');
-                window.lastBotTurnPlayed = null;
                 if (!live.hasDrawnThisTurn) await sessionEngine.executeDrawStock(scheduledBotIndex);
                 if (isGameSessionActive(scheduledSessionId, scheduledSignal) && state?.turnNumber === scheduledTurn && state?.currentPlayer === scheduledBotIndex && !state.finished) await sessionEngine.recoverBotTurn(scheduledBotIndex);
               }
             };
-            activeBotTurn.promise = BotController.playTurn(state, scheduledBotIndex, sessionEngine, { signal: scheduledSignal, sessionId: scheduledSessionId })
-              .then(recoverIncompleteTurn)
-              .catch(async (err) => {
-                if (err?.code === 'BOT_PLAN_STALE') {
-                  await recoverIncompleteTurn();
-                  return;
-                }
-                if (BotController.isCancellationError(err)) return;
-                console.error('Erro na Matrix:', err);
-                window.lastBotTurnPlayed = null;
+            activeBotTurn.promise = runBotTurnWithRecovery(BotController, state, scheduledBotIndex, sessionEngine, { signal: scheduledSignal, sessionId: scheduledSessionId }, recoverIncompleteTurn)
+              .catch((error) => {
+                if (!BotController.isCancellationError(error)) console.error('Falha ao recuperar o turno do BOT:', error);
               })
               .finally(() => {
                 if (window.activeBotTurn === activeBotTurn) window.activeBotTurn = null;
@@ -14290,7 +14333,12 @@ document.getElementById('startBtn').onclick = () => {
     ready: readyArray,
   };
 
-  setDoc(gameRef, { lobby: fullLobby, updatedAt: Date.now() }, { merge: true });
+  const readyLobby = profileInLobby(fullLobby, myPlayerIndex, activeAccount);
+  readyLobby.ready = readyArray;
+  setDoc(gameRef, { lobby: readyLobby, updatedAt: Date.now() }, { merge: true }).catch(() => {
+    errorDiv.textContent = 'Não foi possível confirmar a cadeira. Atualize a sala e tente novamente.';
+    errorDiv.style.display = 'block';
+  });
 };
 
 document.getElementById('cancelReadyBtn').onclick = () => {
@@ -14336,8 +14384,16 @@ document.getElementById('cancelReadyBtn').onclick = () => {
 
 document.getElementById('localPlayerSelect').onchange = (e) => {
   const previousSeat = myPlayerIndex;
-  myPlayerIndex = parseInt(e.target.value);
-  if (isNaN(myPlayerIndex)) myPlayerIndex = -1;
+  const selectedSeat = parseInt(e.target.value);
+  const owner = currentLobby?.seatAccountIds?.[selectedSeat];
+  if (!state && owner && owner !== activeAccount.uid) {
+    e.target.value = previousSeat < 0 ? '' : String(previousSeat);
+    const error = document.getElementById('menuError');
+    error.textContent = 'Essa cadeira já está ocupada.';
+    error.style.display = 'block';
+    return;
+  }
+  myPlayerIndex = Number.isNaN(selectedSeat) ? -1 : selectedSeat;
 
   // 🛡️ TRAVA DE AMNÉSIA ABSOLUTA (URL + LocalStorage)
   const url = new URL(window.location);
@@ -14360,12 +14416,12 @@ document.getElementById('localPlayerSelect').onchange = (e) => {
 document.getElementById('drawStockBtn').onclick = drawFromStock;
 document.getElementById('drawDiscardBtn').onclick = drawFromDiscard;
 
-// Suppress all overlapping table gestures until a purchase/discard is saved.
+// Suppress overlapping card gestures. Pause has its own versioned transaction.
 for (const type of ['click', 'dblclick', 'pointerdown', 'keydown']) {
   window.addEventListener(
     type,
     (event) => {
-      if (localActionGate.pending && event.target.closest?.('#gameSection')) {
+      if (localActionGate.pending && event.target.closest?.('#gameSection') && !event.target.closest?.('#pauseGameBtn')) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }
@@ -14376,7 +14432,7 @@ for (const type of ['click', 'dblclick', 'pointerdown', 'keydown']) {
 
 let pauseVotePending = false;
 async function votePause(action) {
-  if (!state || state.finished || myPlayerIndex < 0 || pauseVotePending || localActionGate.pending) return;
+  if (!state || state.finished || myPlayerIndex < 0 || pauseVotePending) return;
   pauseVotePending = true;
   try {
     const startedAt = state.matchStartedAt;
@@ -14398,12 +14454,12 @@ async function votePause(action) {
 }
 document.getElementById('pauseGameBtn').onclick = () => votePause('request');
 
-function renderPauseVote() {
+function renderPauseVote(gameState = state) {
   const button = document.getElementById('pauseGameBtn');
-  button.hidden = !state || state.finished || myPlayerIndex < 0;
-  button.disabled = isDominationFriendBusy(state);
+  button.hidden = !gameState || gameState.finished || myPlayerIndex < 0;
+  button.disabled = isDominationFriendBusy(gameState);
   let overlay = document.getElementById('pauseVoteOverlay');
-  if (!pauseBlocksPlay(state) || state.finished || state.surrender?.active) {
+  if (!pauseBlocksPlay(gameState) || gameState.finished || gameState.surrender?.active) {
     overlay?.remove();
     return;
   }
@@ -14420,7 +14476,7 @@ function renderPauseVote() {
     overlay.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.9);display:grid;place-items:center';
     document.body.append(overlay);
   }
-  const pause = state.pause;
+  const pause = gameState.pause;
   overlay.replaceChildren();
   const panel = document.createElement('div');
   panel.style.cssText = 'padding:24px;max-width:350px;color:white;text-align:center';
@@ -14431,7 +14487,7 @@ function renderPauseVote() {
   text.textContent = 'Relógio e jogadas congelados. Todos precisam concordar; bots votam sim.';
   panel.append(text);
   if (pause.request)
-    for (const player of state.players) {
+    for (const player of gameState.players) {
       const row = document.createElement('p');
       row.textContent = `${player.name}: ${pause.votes[player.id] ? '✅ Sim' : '⏳ Aguardando'}`;
       panel.append(row);

@@ -32,6 +32,7 @@ const bossEndReasons = {
 };
 const overviewCategories = ['players', 'bots', 'boss'];
 const day = 86_400_000;
+const matchPageSize = 30;
 const number = (value) => Number(value || 0).toLocaleString('pt-BR');
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -54,6 +55,9 @@ function opponents(match, uid) {
 }
 
 const opponentKey = (player) => player.uid ? `uid:${player.uid}` : `name:${player.name}`;
+const matchPagination = `<nav class="profile-pagination" aria-label="Páginas de partidas" hidden>
+  <button type="button" data-page-step="-1">Anterior</button><span role="status"></span><button type="button" data-page-step="1">Próxima</button>
+</nav>`;
 
 export function openAccountPage({ account, saveProfile, resetPassword, loadMatches, subscribeMatches, trigger }) {
   if (document.getElementById('accountPage')) return;
@@ -97,14 +101,14 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
         <label>Período<select id="historyPeriod"><option value="all">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label>
       </div>
       <p class="profile-history-status" role="status"></p>
-      <div class="profile-matches"></div><button class="profile-more" type="button" data-history-more hidden>Carregar mais partidas</button>
+      <div class="profile-matches"></div>${matchPagination}<button class="profile-more" type="button" data-history-more hidden>Carregar mais partidas</button>
     </section>
     <section id="comparisonPanel" role="tabpanel" aria-labelledby="comparisonTab" hidden>
       <h2>Rivalidades e parcerias</h2>
       <div class="comparison-filters"><label>Jogador<select id="comparisonPlayer"></select></label><label>Relação na mesa<select id="comparisonRelation"><option value="opponents">Adversários</option><option value="partners">Parceiros de time</option></select></label><label>Modalidade<select id="comparisonMode"></select></label></div>
       <p class="comparison-scope" role="status"></p><div class="comparison-content"></div>
       <h3 class="comparison-history-title" hidden>Partidas com este jogador</h3>
-      <div class="comparison-matches profile-matches"></div><button class="comparison-more" type="button" data-history-more hidden>Carregar mais partidas</button>
+      <div class="comparison-matches profile-matches"></div>${matchPagination}<button class="comparison-more" type="button" data-history-more hidden>Carregar mais partidas</button>
     </section>
     </div>
     <section id="settingsPanel" aria-labelledby="profileSettingsTitle" hidden>
@@ -189,6 +193,8 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
   $('[data-pix]').onclick = () => showPix(form.elements.pixKey.type === 'password');
   const settings = $('#settingsPanel');
   const settingsButton = $('[data-settings]');
+  let activeTab = 0;
+  let historyOptionsDirty = true;
   function showSettings(open) {
     settings.hidden = !open;
     $('.profile-main').hidden = open;
@@ -196,19 +202,24 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
     $('[data-profile-back]').hidden = !open;
     dialog.setAttribute('aria-labelledby', open ? 'profileSettingsTitle' : 'profileTitle');
     dialog.scrollTop = 0;
-    if (!open) showPix(false);
+    if (!open) {
+      showPix(false);
+      render();
+    }
     (open ? $('#profileSettingsTitle') : settingsButton).focus({ preventScroll: true });
   }
   settingsButton.onclick = () => showSettings(true);
   $('[data-profile-back]').onclick = () => showSettings(false);
   const tabs = [...dialog.querySelectorAll('[role=tab]')];
   function selectTab(index) {
+    activeTab = index;
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
       tab.tabIndex = i === index ? 0 : -1;
       $('#' + tab.getAttribute('aria-controls')).hidden = index !== i;
     });
     dialog.scrollTop = 0;
+    render();
   }
   tabs.forEach((tab, i) => {
     tab.onclick = () => selectTab(i);
@@ -224,6 +235,15 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
   options($('#historyFilter'), Object.entries(categories));
   const filterIds = ['historyFilter', 'historyMode', 'historyOpponent', 'historyResult', 'historyPeriod'];
   const moreButtons = [...dialog.querySelectorAll('[data-history-more]')];
+  const pageIndexes = { historyPanel: 0, comparisonPanel: 0 };
+  for (const control of dialog.querySelectorAll('[data-page-step]')) {
+    control.onclick = () => {
+      const panel = control.closest('[role=tabpanel]');
+      pageIndexes[panel.id] += Number(control.dataset.pageStep);
+      render();
+      panel.querySelector('summary')?.focus();
+    };
+  }
   let overviewCategory = 'players';
   const categoriesGroup = $('.profile-segments');
   for (const category of overviewCategories) {
@@ -237,26 +257,31 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
     categoriesGroup.append(button);
   }
   $('[data-history]').onclick = () => {
+    if ($('#historyFilter').value !== overviewCategory) pageIndexes.historyPanel = 0;
     $('#historyFilter').value = overviewCategory;
-    renderHistory();
     selectTab(1);
     tabs[1].focus();
   };
   function render() {
-    renderOverview();
+    if (settings.hidden) {
+      if (activeTab === 0) renderOverview();
+      if (activeTab === 1) renderHistory();
+      if (activeTab === 2) renderComparison();
+    }
+    for (const button of moreButtons) {
+      button.hidden = !hasMore && !loadError;
+      button.disabled = busy;
+      button.textContent = loadError ? 'Tentar novamente' : 'Carregar mais partidas';
+    }
+  }
+
+  function updateHistoryOptions() {
     const participants = new Map();
     for (const match of matches) for (const p of opponents(match, account.uid)) {
       if (!participants.has(opponentKey(p))) participants.set(opponentKey(p), p.name);
     }
     options($('#historyOpponent'), [['all', 'Todos'], ...[...participants].sort((a,b) => a[1].localeCompare(b[1], 'pt-BR'))]);
     options($('#historyMode'), [['all', 'Todas'], ...availableModes(matches)]);
-    renderHistory();
-    renderComparison();
-    for (const button of moreButtons) {
-      button.hidden = !hasMore && !loadError;
-      button.disabled = busy;
-      button.textContent = loadError ? 'Tentar novamente' : 'Carregar mais partidas';
-    }
   }
 
   function availability() {
@@ -303,6 +328,10 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
   }
 
   function renderHistory() {
+    if (historyOptionsDirty) {
+      updateHistoryOptions();
+      historyOptionsDirty = false;
+    }
     const [category, mode, opponent, result, period] = filterIds.map((id) => $('#' + id).value);
     const since = period === 'all' ? -Infinity : Date.now() - Number(period) * day;
     const visible = matches.filter((m) => (category === 'all' || m.category === category)
@@ -311,14 +340,26 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
       && m.finishedAt >= since);
     const active = [category, mode, opponent, result, period].some((v) => v !== 'all');
     $('[data-clear-filters]').hidden = !active;
-    renderMatchList(visible, $('#historyPanel .profile-matches'));
+    renderMatchPage(visible, 'historyPanel');
     const status = availability();
     $('.profile-history-status').textContent = [
-      visible.length ? `${visible.length} ${visible.length === 1 ? 'partida exibida' : 'partidas exibidas'}.`
+      visible.length ? `${visible.length} ${visible.length === 1 ? 'partida encontrada' : 'partidas encontradas'}.`
         : matches.length ? 'Nenhuma partida carregada com esses filtros.' : status ? '' : 'Nenhuma partida no histórico. Seus próximos resultados aparecem aqui.',
       status,
       category === 'all' ? 'Todas inclui testes, que ficam fora das estatísticas.' : '',
     ].filter(Boolean).join(' ');
+  }
+  function renderMatchPage(matches, panelId) {
+    const panel = $('#' + panelId);
+    const pagination = panel.querySelector('.profile-pagination');
+    const pages = Math.ceil(matches.length / matchPageSize);
+    const index = Math.max(0, Math.min(pageIndexes[panelId], pages - 1));
+    pageIndexes[panelId] = index;
+    renderMatchList(matches.slice(index * matchPageSize, (index + 1) * matchPageSize), panel.querySelector('.profile-matches'));
+    pagination.hidden = pages <= 1;
+    pagination.querySelector('[data-page-step="-1"]').disabled = index === 0;
+    pagination.querySelector('[data-page-step="1"]').disabled = index >= pages - 1;
+    pagination.querySelector('[role=status]').textContent = `Página ${index + 1} de ${pages}`;
   }
   function renderMatchList(visible, list) {
     const expanded = new Set([...list.querySelectorAll('details[open]')].map((card) => card.dataset.matchId));
@@ -374,7 +415,8 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
         const chips = node('div', 'match-option-list');
         for (const [key, label] of [
           ['plus', 'Plus Dominação'],
-          ['search', 'Procurar carta'],
+          ...(typeof options?.decree === 'boolean' ? [['decree', 'Monte Obrigatório']] : []),
+          ...(typeof options?.decree !== 'boolean' || typeof options?.search === 'boolean' ? [['search', 'Procurar carta']] : []),
           ['vision', 'Visão do Dominador'],
           ['friend', 'Amiga do Dominador'],
         ]) {
@@ -485,13 +527,20 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
         : loaded && !status ? 'Jogue uma partida competitiva com alguém que tenha conta para ver os confrontos aqui.' : '',
       status, 'Somente partidas competitivas entre jogadores.',
     ].filter(Boolean).join(' ');
-    renderMatchList(stats.matches, $('.comparison-matches'));
+    renderMatchPage(stats.matches, 'comparisonPanel');
     $('.comparison-history-title').hidden = !stats.played;
   }
-  for (const id of ['comparisonPlayer', 'comparisonMode', 'comparisonRelation']) $('#' + id).onchange = renderComparison;
-  for (const id of filterIds) $('#' + id).onchange = renderHistory;
+  for (const id of ['comparisonPlayer', 'comparisonMode', 'comparisonRelation']) $('#' + id).onchange = () => {
+    pageIndexes.comparisonPanel = 0;
+    renderComparison();
+  };
+  for (const id of filterIds) $('#' + id).onchange = () => {
+    pageIndexes.historyPanel = 0;
+    renderHistory();
+  };
   $('[data-clear-filters]').onclick = () => {
     for (const id of filterIds) $('#' + id).value = 'all';
+    pageIndexes.historyPanel = 0;
     renderHistory();
     $('#historyFilter').focus();
   };
@@ -531,7 +580,6 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
       name.value = account.name;
       pixKey.value = account.pixKey;
       showPix(false);
-      renderComparison();
       $('.profile-save-status').textContent = 'Perfil atualizado. Seus resultados anteriores foram preservados.';
     } catch (error) {
       $('.profile-save-status').textContent = error.code ? 'Não foi possível salvar. Confira sua conexão e tente novamente.' : error.message;
@@ -559,6 +607,7 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
   function setMatches(updated) {
     loaded = true;
     matches = [...new Map(updated.map(match => [match.matchId, match])).values()].sort((a,b) => b.finishedAt - a.finishedAt);
+    historyOptionsDirty = true;
   }
   function announceHistory() {
     window.dispatchEvent(new CustomEvent('account-history-loaded', {

@@ -18,6 +18,11 @@ test('histórico preserva opções explícitas sem inventar defaults antigos',()
  assert.equal(recordedDominationOptions({mode:'1x1_duploMorto'}),null);
  assert.equal(buildMatchSummary('room',state,scores).dominationOptions,undefined);
  assert.equal(recordedDominationOptions({mode:'1x1_dominacao'}).plus,null);
+ for (const decree of [true, false]) {
+   const summary = buildMatchSummary('room', {...state, mode:'1x1_dominacao', dominationOptions:{decree}}, scores);
+   assert.equal(summary.dominationOptions.decree, decree);
+ }
+ assert.equal(Object.hasOwn(recordedDominationOptions({mode:'1x1_dominacao',dominationOptions:{search:true}}), 'decree'), false);
 });
 
 test('resumo usa placar, separa batida, não inclui Pix, cartas ou e-mail', () => {

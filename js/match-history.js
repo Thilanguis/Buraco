@@ -8,6 +8,7 @@ export function recordedDominationOptions(state) {
   const source = state.dominationOptions;
   return {
     plus: typeof source?.plus === 'boolean' ? source.plus : null,
+    ...(typeof source?.decree === 'boolean' ? { decree: source.decree } : {}),
     search: typeof source?.search === 'boolean' ? source.search : null,
     vision: typeof source?.vision === 'boolean' ? source.vision : null,
     friend: typeof source?.friend === 'boolean' ? source.friend : null,
@@ -54,13 +55,19 @@ export function resultFor(summary, uid) {
 }
 
 export function historyStats(matches, uid) {
-  const valid = matches.filter(m => m.category !== 'test' && resultFor(m, uid) !== 'unknown');
-  const wins = valid.filter(m => resultFor(m, uid) === 'win').length;
-  const draws = valid.filter(m => resultFor(m, uid) === 'draw').length;
-  const ownScores = valid.map(m => m.teams.find(t => t.id === m.participants.find(p => p.uid === uid).teamId)?.score || 0);
-  return { played: valid.length, wins, draws, losses: valid.length - wins - draws,
-    winRate: valid.length ? Math.round(wins * 100 / valid.length) : 0,
-    bestScore: ownScores.length ? Math.max(...ownScores) : null };
+  let played = 0, wins = 0, draws = 0, bestScore = null;
+  for (const match of matches) {
+    if (match.category === 'test') continue;
+    const player = match.participants.find(p => p.uid === uid);
+    if (!player) continue;
+    played++;
+    if (match.winnerTeamId === null) draws++;
+    else if (match.winnerTeamId === player.teamId) wins++;
+    const score = match.teams.find(team => team.id === player.teamId)?.score || 0;
+    bestScore = bestScore === null ? score : Math.max(bestScore, score);
+  }
+  return { played, wins, draws, losses: played - wins - draws,
+    winRate: played ? Math.round(wins * 100 / played) : 0, bestScore };
 }
 
 // O ID estável evita duplicação; regras permitem repetir apenas o mesmo resumo imutável.

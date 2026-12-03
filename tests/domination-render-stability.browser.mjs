@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const start = app.indexOf('function renderMelds()');
-const source = app.slice(start, app.indexOf('\n}', start) + 2);
+const source = app.slice(app.indexOf('function applyBossMeldUiSurface('), app.indexOf('\n}', start) + 2);
 const styles = await Promise.all(['base-menu', 'game', 'table-themes', 'domination', 'cards', 'hud', 'responsive', 'effects', 'card-readability'].map(name => readFile(new URL(`../styles/${name}.css`, import.meta.url), 'utf8')));
 const browser = await chromium.launch({ headless: true, channel: 'msedge' });
 try {
@@ -29,6 +29,7 @@ try {
         isCurrentBossMode: no, classifyMeldForUi: () => ({ kind: 'simple', base: 'Jogo' }),
         suitClass: () => '', deckFaceClass: () => '', cardFrontHTML: card => card.rank,
         scheduleMatriarchGraftLinks: noop, getBossCardEffect: () => null,
+        getBossMeldContributionUi: () => null,
         renderedBossMeldContributions: new Map(),
       });
       document.getElementById('gameSection').style.display = 'flex';
@@ -46,12 +47,16 @@ try {
       document.getElementById('meldsP2').prepend(clearance);
       const panel = document.getElementById('teamPanel2').closest('.grow');
       const rect = () => { const r = panel.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
+      await new Promise(requestAnimationFrame);
+      for (const animation of document.getAnimations()) animation.pause();
+      await new Promise(requestAnimationFrame);
       const before = rect();
       const animations = document.getAnimations();
       for (let i = 0; i < 10; i++) { update(); await new Promise(requestAnimationFrame); }
       const stable = document.getElementById('statusDom2') === badge && badge.querySelector('.brasao-frame') === frame
         && document.querySelector('[data-meld-key="1:0"]') === meld && clearance.isConnected;
-      const sameAnimations = animations.every(a => document.getAnimations().includes(a));
+      const currentAnimations = document.getAnimations();
+      const sameAnimations = animations.every(a => currentAnimations.includes(a));
       const after = rect();
       state.teams[1].melds[1].push({ rank: '5', suit: 'C' });
       state.teams[1].score += 10; update();

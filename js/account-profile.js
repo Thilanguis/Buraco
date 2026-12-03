@@ -22,7 +22,8 @@ export function profileInLobby(lobby, seat, profile, previousSeat = -1) {
   if (team < 0 && seat !== -1) return lobby;
   const names = [...(lobby.names || ['', '', '', ''])];
   const pixKeys = [...(lobby.pixKeys || ['', ''])];
-  const owners = [...(lobby.seatAccountIds || ['', '', '', ''])];
+  const owners = Array.from({ length: 4 }, (_, index) => lobby.seatAccountIds?.[index] || '');
+  if (seat >= 0 && profile.uid && owners[seat] && owners[seat] !== profile.uid) return lobby;
   const ready = [...(lobby.ready || [false, false, false, false])];
   let released = false;
   for (let old = 0; old < names.length; old++) {
@@ -47,4 +48,12 @@ export function profileInLobby(lobby, seat, profile, previousSeat = -1) {
   const primary = seat === 0 || (seat === 1 && !String(lobby.mode).startsWith('boss_'));
   if (primary || !pixKeys[team]) pixKeys[team] = profile.pixKey;
   return { ...lobby, names, pixKeys, ready, ...(profile.uid ? { seatAccountIds: owners } : {}) };
+}
+
+export function roomMatchDocument(state, uid, previous = {}) {
+  const known = previous.stateJson
+    ? previous.matchParticipantIds?.length ? previous.matchParticipantIds : state.players.map(player => player.accountUid)
+    : previous.lobby?.seatAccountIds || [];
+  const roomParticipantIds = previous.roomParticipantIds || [...new Set([uid, ...known].filter(Boolean))];
+  return { stateJson: JSON.stringify(state), createdAt: state.matchStartedAt, roomParticipantIds };
 }

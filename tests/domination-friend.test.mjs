@@ -749,8 +749,9 @@ test('opcoes independentes iniciam ligadas, persistem na partida e nao alteram o
     crypto: { randomUUID: () => 'test-options' },
     gameRef: {},
     lastSeenBossLogKey: null,
-    setDoc: async (_ref, data) => {
-      live.saved = JSON.parse(data.stateJson);
+    publishRoomMatch: async (nextState) => {
+      live.saved = JSON.parse(JSON.stringify(nextState));
+      return true;
     },
     showMessage() {},
   });

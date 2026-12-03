@@ -7,7 +7,8 @@ import { applyDominationDecree, isDominationDiscardDecreeActive } from '../js/ga
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const start = app.indexOf('const recoverIncompleteTurn = async');
-const continuation = app.slice(start, app.indexOf('\n          }, botDelay);', start));
+const recovery = app.slice(app.indexOf('async function runBotTurnWithRecovery('), app.indexOf('function shuffle(array)'));
+const continuation = recovery + app.slice(start, app.indexOf('\n          }, botDelay);', start));
 
 class TestBot extends BuracoBot {
   static async sleep() {}
@@ -46,7 +47,7 @@ for (const duringReaction of [false, true]) {
     assert.deepEqual(calls, duringReaction ? ['attempt-discard', 'stock', 'wait', 'recover'] : ['stock', 'wait', 'recover']);
     assert.equal(state.discard.length, 1, 'blocked discard is untouched');
     assert.equal(state.currentPlayer, 1);
-    assert.equal(context.window.lastBotTurnPlayed, null);
+    assert.equal(context.window.lastBotTurnPlayed, 10, 'a recuperação não agenda novamente o mesmo turno');
     assert.equal(TestBot._turnLocks.size, 0);
   });
 }

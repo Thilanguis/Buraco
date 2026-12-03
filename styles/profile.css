@@ -105,6 +105,9 @@
 .match-option.disabled strong { color: #e0b4a9; }
 .match-option-note { font-size: 10px; color: #8f9bad; }
 #accountPage .profile-more, #accountPage .comparison-more { display: block; margin: 14px auto 0; }
+.profile-pagination { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; }
+#accountPage .profile-pagination button { padding-inline: 10px; }
+#accountPage .profile-pagination button:disabled { cursor: default; }
 .profile-footer { border-top: 1px solid #ffffff12; margin-top: 22px; padding-top: 12px; color: #a6b1c2; font-size: 11px; }
 .profile-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 12px; }
 .profile-account-card { min-width: 0; padding: 18px; border: 1px solid #cfb7802e; border-radius: 14px; background: #161d2a; }

@@ -141,7 +141,7 @@ try {
   await page.locator('#comparisonRelation').selectOption('partners');
   assert.equal(await page.locator('.comparison-matches .profile-match').count(),0);
   await activate('.comparison-more');
-  await page.waitForFunction(()=>document.querySelectorAll('#historyPanel .profile-match').length===8);
+  await page.waitForFunction(()=>document.querySelectorAll('.comparison-matches [data-match-id=m8]').length===1);
   assert.equal(await page.locator('.comparison-matches [data-match-id=m8]').count(),1);
   assert.match(await page.locator('.comparison-streak').textContent(),/derrota.*em parceria/);
   await page.locator('#comparisonRelation').selectOption('opponents');
