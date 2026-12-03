@@ -25,6 +25,10 @@ function canExitAfterSacrifice(state, index) {
 export function rankCastleBotItems(state,playerId) {
   const index=state.players.findIndex(p=>p.id===playerId);
   if(index<0||state.boss?.id!=='dimitrescu')return [];
+  if(!(state.players[index].hand || []).some(card=>{
+    const item=state.boss.castleItems?.[card.id];
+    return item&&!item.consumed;
+  }))return [];
   const s=bossObservableState(state,index),player=s.players[index],boss=s.boss,board=s.teams[player.teamId].melds;
   const handValue=cooperativeHandValue(player.hand,board),ranked=[],baselineRisk=deadlineRisk(s,index);
   for(const card of player.hand) {

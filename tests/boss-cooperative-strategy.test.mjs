@@ -118,3 +118,88 @@ test('Worker reply is rejected when a synchronized boss state changed mid-plan',
   try{await assert.rejects(BossBuracoBot.planTriples(s,0,fixtureEngine(s)),e=>e.code==='BOT_PLAN_STALE');}
   finally{BossBuracoBot.destroyPlannerWorker();globalThis.Worker=original;}
 });
+
+test('O Worker do Lixo usa apenas as cartas observáveis e rejeita plano obsoleto ou cancelado', async () => {
+  const state = scenario({ stock: 5 });
+  state.hasDrawnThisTurn = false;
+  state.players[0].hand = [...run('hand', ['3', '4']), card('keep')];
+  state.discard = [card('lower', 'A', '♥'), card('top', '5', '♣')];
+  state.lastAction = { id: 'public-extension', type: 'meldExtend', playerId: 1, meldIndex: 0, cards: [card('seen', '8', '♥')] };
+  observeBossPublicAction(state);
+  const engine = fixtureEngine(state);
+  const expected = rankBossDiscardPickups(state, 0);
+  const original = globalThis.Worker;
+  let handleRequest;
+  class PickupWorker {
+    handlers = {};
+    addEventListener(name, callback) { this.handlers[name] = callback; }
+    postMessage(request) { handleRequest(request, this.handlers); }
+    terminate() {}
+  }
+  class PickupBot extends BossBuracoBot {
+    static _plannerPending = new Map();
+    static _plannerWorker = null;
+    static _plannerWorkerDisabled = false;
+  }
+  globalThis.Worker = PickupWorker;
+  const reply = (request, handlers) => handlers.message({ data: { ...request, ok: true,
+    result: rankBossDiscardPickups(request.payload.state, 0) } });
+  try {
+    handleRequest = (request, handlers) => {
+      assert.equal(request.kind, 'bossDiscardPickups');
+      assert.deepEqual(request.payload.state, bossObservableState(state, 0));
+      assert.deepEqual(bossObservableState(structuredClone(request.payload.state), 0), request.payload.state);
+      assert.equal(request.payload.state.publicActions[0].id, 'public-extension');
+      assert.equal(request.payload.state.stock[0].rank, undefined);
+      assert.equal(request.payload.state.players[1].hand[0].rank, undefined);
+      reply(request, handlers);
+    };
+    assert.deepEqual(await PickupBot.planDiscardPickups(state, 0, engine), expected);
+
+    const worker = PickupBot.getPlannerWorker();
+    handleRequest = (request, handlers) => {
+      state.discard[0].rank = 'K';
+      reply(request, handlers);
+    };
+    await assert.rejects(PickupBot.planDiscardPickups(state, 0, engine), { code: 'BOT_PLAN_STALE' });
+    assert.equal(PickupBot.getPlannerWorker(), worker);
+    assert.equal(PickupBot._plannerWorkerDisabled, false);
+    handleRequest = reply;
+    assert.deepEqual(await PickupBot.planDiscardPickups(state, 0, engine), rankBossDiscardPickups(state, 0));
+
+    const controller = new AbortController();
+    handleRequest = () => controller.abort();
+    await assert.rejects(PickupBot.planDiscardPickups(state, 0, engine, controller.signal), { code: 'BOT_TURN_CANCELLED' });
+    assert.equal(PickupBot._plannerPending.size, 0);
+  } finally {
+    PickupBot.destroyPlannerWorker();
+    globalThis.Worker = original;
+  }
+});
+
+test('Uma falha do Worker do Lixo recorre ao mesmo ranking local', async t => {
+  const state = scenario({ stock: 5 });
+  state.players[0].hand = [...run('hand', ['3', '4']), card('keep')];
+  state.discard = [card('top', '5', '♣')];
+  const original = globalThis.Worker;
+  class FailedWorker {
+    handlers = {};
+    addEventListener(name, callback) { this.handlers[name] = callback; }
+    postMessage() { this.handlers.error(); }
+    terminate() {}
+  }
+  class PickupBot extends BossBuracoBot {
+    static _plannerPending = new Map();
+    static _plannerWorker = null;
+    static _plannerWorkerDisabled = false;
+  }
+  globalThis.Worker = FailedWorker;
+  t.mock.method(console, 'warn', () => {});
+  try {
+    assert.deepEqual(await PickupBot.planDiscardPickups(state, 0, fixtureEngine(state)), rankBossDiscardPickups(state, 0));
+    assert.equal(PickupBot._plannerWorkerDisabled, true);
+  } finally {
+    PickupBot.destroyPlannerWorker();
+    globalThis.Worker = original;
+  }
+});

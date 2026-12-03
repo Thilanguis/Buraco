@@ -51,13 +51,17 @@ try {
           }
           longTasks.length=0;const start=performance.now();let pickup;
           if(kind.startsWith('hand')) {try {await Fast.processMelds(0,{},fixtureEngine(s));}catch(e){if(e.name!=='AbortError'||!s.boss.result?.victory)throw e;}}
-          else pickup=Fast.evaluateDiscard(s,s.players[0].hand,s.teams[0],fixtureEngine(s),{isDuo:true,tookMorto:true});
+          else {
+            const engine=fixtureEngine(s);
+            const ranked=version==='new'?await Fast.planDiscardPickups(s,0,engine):undefined;
+            pickup=Fast.evaluateDiscard(s,s.players[0].hand,s.teams[0],engine,{isDuo:true,tookMorto:true},ranked);
+          }
           const ms=performance.now()-start;
           await new Promise(r=>setTimeout(r,30));
           const clean=s.teams[0].melds.some(m=>m.length>=7&&!m.some(c=>c.joker));
           if(version==='new'&&kind.startsWith('hand')&&!clean)throw Error('clean route lost');
           if(version==='new'&&!kind.startsWith('hand')&&pickup?.action!=='new')throw Error('full pickup starved');
-          if(kind.startsWith('hand')&&!worker)throw Error('real Worker not exercised');
+          if((kind.startsWith('hand')||version==='new')&&!worker)throw Error('real Worker not exercised');
           if(sample>=0)out.push({kind,version,ms,maxLongTaskMs:Math.max(0,...longTasks),worker,clean,pickup:pickup?.action||false});
           Fast.destroyPlannerWorker();
         }

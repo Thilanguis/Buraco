@@ -828,9 +828,6 @@ export class BuracoBot {
 
     if (cardsLeft > 1) return true;
 
-    // 🚨 PANIC DUMP: Se a partida vai acabar a qualquer segundo, ignora restrições e desova tudo.
-    if (ctx && ctx.isPanicDump) return true;
-
     // 🛑 TRAVA DE FARMING: Se o bot quer humilhar, ele recusa fazer jogadas que deixem ele com 1 carta (força descarte final) ou 0 cartas (batida direta).
     if (ctx && ctx.isFarming && cardsLeft <= 1) return false;
 

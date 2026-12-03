@@ -3531,7 +3531,12 @@ function syncBossBotWatchdog() {
     bossBotWatchdogId = null; bossBotWatchdogKey = '';
     if (!isBossMode(state) || `${window.gameSessionId}:${state.turnNumber}:${state.currentPlayer}` !== key ||
       state.finished || window.isClosingGame || pauseBlocksPlay(state) || state.debugPaused || isBossLabAutomationPaused() || !canPerformCommonGameAction(state)) return;
-    recoverTimedOutBotTurn().catch(console.error);
+    recoverTimedOutBotTurn().then((recovered) => {
+      if (recovered === false) syncBossBotWatchdog();
+    }).catch((error) => {
+      console.error(error);
+      syncBossBotWatchdog();
+    });
   }, 60000);
 }
 function startTurnTimerIfNeeded() {
@@ -3632,9 +3637,21 @@ async function recoverTimedOutBotTurn() {
   if (sessionId !== window.gameSessionId || state?.turnNumber !== turnNumber || state?.currentPlayer !== botIndex || state?.finished) return;
   if (!canPerformCommonGameAction(state) || isBossTurnActive(state) || hasPendingBossChoices(state)) return;
   const engine = createBotEngineForSession(sessionId, botTurnController.signal);
-  showMessage('Tempo do bot esgotado. Concluindo o turno...');
+  showMessage('Tempo do bot esgotado. Concluindo o turno...', { turnScoped: true });
   if (!state.hasDrawnThisTurn) await engine.executeDrawStock(botIndex);
-  if (state?.currentPlayer === botIndex && !state.finished) await engine.recoverBotTurn(botIndex);
+  if (state?.currentPlayer === botIndex && !state.finished) return engine.recoverBotTurn(botIndex, { retryCastleItems: false });
+}
+
+async function runBotTurnWithRecovery(BotController, gameState, botIndex, engine, options, recover) {
+  try {
+    await BotController.playTurn(gameState, botIndex, engine, options);
+  } catch (error) {
+    if (error?.code !== 'BOT_PLAN_STALE') {
+      if (BotController.isCancellationError(error)) return;
+      console.error('Falha no turno do BOT:', error);
+    }
+  }
+  await recover();
 }
 
 function shuffle(array) {
@@ -6274,7 +6291,7 @@ function bossFlowHostIndex() {
   return humanIndex >= 0 ? humanIndex : myPlayerIndex;
 }
 
-function scheduleBossTurnAdvance() {
+function scheduleBossTurnAdvance(minimumDelay = 0) {
   const flow = state?.boss?.bossFlow;
   const heldDebugResult = state?.debugScenario?.active && state.debugScenario.heldResultActionId;
   const active = !heldDebugResult && !state?.debugPaused && !pauseBlocksPlay(state) && isCurrentBossMode() && isBossTurnActive(state) && flow && !hasPendingBossChoices(state);
@@ -6290,14 +6307,20 @@ function scheduleBossTurnAdvance() {
   if (bossPresentationTimer) clearTimeout(bossPresentationTimer);
   bossPresentationKey = key;
   const sessionId = window.gameSessionId;
-  const signal = botTurnController.signal;
-  const delay = Math.max(0, Number(flow.endsAt || 0) - Date.now()) + 40;
+  const delay = Math.max(minimumDelay, Math.max(0, Number(flow.endsAt || 0) - Date.now()) + 40);
   bossPresentationTimer = setTimeout(async () => {
     bossPresentationTimer = null;
     bossPresentationKey = '';
-    if (!isGameSessionActive(sessionId, signal) || !state || state.finished) return;
+    // O watchdog cancela o BOT, mas a próxima ação do chefe pertence à partida.
+    if (!isGameSessionActive(sessionId) || state.finished || hasPendingBossChoices(state)) return;
     const currentFlow = state.boss?.bossFlow;
     if (!currentFlow || `${currentFlow.id}:${currentFlow.stage}:${currentFlow.endsAt}` !== key) return;
+    if (committing || localActionGate.pending) {
+      scheduleBossTurnAdvance(250);
+      return;
+    }
+    const previous = structuredClone(state);
+    const advancingState = state;
     const step = advanceBossTurn(state, Date.now());
     if (state.boss?.result && !state.finished) {
       await finishGame(state.boss.result.victory ? 0 : 1, { skipFinalStrike: true });
@@ -6310,7 +6333,14 @@ function scheduleBossTurnAdvance() {
     state.lastAction = { id: newActionId(), type: 'bossTurn', stage: step.stage, flowId: step.flowId, ts: Date.now() };
     ignoreOwnActionId = state.lastAction.id;
     renderAll();
-    await commitState();
+    const actionId = state.lastAction.id;
+    if (!(await commitState()) && state === advancingState && state.lastAction?.id === actionId && isGameSessionActive(sessionId)) {
+      state = previous;
+      clearTimeout(bossPresentationTimer);
+      bossPresentationTimer = null;
+      scheduleBossTurnAdvance(1500);
+      renderAll();
+    }
     startTurnTimerIfNeeded();
   }, delay);
 }
@@ -7105,6 +7135,10 @@ function scheduleNeheleniaMirroredMeldSplit(intent, teamId, meldIndex) {
       }
       firstGhost.dataset.neheleniaMirror = 'REFLEXO I';
       secondGhost.dataset.neheleniaMirror = 'REFLEXO II';
+      for (const ghost of [firstGhost, secondGhost]) {
+        const label = ghost.querySelector('[data-boss-mirror-label]');
+        if (label) label.textContent = ghost.dataset.neheleniaMirror;
+      }
       secondGhost.style.opacity = '0';
       document.body.append(firstGhost, secondGhost);
       sourceCards.style.visibility = 'hidden';
@@ -9663,7 +9697,37 @@ window.addEventListener('resize', scheduleMatriarchGraftLinks);
 document.addEventListener('scroll', scheduleMatriarchGraftLinks, true);
 
 async function resolveNeheleniaMirrorVisualChoice(slot, teamId, meldIndex, mirrorElement = null) {
-  if (!state || state.finished || state.boss?.id !== 'nehelenia') return;
+  const presentation = await localActionGate.run(() => resolveNeheleniaMirrorChoiceOnce(slot, teamId, meldIndex, mirrorElement));
+  if (!presentation?.isCurrent()) return;
+  const { card, fromRect, mirrorRect, stockRect, isCurrent } = presentation;
+  showMessage(`💥 Reflexo falso! ${card.rank}${card.suit} foi para o fundo do monte. Você ficou Desorientado: apenas descarte para encerrar.`);
+  playSfxClone(BOSS_SFX.nehelenia?.laugh, { audioContext: audioCtx });
+  if (!fromRect || !mirrorRect || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  await flyRectToRect(card, fromRect, mirrorRect, 'front').catch(() => {});
+  if (!isCurrent()) return;
+  impactAtRect(mirrorRect);
+  // Keep the old reflection only as a short-lived cosmetic copy. The live
+  // board already reflects the confirmed state and can take the next action.
+  const shattered = mirrorElement?.cloneNode?.(true);
+  if (shattered) {
+    shattered.classList.add('is-shattering');
+    shattered.setAttribute('aria-hidden', 'true');
+    shattered.inert = true;
+    Object.assign(shattered.style, {
+      position: 'fixed', left: `${mirrorRect.left}px`, top: `${mirrorRect.top}px`,
+      width: `${mirrorRect.width}px`, height: `${mirrorRect.height}px`,
+      margin: '0', zIndex: '3100', pointerEvents: 'none',
+    });
+    document.body.appendChild(shattered);
+    const animation = shattered.getAnimations().find(item => item.animationName === 'neheleniaChoiceShatter');
+    if (animation) void animation.finished.catch(() => {}).finally(() => shattered.remove());
+    else shattered.remove();
+  }
+  if (stockRect) await flyRectToRect(card, mirrorRect, stockRect, 'back').catch(() => {});
+}
+
+async function resolveNeheleniaMirrorChoiceOnce(slot, teamId, meldIndex, mirrorElement) {
+  if (!state || state.finished || state.boss?.id !== 'nehelenia' || committing || window.isMelding) return;
   if (!ensureMyTurn()) return;
   if (!state.hasDrawnThisTurn) {
     showMessage('Compre primeiro.');
@@ -9692,14 +9756,16 @@ async function resolveNeheleniaMirrorVisualChoice(slot, teamId, meldIndex, mirro
     return;
   }
 
-  const mirrorUndoSaved = slot !== intent.payload.realSlot;
-  if (mirrorUndoSaved) saveStateForUndo('neheleniaMirrorChoice', [card.id]);
+  const falseSlot = slot !== intent.payload.realSlot;
+  if (falseSlot) saveStateForUndo('neheleniaMirrorChoice', [card.id]);
+  const undo = falseSlot ? localUndoStack.at(-1) : null;
   const fromEl = cardElById(card.id);
   const fromRect = fromEl ? getRect(fromEl) : null;
   const mirrorRect = mirrorElement ? getRect(mirrorElement) : null;
+  const actionState = state;
   const result = resolveNeheleniaMirroredMeldChoice(state, me.id, slot, card.id);
   if (!result?.allowed) {
-    if (mirrorUndoSaved) localUndoStack.pop();
+    if (undo) localUndoStack.pop();
     showMessage(result?.message || 'A ilusão não aceitou essa jogada.');
     return;
   }
@@ -9707,26 +9773,22 @@ async function resolveNeheleniaMirrorVisualChoice(slot, teamId, meldIndex, mirro
   if (result.real) {
     selectedMeldTarget = `${teamId}:${meldIndex}`;
     await makeMeldFromSelection(false);
-    if (state?.boss?.currentIntent?.abilityId === 'mirrored_meld' && !state.boss.currentIntent.payload?.fed) {
-      state.boss.currentIntent.payload.realChosen = false;
+    if (state === actionState && state.boss.currentIntent === intent && !intent.payload.fed) {
+      intent.payload.realChosen = false;
+      delete intent.payload.chosenSlot;
     }
     return;
   }
 
-  playSfxClone(BOSS_SFX.nehelenia?.laugh, { audioContext: audioCtx });
-  if (mirrorElement) mirrorElement.classList.add('is-shattering');
-  if (fromEl) fromEl.style.visibility = 'hidden';
-  if (fromRect && mirrorRect) {
-    await flyRectToRect(card, fromRect, mirrorRect, 'front').catch(() => {});
-    impactAtRect(mirrorRect);
-    const stockFace = document.querySelector('#drawStockBtn .pile-card') || document.getElementById('drawStockBtn');
-    const stockRect = stockFace ? getRect(stockFace) : null;
-    if (stockRect) await flyRectToRect(card, mirrorRect, stockRect, 'back').catch(() => {});
-  }
+  const stockFace = document.querySelector('#drawStockBtn .pile-card') || document.getElementById('drawStockBtn');
+  const stockRect = stockFace ? getRect(stockFace) : null;
+  const session = window.gameSessionId;
+  const epoch = window.devToolsGameplayEpoch || 0;
   selectedHandIndexes.clear();
   selectedMeldTarget = null;
+  const actionId = newActionId();
   state.lastAction = {
-    id: newActionId(),
+    id: actionId,
     type: 'neheleniaMirrorTrap',
     playerId: me.id,
     card: packCard(card),
@@ -9735,9 +9797,25 @@ async function resolveNeheleniaMirrorVisualChoice(slot, teamId, meldIndex, mirro
     bossEvent: result.event || null,
     ts: Date.now(),
   };
+  const sameSession = () => session === window.gameSessionId && epoch === (window.devToolsGameplayEpoch || 0) && !window.isClosingGame;
+  const isCurrent = () => sameSession() && state?.lastAction?.id === actionId;
+  const accepted = await commitState();
+  if (!sameSession()) return;
+  if (!accepted) {
+    if (isCurrent() && state === actionState && undo && localUndoStack.at(-1) === undo) {
+      localUndoStack.pop();
+      const restored = restoreUndoTransaction(undo);
+      state = restored.state;
+      restoreUndoUiState(restored.ui);
+      renderAll();
+    }
+    showMessage('Não foi possível confirmar a escolha do reflexo. Tente novamente.');
+    return;
+  }
+  if (!isCurrent()) return;
+  ignoreOwnActionId = actionId;
   renderAll();
-  await commitState();
-  showMessage(`💥 Reflexo falso! ${card.rank}${card.suit} foi para o fundo do monte. Você ficou Desorientado: apenas descarte para encerrar.`);
+  return { card, fromRect, mirrorRect, stockRect, isCurrent };
 }
 
 function applyBossMeldUiSurface(element, classes = [], dataset = {}) {
@@ -11413,6 +11491,16 @@ const botEngine = {
     normalizePlayedMeld(meld, showWildcardSwap);
   },
 
+  canApplyClassicBotMeld(team, meldIndex, cards, futureHandSize) {
+    if (cards.some(card => !card)) return false;
+    const preview = cards.map(card => ({ ...card }));
+    normalizePlayedMeld(preview);
+    if (!isValidSequenceMeld(preview)) return false;
+    if (futureHandSize > 1 || canTeamTakeDeadNow(team.id)) return true;
+    const isCanastra = meld => ['limpa', 'real', 'asas'].includes(classifyMeldForUi(meld).kind);
+    return isCanastra(preview) || team.melds.some((meld, index) => index !== meldIndex && isCanastra(meld));
+  },
+
   async _checkBotMortoOrWin(botIndex) {
     const s = this.getState();
     if (!s) return null;
@@ -11432,10 +11520,13 @@ const botEngine = {
   async executeMeldNew(botIndex, handIndexes) {
     const s = this.getState();
     if (!s) return;
+    const classic = !isBossMode(s);
     const me = s.players[botIndex];
+    if (classic && (!me || s.finished || s.currentPlayer !== botIndex || !s.hasDrawnThisTurn || !handIndexes?.length || new Set(handIndexes).size !== handIndexes.length)) return false;
     if (!canBossCreateMeld(s, me.id)) return false;
     const team = s.teams[me.teamId];
     const cards = handIndexes.map((i) => me.hand[i]);
+    if (classic && !this.canApplyClassicBotMeld(team, null, cards, me.hand.length - cards.length)) return false;
     if (cards.some((card) => isBossCardBlocked(s, me.id, card?.id, 'play'))) return false;
     if (!validateBossMeldPlay(s, me.id, cards).allowed) return false;
     if (!(await this.evaluateBossMeldMutation(botIndex, team.melds.length, 'simple', classifyMeldForUi(cards).kind, cards))) return false;
@@ -11478,10 +11569,13 @@ const botEngine = {
   async executeMeldExtend(botIndex, meldIndex, handIndexes) {
     const s = this.getState();
     if (!s) return;
+    const classic = !isBossMode(s);
     const me = s.players[botIndex];
+    if (classic && (!me || s.finished || s.currentPlayer !== botIndex || !s.hasDrawnThisTurn || !handIndexes?.length || new Set(handIndexes).size !== handIndexes.length)) return false;
     if (!canBossUseMeld(s, me.id, meldIndex)) return false;
     const team = s.teams[me.teamId];
     const cards = handIndexes.map((i) => me.hand[i]);
+    if (classic && (!team.melds[meldIndex] || !this.canApplyClassicBotMeld(team, meldIndex, [...team.melds[meldIndex], ...cards], me.hand.length - cards.length))) return false;
     if (cards.some((card) => isBossCardBlocked(s, me.id, card?.id, 'play'))) return false;
     const mirrorIntent = s.boss?.id === 'nehelenia' && s.boss.currentIntent?.abilityId === 'mirrored_meld' ? s.boss.currentIntent : null;
     if (mirrorIntent?.payload?.targetPlayerId === me.id && Number(mirrorIntent.payload?.meldIndex) === Number(meldIndex) && !mirrorIntent.payload?.resolved) {
@@ -11697,6 +11791,8 @@ const botEngine = {
     if (await waitForDominationDecreeReaction(botIndex)) return false;
     s = this.getState();
     if (!s || s.hasDrawnThisTurn || isDominationDiscardDecreeActive(s, botIndex)) return false;
+    if (!isBossMode(s) && (s.finished || s.currentPlayer !== botIndex)) return false;
+    if (isBossMode(s) && (s.finished || s.boss?.result || s.currentPlayer !== botIndex)) return false;
     if (!Array.isArray(s.discard) || s.discard.length === 0) {
       console.warn('[BOT] executeDrawDiscardFechado chamado com lixo vazio. Possível jogada duplicada.');
       return false;
@@ -11729,12 +11825,14 @@ const botEngine = {
     if (!bossMeldValidation.allowed) return false;
     const previewTop = s.discard[s.discard.length - 1];
     const previewAddedCards = [...selectedHandCards, previewTop];
+    if (intent.action === 'extend' && !team.melds[intent.meldIndex]) return false;
     const previewOldKind = intent.action === 'extend' ? classifyMeldForUi(team.melds[intent.meldIndex]).kind : 'simple';
     const previewMeld = intent.action === 'extend' ? [...team.melds[intent.meldIndex], ...previewAddedCards] : previewAddedCards;
     const previewNewKind = classifyMeldForUi(previewMeld).kind;
     const previewMeldIndex = intent.action === 'extend' ? intent.meldIndex : team.melds.length;
     const creditEligibleCardIds = selectedHandCards.map((card) => card.id);
     const futureHandSize = me.hand.length - selectedHandCards.length + pickupQuote.count - 1;
+    if (!isBossMode(s) && !this.canApplyClassicBotMeld(team, intent.action === 'extend' ? intent.meldIndex : null, previewMeld, futureHandSize)) return false;
     if (isBossMode(s) && futureHandSize <= 1 && !canTeamTakeDeadNow(team.id)
       && !teamHasGoodCanastra(team.id) && !['limpa', 'real', 'asas'].includes(previewNewKind)) return false;
     if (!(await this.evaluateBossMeldMutation(botIndex, previewMeldIndex, previewOldKind, previewNewKind, previewAddedCards, { creditEligibleCardIds }))) return false;
@@ -13241,7 +13339,7 @@ if (isDebugMode) {
       preparedState.betBase = 0;
       preparedState.betPerPoint = 0;
       beginBossTurn(preparedState, { first: true, now: Date.now(), debug: true });
-      await setDoc(gameRef, { stateJson: JSON.stringify(preparedState), createdAt: preparedState.matchStartedAt });
+      await publishRoomMatch(preparedState, true);
       return preparedState;
     }
 

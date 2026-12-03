@@ -139,6 +139,15 @@ test('actual app recovery and watchdog never discard a held Frasco when common l
     assert.equal(metrics.commits,1);
   }
 });
+test('watchdog skips repeated item planning and protects an available Explosivo during recovery',async()=>{
+  const s=castleScenario();
+  const {engine,context}=appItemEngine(s);
+  engine.executeCastleItems=()=>assert.fail('a recuperação por tempo não deve replanejar itens');
+  await runWatchdog(s,engine,context);
+  assert.equal(s.currentPlayer,1);
+  assert.notEqual(s.discard.at(-1).id,'item');
+  assert.equal(s.boss.castleItems.item.consumed,false);
+});
 test('fatal BOT fallback retains item, without stalling',async()=>{
   const s=castleScenario('cold_flask');s.boss.castleFreeze={remainingTurns:2,resolvedTurnIds:[]};
   class Broken extends BossBuracoBot {

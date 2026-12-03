@@ -1,6 +1,6 @@
 // bot.js
 import { cleanDominationMelds, dominationOpeningCards, dominationStockEndgame } from './js/game/domination-strategy.js';
-import { isPlausibleSequenceTriple, planPairIndexesWithTop, plannerFingerprint, observeBossPublicAction, bossStockOpportunityValue } from './js/game/bot-planner.js';
+import { isPlausibleSequenceTriple, planPairIndexesWithTop, plannerFingerprint, observeBossPublicAction, bossStockOpportunityValue, bossObservableState } from './js/game/bot-planner.js';
 import { rankBossDiscardPickups, rankBossDiscards, selectBossRecoveryDiscardIndex, cooperativeBossPriorities, prepareBossStrategyState, canFinishBossAfterMeld, planBossTurn, bossFinalNaturalMoves, bossOrderFeasibility, hasPendingBossMirrorChoice } from './js/boss/boss-bot-strategy.js';
 import { MATRIARCH_MAX_FLOWERS } from './js/boss/boss-balance.js';
 import { getCooperativeReinforcementStatus } from './js/boss/boss-engine.js';
@@ -47,7 +47,7 @@ export class BossBuracoBot {
   }
 
   static destroyPlannerWorker(reason = 'Planner reiniciado.') {
-    const error = this.createPlannerAbortError(reason);
+    const error = reason instanceof Error ? reason : this.createPlannerAbortError(reason);
     for (const pending of this._plannerPending.values()) {
       pending.cleanup?.();
       pending.reject(error);
@@ -73,8 +73,9 @@ export class BossBuracoBot {
         else pending.reject(new Error(message.error || 'Falha no planner do bot.'));
       });
       const disable = () => {
+        if (this._plannerWorker !== worker) return;
         this._plannerWorkerDisabled = true;
-        this.destroyPlannerWorker('Worker do bot indisponível; fallback local ativado.');
+        this.destroyPlannerWorker(new Error('Worker do bot indisponível; fallback local ativado.'));
       };
       worker.addEventListener('error', disable);
       worker.addEventListener('messageerror', disable);
@@ -112,11 +113,41 @@ export class BossBuracoBot {
     const hand = state?.players?.[botIndex]?.hand || [];
     const token = plannerFingerprint(state, botIndex);
     const worker = hand.length >= this._plannerWorkerThreshold ? this.getPlannerWorker() : null;
-    if (!worker) return { token, indexes: await this.planTriplesLocally(hand, engine, signal), worker: false };
+    const plan = await this.runPlannerTask(worker, {
+      kind: 'triples', payload: { hand }, token,
+      assertCurrent: () => this.assertPlanCurrent(token, engine, botIndex),
+      runLocal: () => this.planTriplesLocally(hand, engine, signal),
+    }, engine, signal);
+    return { token, indexes: plan.result, worker: plan.worker };
+  }
 
+  static async planDiscardPickups(state, botIndex, engine, signal) {
+    this.assertActive(engine, signal);
+    const visible = bossObservableState(state, botIndex);
+    const token = JSON.stringify(visible);
+    const assertCurrent = () => {
+      const current = engine.getState();
+      if (!current || JSON.stringify(bossObservableState(current, botIndex)) !== token) throw this.createStalePlanError();
+    };
+    const plan = await this.runPlannerTask(this.getPlannerWorker(), {
+      kind: 'bossDiscardPickups', payload: { state: visible, botIndex }, token, assertCurrent,
+      runLocal: () => rankBossDiscardPickups(visible, botIndex),
+    }, engine, signal);
+    return plan.result;
+  }
+
+  static async runPlannerTask(worker, { kind, payload, token, assertCurrent, runLocal }, engine, signal) {
+    this.assertActive(engine, signal);
+    const finish = (result, workerUsed) => {
+      this.assertActive(engine, signal);
+      assertCurrent();
+      return { result, worker: workerUsed };
+    };
+    if (!worker) return finish(await runLocal(), false);
     const requestId = ++this._plannerRequestId;
+    let result;
     try {
-      const indexes = await new Promise((resolve, reject) => {
+      result = await new Promise((resolve, reject) => {
         let watchdog = null;
         const onAbort = () => {
           const pending = this._plannerPending.get(requestId);
@@ -142,20 +173,18 @@ export class BossBuracoBot {
           error.code = 'BOT_PLANNER_TIMEOUT';
           reject(error);
         }, 2200);
-        worker.postMessage({ requestId, token, kind: 'triples', payload: { hand } });
+        worker.postMessage({ requestId, token, kind, payload });
       });
-      this.assertActive(engine, signal);
-      this.assertPlanCurrent(token, engine, botIndex);
-      return { token, indexes, worker: true };
     } catch (error) {
-      if (signal?.aborted || error?.name === 'AbortError') throw error;
+      if (signal?.aborted || this.isCancellationError(error) || error?.code === 'BOT_PLAN_STALE') throw error;
       console.warn('[BOT-PERF] Worker falhou; usando planner local.', error);
       this._plannerWorkerDisabled = true;
       this.destroyPlannerWorker('Worker desativado após falha.');
       this.assertActive(engine, signal);
-      this.assertPlanCurrent(token, engine, botIndex);
-      return { token, indexes: await this.planTriplesLocally(hand, engine, signal), worker: false };
+      assertCurrent();
+      return finish(await runLocal(), false);
     }
+    return finish(result, true);
   }
 
   static async cooperativeYield(engine, signal) {
@@ -199,6 +228,10 @@ export class BossBuracoBot {
     }
 
     const turnKey = `${state.turnNumber}:${state.currentPlayer}:${botIndex}`;
+    const turnNumber = state.turnNumber;
+    const canContinueTurn = current => current && !current.finished && !current.boss?.result
+      && current.currentPlayer === botIndex && current.turnNumber === turnNumber;
+    if (!canContinueTurn(state)) return false;
     if (this._turnLocks.has(turnKey)) {
       console.warn('[BOT] Jogada duplicada bloqueada para o mesmo turno:', turnKey);
       return false;
@@ -217,8 +250,10 @@ export class BossBuracoBot {
 
       if (typeof engine.resolvePendingBossChoice === 'function') {
         await this.sleep(this.randomDelay(700, 1300), engine, signal);
+        if (!canContinueTurn(engine.getState())) return;
         await engine.resolvePendingBossChoice(botIndex);
         state = engine.getState();
+        if (!canContinueTurn(state)) return;
         me = state.players[botIndex];
         team = state.teams[me.teamId];
         oppTeam = state.teams[me.teamId === 0 ? 1 : 0];
@@ -276,13 +311,21 @@ export class BossBuracoBot {
 
       try {
         this.assertActive(engine, signal);
+        state = engine.getState();
+        if (!canContinueTurn(state) || engine.hasPendingBossChoice?.()) return;
+        me = state.players[botIndex];
+        team = state.teams[me.teamId];
         let boughtFromDiscard = false;
-        const naturePlan = engine.getNaturePriorities?.(me.id);
         const alreadyBought = state.hasDrawnThisTurn;
         if (!alreadyBought && state.discard.length > 0 && !engine.isDiscardBlocked?.() && !engine.shouldForceStockDraw?.(me.id)) {
-          const intent = this.evaluateDiscard(state, me.hand, team, engine, ctx);
+          const choices = await this.planDiscardPickups(state, botIndex, engine, signal);
+          state = engine.getState();
+          if (!canContinueTurn(state) || engine.hasPendingBossChoice?.()) return;
+          me = state.players[botIndex];
+          team = state.teams[me.teamId];
+          const intent = this.evaluateDiscard(state, me.hand, team, engine, ctx, choices);
           const bossAllowsDiscard = !intent || typeof engine.shouldTakeBossDiscard !== 'function'
-            || engine.shouldTakeBossDiscard(me.id, intent, naturePlan);
+            || engine.shouldTakeBossDiscard(me.id, intent, engine.getNaturePriorities?.(me.id));
           if (intent && intent.wants && bossAllowsDiscard) {
             engine.showMessage(`🤖 ${me.name} puxou o Lixo!`);
 
@@ -294,11 +337,7 @@ export class BossBuracoBot {
         }
 
         state = engine.getState();
-        if (!state || !state.players || !state.players[botIndex]) {
-          if (typeof window !== 'undefined' && window.isClosingGame) return;
-          console.error('[BOT] Estado inválido após compra do lixo/antes do monte:', state);
-          return;
-        }
+        if (!canContinueTurn(state) || engine.hasPendingBossChoice?.()) return;
 
         if (!state.hasDrawnThisTurn && (!boughtFromDiscard || state.partialDraw)) {
           this.assertActive(engine, signal);
@@ -308,11 +347,7 @@ export class BossBuracoBot {
         await this.sleep(this.randomDelay(900, 1300), engine, signal);
 
         state = engine.getState();
-        if (!state || !state.players || !state.players[botIndex]) {
-          if (typeof window !== 'undefined' && window.isClosingGame) return;
-          console.error('[BOT] Estado inválido antes de organizar as cartas:', state);
-          return;
-        }
+        if (!canContinueTurn(state) || engine.hasPendingBossChoice?.()) return;
 
         me = state.players[botIndex];
         if (state.mode === '1x1_dominacao' && botIndex === 1 && engine.executeDominationPowers) {
@@ -462,9 +497,9 @@ export class BossBuracoBot {
     };
   }
 
-  static evaluateDiscard(state, hand, team, engine, ctx) {
+  static evaluateDiscard(state, hand, team, engine, ctx, plannedPickups) {
     if (state.mode?.startsWith('boss_') && state.boss) {
-      const choices=rankBossDiscardPickups(state,state.currentPlayer);
+      const choices=plannedPickups ?? rankBossDiscardPickups(state,state.currentPlayer);
       const stockValue=bossStockOpportunityValue(state,state.currentPlayer);
       for (const choice of choices) {
         if (choice.score < stockValue) continue;
@@ -474,7 +509,9 @@ export class BossBuracoBot {
           : [...choice.intent.handIndexes.map(i=>hand[i]),state.discard.at(-1)];
         // Include only the actual quote's leftovers, never hypothetical draws.
         const me={...state.players[state.currentPlayer],hand:[...hand,...state.discard.slice(-choice.quote.count)]};
-        if (!this.canMeldSafely(me,team,used+1,engine,pending,{})) continue;
+        // A lethal pickup is projected with its real top card. A hand-only
+        // safety check cannot represent that action before the pickup.
+        if (!choice.diagnostics.pickupVictory && !this.canMeldSafely(me,team,used+1,engine,pending,{})) continue;
         if (engine.shouldTakeBossDiscard?.(me.id,choice.intent,engine.getNaturePriorities?.(me.id))===false) continue;
         return choice.intent;
       }

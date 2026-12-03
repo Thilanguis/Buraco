@@ -5,6 +5,7 @@ import { classifyBossMeldKind, getCastleBotItem, useCastleItem } from '../js/bos
 import { canFinishBossAfterMeld, planBossMirrorChoice, planBossTurn, rankBossDiscardPickups, rankBossDiscards, simulateBossMove } from '../js/boss/boss-bot-strategy.js';
 import { classifyMeldForUi, normalizePlayedMeld } from '../js/game/played-meld.js';
 import { createBattleEngine } from '../scripts/canastra-hp-battle.mjs';
+import { card, scenario } from './boss-cooperative-fixture.mjs';
 
 const { cases } = JSON.parse(readFileSync(new URL('./fixtures/boss-bot-playtest-decisions.json', import.meta.url)));
 
@@ -19,6 +20,50 @@ function resume(seed, turn) {
   const player = state.players[state.currentPlayer];
   return { state, engine, Bot, player, index: state.currentPlayer, actions };
 }
+
+test('Nemesis: a compra protegida que completa uma Limpa letal considera o topo do Lixo', async () => {
+  const state = scenario({ stock: 5 });
+  state.hasDrawnThisTurn = false;
+  state.deadChunksTaken[0] = 2;
+  state.boss.hp = 200;
+  const player = state.players[0];
+  player.hand = [card('spare', 'K', '♥')];
+  state.teams[0].melds = [['3', '4', '5', '6', '7', '8'].map(rank => card(`board:${rank}`, rank, '♣'))];
+  state.discard = [card('top', '9', '♣')];
+  const { engine, BossBuracoBot: Bot } = createBattleEngine(state, { newActionId: () => 'pickup', commitState: async () => {} });
+
+  assert.equal(engine.canSafelyFinishBoss(), false);
+  const [pickup] = rankBossDiscardPickups(state, 0);
+  assert.equal(pickup.quote.protected, true);
+  assert.equal(pickup.diagnostics.pickupVictory, true);
+  const choice = Bot.evaluateDiscard(state, player.hand, state.teams[0], engine, {});
+  assert.deepEqual(choice, pickup.intent);
+  await Bot.playTurn(state, 0, engine);
+  assert.equal(state.boss.result?.victory, true);
+  assert.equal(state.boss.hp, 0);
+  assert.equal(state.stock.length, 5);
+  assert.deepEqual(player.hand.map(c => c.id), ['spare']);
+});
+
+test('Banqueiro: a escolha de Juros que encerra a partida encerra também o turno do BOT', async () => {
+  const state = scenario({ bossId: 'banker', stock: 3 });
+  state.hasDrawnThisTurn = false;
+  state.boss.danger = 99;
+  state.players[0].hand = [card('spare', 'K', '♥')];
+  state.boss.pendingChoices = [{ id: 'obrigatoria', type: 'fixed_interest_payment', playerId: 0, options: ['full'], amount: 8 }];
+  const committed = [];
+  const { engine, BossBuracoBot: Bot } = createBattleEngine(state, {
+    newActionId: () => 'juros', commitState: async () => committed.push(state.lastAction?.type),
+  });
+
+  await Bot.playTurn(state, 0, engine);
+  assert.equal(state.finished, true);
+  assert.equal(state.boss.result?.reason, 'max_debt');
+  assert.equal(await engine.executeDrawStock(0), false);
+  assert.equal(state.stock.length, 3);
+  assert.deepEqual(state.players[0].hand.map(c => c.id), ['spare']);
+  assert.deepEqual(committed, ['bossChoice']);
+});
 
 test('Dominadora 409214/63: a Suja executada não autoriza uma batida ficticiamente letal', async () => {
   const { state, engine, Bot, player, index, actions } = resume(409214, 63);

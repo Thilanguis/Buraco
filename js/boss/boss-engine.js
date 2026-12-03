@@ -821,7 +821,7 @@ export function validateBossMeldPlay(gameState, playerId, cardsToPlay = [], inco
   if (boss.id === 'nehelenia') {
     const intent = boss.currentIntent;
     if (intent?.abilityId === 'mirrored_meld' && intent.payload?.targetPlayerId === playerId && !intent.payload?.resolved && !intent.payload?.realChosen) {
-      return { allowed: false, message: 'Jogo Espelhado: escolha primeiro qual dos dois reflexos é o jogo verdadeiro.' };
+      return { allowed: false, requiresMirrorChoice: true, message: 'Jogo Espelhado: escolha primeiro qual dos dois reflexos é o jogo verdadeiro.' };
     }
     // Siga o Reflexo não bloqueia jogadas: qualquer excesso ou falta é cobrado no fim do segundo turno.
   }
@@ -3422,10 +3422,16 @@ export function resolveNeheleniaMirroredMeldChoice(gameState, playerId, slot, ca
   const card = player?.hand?.find((entry) => entry?.id === cardId);
   const meld = gameState.teams?.[player?.teamId]?.melds?.[intent.payload.meldIndex];
   if (!player || !card || !meld) return { allowed: false, message: 'Carta ou jogo refletido indisponível.' };
+  if (isCardBlockedByBossState(boss, playerId, cardId, 'play')) {
+    return { allowed: false, message: 'Essa carta está bloqueada para jogo e não pode alimentar um reflexo.' };
+  }
+  if (!canBossUseMeld(gameState, playerId, intent.payload.meldIndex)) {
+    return { allowed: false, message: 'O jogo refletido está bloqueado neste turno.' };
+  }
   if (!isValidBossSequence([...(meld || []), card])) return { allowed: false, message: 'Essa carta não encaixa no jogo refletido.' };
-  if (!hasLegalDiscard(gameState, player, [card.id])) return { allowed: false, message: 'Você precisa conservar uma carta livre para encerrar o turno.' };
+  if (player.hand.length === 1 || !hasLegalDiscard(gameState, player, [card.id])) return { allowed: false, message: 'Você precisa conservar uma carta livre para encerrar o turno.' };
   const safety = validateBossMeldPlay(gameState, playerId, [card]);
-  if (!safety.allowed && !/Jogo Espelhado/.test(safety.message || '')) return safety;
+  if (!safety.allowed && !safety.requiresMirrorChoice) return safety;
 
   if (slot === intent.payload.realSlot) {
     intent.payload.realChosen = true;

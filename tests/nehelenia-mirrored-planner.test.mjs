@@ -1,6 +1,6 @@
 import test from'node:test';import assert from'node:assert/strict';import{readFileSync}from'node:fs';
 import{planBossTurn,planBossMirrorChoice}from'../js/boss/boss-bot-strategy.js';
-import{resolveNeheleniaMirroredMeldChoice,validateBossMeldPlay}from'../js/boss/boss-engine.js';
+import{canBossUseMeld,isBossCardBlocked,resolveNeheleniaMirroredMeldChoice,validateBossMeldPlay}from'../js/boss/boss-engine.js';
 import{BossBuracoBot}from'../boss-bot.js';import{fixtureEngine}from'./boss-cooperative-fixture.mjs';
 import{createUndoTransaction,restoreUndoTransaction}from'../js/game/undo-transaction.js';
 const original=JSON.parse(readFileSync(new URL('../docs/metrics/boss-validation-mirrored-meld-repro.json',import.meta.url))).state;
@@ -49,4 +49,34 @@ test('Simultaneous physical-card locks remain authoritative in both hypotheses',
  const s=state(),i=s.currentPlayer;
  for(const c of s.players[i].hand)s.boss.effects.push({id:'nehelenia_fish_dead_card',playerId:s.players[i].id,cardId:c.id});
  assert.equal(planBossMirrorChoice(s,i).best,null);
+});
+
+for (const type of ['nehelenia_fish_dead_card', 'nehelenia_illusion_lock', 'nehelenia_meld_lock']) {
+ test(`O resolvedor rejeita ${type} nos dois reflexos sem mover carta ou cobrar penalidade`, () => {
+  for (const real of [true, false]) {
+   const s = state(), i = s.currentPlayer, p = s.players[i];
+   const { payload } = s.boss.currentIntent;
+   const id = planBossMirrorChoice(s, i).best.move.cardIds[0];
+   s.boss.effects.push({ id: type, playerId: p.id, cardId: id, teamId: p.teamId, meldIndex: payload.meldIndex, meldId: payload.meldId });
+   if (type === 'nehelenia_meld_lock') assert.equal(canBossUseMeld(s, p.id, payload.meldIndex), false);
+   else assert.equal(isBossCardBlocked(s, p.id, id, 'play'), true);
+   const hand = structuredClone(p.hand), stock = structuredClone(s.stock), danger = s.boss.danger;
+   const slot = real ? payload.realSlot : payload.realSlot === 'left' ? 'right' : 'left';
+   assert.equal(resolveNeheleniaMirroredMeldChoice(s, p.id, slot, id).allowed, false);
+   assert.deepEqual(p.hand, hand);
+   assert.deepEqual(s.stock, stock);
+   assert.equal(s.boss.danger, danger);
+   assert.equal(s.boss.currentIntent.payload.resolved, false);
+   assert.notEqual(s.boss.currentIntent.payload.realChosen, true);
+  }
+ });
+}
+
+test('O Jogo Espelhado conserva um descarte se o reflexo estiver errado', () => {
+ const s = state(), i = s.currentPlayer, p = s.players[i];
+ const id = planBossMirrorChoice(s, i).best.move.cardIds[0];
+ p.hand = p.hand.filter(c => c.id === id);
+ const slot = s.boss.currentIntent.payload.realSlot === 'left' ? 'right' : 'left';
+ assert.equal(resolveNeheleniaMirroredMeldChoice(s, p.id, slot, id).allowed, false);
+ assert.deepEqual(p.hand.map(c => c.id), [id]);
 });

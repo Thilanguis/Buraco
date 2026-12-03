@@ -1034,6 +1034,7 @@ export function rankBossDiscardPickups(state,botIndex,{maxCandidates=64}={}) {
     const result={intent:destination.meldIndex==null?{wants:true,action:'new',handIndexes:destination.handCardIds.map(id=>p.hand.findIndex(c=>c.id===id))}
       :{wants:true,action:'extend',meldIndex:destination.meldIndex,handIndexes:destination.handCardIds.map(id=>p.hand.findIndex(c=>c.id===id))},
       quote,score, useful, isolated,diagnostics:{deadlineDelta,plannedDiscardCardId:projected.discardCardId || null,isolationPenalty,naturalBonus:terms.naturalBonus,
+        pickupVictory:played.boss.result?.victory===true || (played.boss.defeated===true && !played.boss.result),
         wildcardPenalty:terms.wildcard.total,...terms.wildcard,objective:objectiveDiagnostic(baseline.state,projected.state,s.boss.currentIntent?.abilityId),acquiredCount:quote.count,
         acquiredHandValue:cooperativeHandValue(after.hand,board)-cooperativeHandValue(p.hand.filter(c=>!destination.handCardIds.includes(c.id)),board),
         cleanPotentialDelta:teamFutureValue(board)-teamFutureValue(team.melds)}};
