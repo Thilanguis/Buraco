@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
 const [app, worker] = await Promise.all([
@@ -41,4 +42,47 @@ test('apresentação de atualização preserva o contador antigo sem antecipar a
   assert.match(promptBlock, /Mesa pronta!/);
   assert.match(promptBlock, /setTimeout\(requestAndWaitForActivation, 600\)/);
   assert.doesNotMatch(promptBlock, /localStorage\.setItem\('buraco_current_version'/);
+});
+
+test('falha de cache nunca descarta uma resposta válida e offline mantém fallback', async () => {
+  const handlers = new Map();
+  let offline = false;
+  let storageError = false;
+  let cacheEntry;
+  runInNewContext(worker, {
+    self: { location: { origin: 'https://buraco.test' }, addEventListener: (name, handler) => handlers.set(name, handler) },
+    fetch: async () => {
+      if (offline) throw new Error('offline');
+      return new Response('Resposta da rede');
+    },
+    caches: {
+      match: async () => {
+        if (storageError) throw new Error('Cache indisponível');
+        return cacheEntry?.clone();
+      },
+      open: async () => ({
+        put: async () => { throw new Error('QuotaExceededError'); },
+      }),
+    },
+    URL, Request, Response, Headers, console: { warn() {} },
+  });
+  const request = (path, mode = 'cors') => {
+    let response;
+    handlers.get('fetch')({
+      request: { url: 'https://buraco.test/' + path, method: 'GET', mode, headers: new Headers() },
+      respondWith(value) { response = value; },
+    });
+    return response;
+  };
+  for (const path of ['app.js', 'assets/pic.png']) {
+    assert.equal(await (await request(path)).text(), 'Resposta da rede');
+  }
+  assert.equal(await (await request('?game=local', 'navigate')).text(), 'Resposta da rede');
+  storageError = true;
+  assert.equal((await request('assets/pic.png')).status, 200);
+  offline = true;
+  assert.equal((await request('app.js')).status, 503);
+  storageError = false;
+  cacheEntry = new Response('Cache disponível');
+  assert.equal(await (await request('app.js')).text(), 'Cache disponível');
 });

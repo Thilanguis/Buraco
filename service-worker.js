@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v315';
+const CACHE_NAME = 'buraco-v320';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',
@@ -180,8 +180,17 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))));
-  self.clients.claim();
+  event.waitUntil(
+    (async () => {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((key) => key.startsWith('buraco-v') && key !== CACHE_NAME).map((key) => caches.delete(key)));
+      } catch (error) {
+        console.warn('[SW] Falha ao limpar versões antigas do cache:', error);
+      }
+      await self.clients.claim();
+    })(),
+  );
 });
 
 self.addEventListener('message', (event) => {
@@ -194,6 +203,27 @@ function unavailableResponse() {
     statusText: 'Service Unavailable',
     headers: new Headers({ 'Content-Type': 'text/plain; charset=utf-8' }),
   });
+}
+
+async function readCached(key) {
+  try {
+    return await caches.match(key, { cacheName: CACHE_NAME });
+  } catch {
+    return undefined;
+  }
+}
+
+async function fetchAndCache(request, key) {
+  const response = await fetch(request);
+  if (response.ok) {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(key, response.clone());
+    } catch (error) {
+      console.warn('[SW] Resposta online disponível, mas não armazenada:', error);
+    }
+  }
+  return response;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -212,37 +242,15 @@ self.addEventListener('fetch', (event) => {
   const isAppCode = /\.(?:css|html|js|json|webmanifest)$/i.test(url.pathname);
 
   if (isNavigation || isAppCode) {
-    event.respondWith(
-      fetch(request)
-        .then(async (response) => {
-          if (response.ok) {
-            const cacheKey = isNavigation ? './index.html' : request;
-            const cache = await caches.open(CACHE_NAME);
-            await cache.put(cacheKey, response.clone());
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cached = isNavigation ? await caches.match('./index.html') : await caches.match(request);
-          return cached || unavailableResponse();
-        }),
-    );
+    const key = isNavigation ? './index.html' : request;
+    event.respondWith(fetchAndCache(request, key).catch(async () => (await readCached(key)) || unavailableResponse()));
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    readCached(request).then((cached) => {
       if (cached) return cached;
-
-      return fetch(request)
-        .then(async (response) => {
-          if (response.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            await cache.put(request, response.clone());
-          }
-          return response;
-        })
-        .catch(() => unavailableResponse());
+      return fetchAndCache(request, request).catch(() => unavailableResponse());
     }),
   );
 });
