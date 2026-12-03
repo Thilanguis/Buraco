@@ -271,7 +271,7 @@ try {
       }), 'protection appended to the right, without overlaying HP or overflowing');
     }
     await page.evaluate(()=>{for(const d of window.sampleState.boss.combatEntities){d.hp=0;d.status='dead';}window.renderSample();});
-    assert.equal(await page.locator('.castle-daughter.is-dead').count(),3);assert.equal(await page.locator('#castleFury').innerText(),'FÚRIA FINAL');assert.ok(await page.locator('#castleBloodLink').isHidden());
+    assert.equal(await page.locator('.castle-daughter.is-dead').count(),3);assert.equal(await page.locator('#castleFury .castle-fury-label').innerText(),'FÚRIA FINAL');assert.ok(await page.locator('#castleBloodLink').isHidden());
     await activate('#castleFury');assert.match(await page.locator('#bossIntentHelpText').innerText(),/cura da Lady \+30% e \+6 Sede/);await page.keyboard.press('Escape');
     await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>window.resetSample());
     const chipStyles=await page.evaluate(()=>{

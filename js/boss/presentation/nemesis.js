@@ -25,39 +25,64 @@ function compact({ gameState, intent, helpers = {} }) {
   const target = gameState.players.find((player) => player.id === payload.targetPlayerId)?.name || '';
   const label = (id) => helpers.cardLabelAnywhere?.(gameState, id) || id;
   const names = (payload.cardIds || []).map(label).join(' · ');
-  const who = target.slice(0, 16);
+  const who = target || 'Jogador';
   const current = payload.objectiveVersion === 2;
-  const partner = gameState.players.find(player => player.id === payload.partnerPlayerId)?.name.slice(0, 16) || 'Parceiro';
+  const partner = gameState.players.find(player => player.id === payload.partnerPlayerId)?.name || 'Parceiro';
+  if (intent.abilityId === 'omega_outbreak') {
+    const boss = gameState.boss;
+    const expiresRound = boss.omegaBuff?.expiresRound ?? boss.roundNumber + 1;
+    const projectedBoss = { ...boss, omegaBuff: { expiresRound } };
+    const extra = projectNemesisInfection(projectedBoss, 1, { failure: true }).omegaAmount;
+    return {
+      instruction: `Até o fim da rodada ${expiresRound}, falhar nos objetivos S.T.A.R.S. ou de Tentáculos aumenta a punição de Infecção.`,
+      progress: `Infecção atual: ${boss.danger}/100 · Bônus por falha: +${extra} Infecção.`,
+      summaryRows: [
+        { label: 'Abaixo de 50', value: '+2 Infecção', tone: 'low', active: extra === 2 },
+        { label: 'De 50 a 74', value: '+4 Infecção', tone: 'medium', active: extra === 4 },
+        { label: 'A partir de 75', value: '+6 Infecção', tone: 'high', active: extra === 6 },
+      ],
+      consequence: 'Exemplo: não causar dano ao Nemesis na Caçada ou não jogar a carta marcada no Tentáculo.\nCumprir o objetivo evita a punição. O Surto não aumenta a Infecção sozinho.',
+    };
+  }
+  if (intent.abilityId === 'horde_invasion') {
+    const kind = payload.entryKind;
+    const entity = gameState.boss.combatEntities?.find(item => item.id === payload.entityId);
+    const zombie = entity?.name || ({ grabber: 'Agarrador', infected: 'Infectado', devourer: 'Devorador' })[kind] || 'Zumbi';
+    const required = kind === 'grabber' ? 1 : kind === 'infected' ? 2 : 3;
+    const done = kind === 'grabber' ? (payload.exitedCardIds || []).length : kind === 'infected' ? (payload.contributionCardIds || []).length : (payload.devourerCardIds || []).length;
+    const goal = kind === 'grabber' ? `${who}, jogue ou descarte ${names || 'a carta marcada'} neste turno.` : kind === 'infected' ? 'Equipe, adicione 2 cartas válidas aos jogos nesta rodada.' : 'Adicione 3 cartas aos jogos existentes nesta rodada.';
+    return {
+      category: kind === 'grabber' ? 'Objetivo do turno' : 'Objetivo da rodada',
+      instruction: `O ${zombie} está invadindo!\n${goal}`,
+      progress: done >= required ? 'Objetivo cumprido.' : required > 1 ? `${done} de ${required} cartas adicionadas.` : '',
+      consequence: `Sucesso: o ${zombie} será repelido.\nFalha: o ${zombie} permanecerá na batalha.`,
+    };
+  }
   const instruction = {
-    horde_invasion: payload.entryKind === 'grabber' ? `${who}: jogue/descarte a carta marcada.` : payload.entryKind === 'infected' ? 'Equipe: contribua 2 cartas nesta rodada.' : 'Alimente jogos existentes com 3 cartas nesta rodada.',
     stars_hunt: current ? `${who}: cause dano direto ao Nemesis.` : `${who}: contribua 1 carta neste turno.`,
-    infectious_tentacle: current ? `${who}: jogue 1 marcada; descarte custa menos.` : `${who}: jogue/descarte 1 marcada.`,
-    tentacle_barrage: `${who}: jogue/descarte 2 marcadas.`,
-    stars_extermination: current ? `${who}: ataque Nemesis · ${partner}: Jogo ${payload.partnerMeldIndex + 1}.` : `${who}: contribua E resolva a segunda carta.`,
-    contaminated_zone: `${who}: Lixo permitido, custa +6 Infecção.`,
+    infectious_tentacle: current ? `${who}, jogue uma das cartas marcadas. Descartar reduz a punição.` : `${who}, jogue ou descarte uma das cartas marcadas neste turno.`,
+    tentacle_barrage: `${who}, jogue ou descarte duas das cartas marcadas neste turno.`,
+    stars_extermination: current ? `${who}, cause dano direto ao Nemesis. ${payload.partnerContributed ? `${partner} já cumpriu seu objetivo.` : `${partner}, adicione uma carta ao jogo marcado S.T.A.R.S. nesta rodada.`}` : `${who}, adicione uma carta a um jogo e jogue ou descarte a segunda carta marcada.`,
+    contaminated_zone: `${who}, comprar do Lixo neste turno aumenta a Infecção em 6.`,
     horde_command: hordeCommandPresentation(gameState.boss, intent).instruction,
-    rocket_launcher: `Jogo ${payload.meldIndex + 1}: +${payload.infectionCost} Infecção por carta nova.`,
+    rocket_launcher: `Cada carta nova no Jogo ${payload.meldIndex + 1} aumenta a Infecção em ${payload.infectionCost || 0}.`,
     parasite_regeneration: 'Cura de 100 HP em um zumbi vivo e ferido.',
     viral_reanimation: 'Um cadáver retorna com 50% do HP.',
-    omega_outbreak: 'O Surto aumenta a Infecção causada por falhas.',
   }[intent.abilityId] || 'Efeito do Nemesis ativo.';
-  const progress = intent.abilityId === 'horde_invasion' ? `${gameState.boss.combatEntities.find((entity) => entity.id === payload.entityId)?.name || ''} · ${payload.entryKind === 'grabber' ? `${payload.exitedCardIds.length}/1 saída` : payload.entryKind === 'infected' ? `${payload.contributionCardIds.length}/2 cartas` : `${(payload.devourerCardIds || []).length}/3 cartas`}`
-    : intent.abilityId === 'infectious_tentacle' && current ? payload.playedMarkedCardIds?.length ? 'Marcada jogada · completo' : payload.exitedCardIds?.length ? 'Marcada descartada · parcial' : 'Nenhuma marcada resolvida'
-      : payload.required ? `${(payload.exitedCardIds || []).length}/${payload.required} saídas legais`
+  const progress = intent.abilityId === 'infectious_tentacle' && current ? payload.playedMarkedCardIds?.length ? 'Objetivo cumprido: carta jogada.' : payload.exitedCardIds?.length ? 'Objetivo parcial: carta descartada.' : 'Nenhuma carta marcada foi utilizada.'
+      : payload.required ? `${(payload.exitedCardIds || []).length} de ${payload.required} cartas resolvidas`
     : intent.abilityId === 'stars_extermination' ? current
-      ? `${payload.directDamage >= payload.requiredDamage ? '✓' : '○'} Dano direto · ${payload.partnerContributed ? '✓' : '○'} Jogo ${payload.partnerMeldIndex + 1}`
+      ? `${payload.directDamage >= payload.requiredDamage ? '✓' : '○'} Dano direto · ${payload.partnerContributed ? '✓' : '○'} Carta no jogo marcado`
       : `${payload.contributed ? '✓' : '○'} Contribuição · ${payload.secondExited ? '✓' : '○'} Segunda carta: ${label(payload.secondCardId)}`
       : intent.abilityId === 'stars_hunt' ? current ? `${payload.directDamage || 0} HP de dano direto` : payload.contributed ? 'Contribuição cumprida' : 'Contribuição pendente' : '';
   const consequence = {
-    horde_invasion: 'Sucesso: repele · Falha: zumbi permanece',
     horde_command: hordeCommandPresentation(gameState.boss, intent).consequence,
-    parasite_regeneration: 'Cura: até +100 HP',
-    viral_reanimation: 'Retorna com 50% do HP',
-    rocket_launcher: `Cada carta: +${payload.infectionCost || 0} Infecção`,
-    contaminated_zone: 'Lixo: +6 Infecção por retirada',
-    omega_outbreak: 'Quanto maior a Infecção, pior a punição',
+    parasite_regeneration: '',
+    viral_reanimation: '',
+    rocket_launcher: '',
+    contaminated_zone: 'Comprar do Monte evita essa punição.',
   }[intent.abilityId] || (offensiveIds.has(intent.abilityId) ? `Falha: +${getNemesisObjectiveOutcome(gameState.boss, intent).applied} Infecção` : '');
-  return { instruction, progress: names ? `${names}\n${progress}` : progress, consequence };
+  return { instruction, progress: names ? `Cartas marcadas: ${names}${progress ? `\n${progress}` : ''}` : progress, consequence };
 }
 export const nemesisBossPresentation = Object.freeze({
   id: 'nemesis', feminine: false,
@@ -103,12 +128,12 @@ export const nemesisBossPresentation = Object.freeze({
       stars_hunt: current ? `${target}: cause qualquer dano positivo à vida do Nemesis até o fim do seu turno. Selecione Nemesis como alvo; dano em zumbis não conta. Este alvo S.T.A.R.S. fica fixo até a resolução.` : `${target}: adicione 1 carta legal a um jogo neste turno. Descarte não vale.`,
       infectious_tentacle: current ? `${target}: jogue uma das duas cartas marcadas até o fim do turno para evitar a punição. Se apenas descartar uma, a punição será menor. Deixar as duas na mão custa mais Infecção. A barra mostra os valores com os efeitos ativos.` : `${target}: jogue ou descarte uma das duas cartas marcadas neste turno.`,
       tentacle_barrage: `${target}: jogue ou descarte 2 das 3 marcadas neste turno.`,
-      stars_extermination: current ? `Até o fim da rodada: ${target} causa dano direto ao Nemesis; ${partner} adiciona uma carta legal ao Jogo ${payload.partnerMeldIndex + 1}, que já existia no anúncio. Os papéis não mudam. Ambos: sem punição; só um: +8; nenhum: +16 Infecção, mais os bônus ativos uma vez. Zumbis e descarte não cumprem esses objetivos.` : `${target}: adicione 1 carta a um jogo E jogue/descarte a segunda marcada neste turno.`,
+      stars_extermination: current ? `Até o fim da rodada: ${target} causa dano direto ao Nemesis; ${partner} adiciona uma carta legal ao jogo marcado S.T.A.R.S. (Jogo ${payload.partnerMeldIndex + 1}), que já existia no anúncio. Os papéis não mudam. Ambos: sem punição; só um: +8; nenhum: +16 Infecção, mais os bônus ativos uma vez. Zumbis e descarte não cumprem esses objetivos.` : `${target}: adicione 1 carta a um jogo E jogue/descarte a segunda marcada neste turno.`,
       contaminated_zone: `${target}: cada retirada legal do Lixo custa +6 Infecção neste turno. Agarrador continua valendo.`,
       rocket_launcher: `Cada carta nova adicionada à Zona de Impacto custa +${payload.infectionCost || (gameState.boss.phase === 3 ? 12 : 10)} Infecção nesta rodada. Jogar várias juntas soma os custos. Não bloqueia o jogo.`,
       parasite_regeneration: 'Cura 100 HP do zumbi vivo com menor percentual de HP. Não ultrapassa o HP máximo.',
       viral_reanimation: 'Um zumbi derrotado volta com metade da vida; na fase final, volta Mutado. Acontece uma vez por fase, e cada zumbi só pode reviver uma vez na batalha. Zumbis expulsos não são revividos.',
-      omega_outbreak: 'Até o fim da próxima rodada, cada falha causa Infecção extra: 2 se a barra estiver abaixo de 50, 4 entre 50 e 74, ou 6 a partir de 75. O Surto não aumenta a barra ao ser anunciado.',
+      omega_outbreak: 'Até o fim da próxima rodada, o Surto aumenta as punições por objetivos incompletos da Caçada S.T.A.R.S., do Tentáculo Infeccioso, da Barragem de Tentáculos e do Extermínio S.T.A.R.S. Falhas parciais que já causam Infecção também contam.\nAbaixo de 50: +2 Infecção.\nDe 50 a 74: +4 Infecção.\nA partir de 75: +6 Infecção.\nNão aumenta a Infecção ao ser anunciado. Falhar na Invasão da Horda ou pagar o custo da Zona Contaminada ou de Impacto não ativa o bônus.',
     }[intent.abilityId] || intent.description;
     let composition = '';
     if (offensiveIds.has(intent.abilityId)) {

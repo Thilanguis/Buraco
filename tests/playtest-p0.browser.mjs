@@ -304,7 +304,7 @@ try{
       await a.locator('#handContainer [data-item-type="explosive"]').tap();assert.equal(await a.locator('.castle-use-item.is-applying').count(),1);
       await a.locator('[data-entity-id="bela"] .boss-combat-card-target').click();
       await b.waitForFunction(()=>p0.state().boss.combatEntities[0].sacrificedCards.length===1);
-      assert.equal(await b.evaluate(()=>p0.state().boss.combatEntities[0].hp),350);
+      assert.equal(await b.evaluate(()=>p0.state().boss.combatEntities[0].hp),290);
       await a.evaluate(async()=>{p0.undo();await p0.share();});
       assert.equal(await b.evaluate(()=>p0.state().boss.combatEntities[0].hp),500);
       // Both humans use a flask on Cassandra on successive turns.
@@ -324,7 +324,7 @@ try{
       assert.equal(await a.locator('.castle-daughter.is-frozen').first().evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
       await a.emulateMedia({reducedMotion:'no-preference'});
       await b.evaluate(()=>p0.reload());
-      assert.equal(await b.evaluate(()=>p0.state().boss.combatEntities[1].maxHp),300);
+      assert.equal(await b.evaluate(()=>p0.state().boss.combatEntities[1].maxHp),180);
       // Legitimate disablement is explained; it must not select/consume a card.
       await b.evaluate(()=>{p0.state().hasDrawnThisTurn=false;p0.render();});
       await b.locator('#handContainer [data-item-type="relic"]').tap();

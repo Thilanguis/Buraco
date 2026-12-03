@@ -120,7 +120,7 @@ export const bankerBossPresentation = Object.freeze({
 
     const compactProgress = () => {
       if (intent.abilityId === 'maintenance_fee') return maintenanceFeeProgress();
-      if (intent.abilityId === 'suit_audit') return objectiveProgress(payload.progress || 0, payload.required || 1, 'active');
+      if (intent.abilityId === 'suit_audit') return `${payload.progress || 0} de ${payload.required || 1} cartas jogadas.`;
       if (intent.abilityId === 'credit_limit') {
         const limit = boss.creditLimit || payload;
         const counted = new Set(limit.countedCardIds || []).size;
@@ -144,14 +144,14 @@ export const bankerBossPresentation = Object.freeze({
         const fullDebt = payload.fullDebt ?? payload.amount;
         const guaranteedDebt = payload.guaranteedDebt ?? payload.collateralAmount;
         const interestStep = payload.interestStep ?? (intent.announcedPhase === 3 ? 3 : 2);
-        return { instruction: `${holder}: escolha Integral ou Cofre.`, progress: `Integral +${fullDebt} · Cofre +${guaranteedDebt}`, consequence: `Adiar Cofre: +${interestStep}/turno` };
+        return { instruction: `${holder}, escolha pagar integralmente ou guardar uma carta no Cofre.`, progress: `Integral: +${fullDebt} Dívida. Cofre: +${guaranteedDebt} Dívida.`, consequence: `Cada compra do Monte adia o resgate e aumenta seu custo em ${interestStep} de Dívida.` };
       }
       case 'maintenance_fee':
-        return { instruction: 'Coloque as cartas FINANCIADAS em jogos.', progress: compactProgress(), consequence: `Não usar: +${payload.financedDebt ?? (intent.announcedPhase === 3 ? 7 : 5)} Dívida/carta` };
+        return { instruction: 'Use as cartas Financiadas em jogos até o fim do turno.', progress: compactProgress(), consequence: `Cada carta financiada não usada aumenta a Dívida em ${payload.financedDebt ?? (intent.announcedPhase === 3 ? 7 : 5)}.` };
       case 'credit_block':
-        return { instruction: '🔒 Lixo bloqueado.', progress: '', consequence: 'Até virar a rodada' };
+        return { instruction: '🔒 Lixo bloqueado.', progress: '', consequence: 'Use o Monte até o início da próxima rodada.' };
       case 'suit_audit':
-        return { instruction: `Baixe ${payload.required} de ${payload.suitLabel}.`, progress: compactProgress(), consequence: `Falha: +${payload.failureDelta} Dívida` };
+        return { instruction: `Joguem ${payload.required} cartas de ${payload.suitLabel} até o fim da rodada.`, progress: compactProgress(), consequence: `Falha: +${payload.failureDelta} Dívida` };
       case 'pledge':
         return { instruction: `🔒 Jogo ${Number(payload.meldIndex) + 1} bloqueado.`, progress: '', consequence: 'Até a cobrança' };
       case 'compound_interest': {
@@ -163,7 +163,7 @@ export const bankerBossPresentation = Object.freeze({
         const warningDebt = payload.warningDebt ?? (phase3 ? 12 : 10);
         const dangerDebt = payload.dangerDebt ?? (phase3 ? 16 : 14);
         const currentDebt = total <= safeMax ? safeDebt : total <= warningMax ? warningDebt : dangerDebt;
-        return { instruction: `Equipe: ${total} cartas na mão.`, progress: '', consequence: `Agora: +${currentDebt} Dívida` };
+        return { instruction: `Equipe: ${total} cartas na mão.`, progress: '', consequence: `Com essa quantidade de cartas, a cobrança prevista é de +${currentDebt} Dívida.` };
       }
       case 'credit_limit': {
         const limit = boss.creditLimit || payload;
@@ -171,10 +171,10 @@ export const bankerBossPresentation = Object.freeze({
         const allowance = limit.allowance || payload.allowance || 0;
         const chargedDebt = Number(limit.chargedDebt) || 0;
         const maxCharge = limit.maxCharge || payload.maxCharge || 0;
-        return { instruction: `Cartas da mão usadas: ${counted}/${allowance} sem custo.`, progress: '', consequence: counted > allowance ? `+${chargedDebt} Dívida · teto +${maxCharge}` : 'Sem cobrança' };
+        return { instruction: `A equipe pode usar ${allowance} cartas sem cobrança. Já usou ${counted}.`, progress: '', consequence: counted > allowance ? `Dívida aplicada: +${chargedDebt}. Limite da cobrança: +${maxCharge} Dívida.` : 'Sem cobrança' };
       }
       case 'discard_surcharge':
-        return { instruction: `1ª retirada do Lixo: +${payload.amount} Dívida.`, progress: '', consequence: 'Monte evita a cobrança' };
+        return { instruction: `A primeira retirada do Lixo aumenta a Dívida em ${payload.amount}.`, progress: '', consequence: 'Monte evita a cobrança' };
       default:
         return null;
     }
@@ -259,14 +259,14 @@ export const bankerBossPresentation = Object.freeze({
         ]),
         instruction: `${target} escolhe como pagar o contrato.`,
         progress: `Integral agora: +${choice.amount} Dívida`,
-        consequence: `Cofre: +${choice.collateralAmount} inicial · +${choice.interestStep || 2} por adiamento`,
+        consequence: `Cofre: o resgate começa em +${choice.collateralAmount} Dívida e encarece ${choice.interestStep || 2} a cada compra adiada.`,
       };
     }
     return {
       category: 'Escolha obrigatoria agora', name: 'Garantia do Cofre', speech: '', description: '',
       details: detailFields([['Titular', target], ['Resgate', 'substitui sua compra e cobra a Dívida acumulada']]),
       instruction: `${target}: escolha a carta que ficará no Cofre.`,
-      progress: 'A carta escolhida ficará no Cofre',
+      progress: '',
       consequence: `O resgate começa em +${choice.collateralAmount} Dívida`,
     };
   },

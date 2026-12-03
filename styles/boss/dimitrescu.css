@@ -14,9 +14,6 @@ body[data-boss-id='dimitrescu'] #castleBloodLink button { flex:0 0 auto; width:1
 body[data-boss-id='dimitrescu'] #castleFury { position:absolute; right:10px; top:10px; z-index:5; width:auto; height:auto; margin:0; font-size:10px; font-weight:900; color:#ffddad; background:#2d080ce6; border:1px solid #d39962; border-radius:5px; padding:4px 7px; }
 body[data-boss-id='dimitrescu'] #castleDaggerLink { position:absolute; top:auto; bottom:10px; right:10px; z-index:6; width:auto; height:auto; min-width:0; margin:0; padding:2px 5px; font-size:8px; color:#ffd1d9; border:1px solid #e5728a; background:#3b101be8; }
 body[data-boss-id='dimitrescu'] .castle-passive-indicator.is-debuffed::before { content:'↓ '; color:#a8d6ff; }
-body[data-boss-id='dimitrescu'] #bossHud[data-fury='1'] .boss-portrait { box-shadow:0 0 15px #ca183844; }
-body[data-boss-id='dimitrescu'] #bossHud[data-fury='2'] .boss-portrait { box-shadow:0 0 22px #eb254a66; }
-body[data-boss-id='dimitrescu'] #bossHud[data-fury='3'] .boss-portrait { box-shadow:0 0 30px #ff365a99; }
 body[data-boss-id='dimitrescu'] #dimitrescuCastlePanel { width:var(--boss-stage-width); position:relative; z-index:31; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:6px auto 10px; }
 body[data-boss-id='dimitrescu'] .castle-daughter { box-sizing:border-box; position:relative; width:100%; min-width:0; min-height:150px; height:auto; overflow:hidden; aspect-ratio:8/3; color:#ffe5dc; }
 body[data-boss-id='dimitrescu'] .castle-daughter > .boss-combat-portrait { position:absolute; inset:0; width:100%; min-height:0; height:100%; object-fit:cover; object-position:center; }
@@ -449,4 +446,58 @@ body[data-boss-id='dimitrescu'] .boss-portrait.boss-dimitrescu-phase-shift img {
     transform-origin: 50% 50%;
   }
 }
-\n\n/* Ajuste cromático do chip de fase no HUD panorâmico da Dimitrescu. */\n@media (min-width: 1101px) {\n  body.boss-mode[data-boss-id='dimitrescu'] #bossPhase {\n    background: rgba(19, 4, 8, 0.72);\n  }\n}\n
+
+
+/* Ajuste cromático do chip de fase no HUD panorâmico da Dimitrescu. */
+@media (min-width: 1101px) {
+  body.boss-mode[data-boss-id='dimitrescu'] #bossPhase {
+    background: rgba(19, 4, 8, 0.72);
+  }
+}
+
+
+/* Dois cartões independentes; etiqueta original acima, ECG abaixo. */
+body[data-boss-id='dimitrescu'] #castleFuryStack {
+  position:absolute; top:10px; right:10px; z-index:5; display:grid;
+  gap:4px; width:max-content; min-width:84px; max-width:calc(100% - 20px);
+  pointer-events:none;
+}
+body[data-boss-id='dimitrescu'] #castleFuryStack #castleFury {
+  position:static; width:100%; min-width:0; box-sizing:border-box;
+  display:block; text-align:center; white-space:nowrap; pointer-events:auto;
+}
+body[data-boss-id='dimitrescu'] #castleFuryHeart {
+  display:grid; gap:2px; padding:4px 5px 3px; box-sizing:border-box;
+  background:#2d080ce6; border:1px solid #d39962; border-radius:5px;
+  --castle-heart-color:#e7b2a2; color:#ffddad; pointer-events:none;
+}
+body[data-boss-id='dimitrescu'] #castleFuryHeart[data-level='1'] {--castle-heart-color:#f3a38e;}
+body[data-boss-id='dimitrescu'] #castleFuryHeart[data-level='2'] {--castle-heart-color:#ff8f7c;}
+body[data-boss-id='dimitrescu'] #castleFuryHeart[data-level='3'] {--castle-heart-color:#ffb0a0;}
+body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-trace {
+  display:block; height:26px; width:100%; min-width:0; overflow:hidden; border-radius:2px;
+  background:
+    linear-gradient(#aa69521c 1px,transparent 1px) 0 0/100% 7px,
+    linear-gradient(90deg,#aa69521c 1px,transparent 1px) 0 0/10px 100%,
+    #18080ce6;
+}
+body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-trace svg {width:100%;height:100%;display:block;}
+body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-trace path {
+  fill:none;stroke:var(--castle-heart-color);stroke-width:1.25px;stroke-linecap:round;stroke-linejoin:round;
+}
+body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-sweep-head {fill:#ffeddf;}
+body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-bpm {
+  display:block;text-align:center;white-space:nowrap;font-size:8px;font-weight:700;line-height:1.1;
+  font-variant-numeric:tabular-nums;color:#e6c4ab;
+}
+body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-bpm-number {
+  font-size:15px;font-weight:900;color:var(--castle-heart-color);
+}
+@media(max-width:600px) {
+  body[data-boss-id='dimitrescu'] #castleFuryStack {right:3px;top:3px;min-width:65px;max-width:calc(100% - 6px);gap:2px;}
+  body[data-boss-id='dimitrescu'] #castleFuryStack #castleFury {padding:2px 3px;font-size:8px;}
+  body[data-boss-id='dimitrescu'] #castleFuryHeart {padding:2px 3px;gap:1px;}
+  body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-trace {height:16px;}
+  body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-bpm-number {font-size:11px;}
+  body[data-boss-id='dimitrescu'] #castleFuryHeart .castle-fury-bpm {font-size:7px;}
+}

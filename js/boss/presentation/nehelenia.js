@@ -148,25 +148,25 @@ export const neheleniaBossPresentation = Object.freeze({
     const payload = intent.payload || {};
     const target = playerName(gameState, payload.targetPlayerId);
     switch (intent.abilityId) {
-      case 'false_image': return { instruction: `${target}: ache o reflexo real.`, progress: dreamMirrorSummary(gameState), consequence: 'Erro: carta presa 1 turno' };
-      case 'mirrored_meld': return { instruction: `${playerName(gameState, payload.targetPlayerId)}: use 1 carta no reflexo.`, progress: mirrorProgress(gameState, intent, helpers), consequence: `Erro: Mundo +${neheleniaFailurePoints(payload, intent.abilityId)} · Desorientado` };
-      case 'follow_reflection': return { instruction: `${playerName(gameState, payload.firstPlayerId)} define · ${playerName(gameState, payload.secondPlayerId)} iguala.`, progress: mirrorProgress(gameState, intent, helpers), consequence: `Falha: Mundo +${neheleniaFailurePoints(payload, intent.abilityId)}` };
+      case 'false_image': return { instruction: `${target}: ache o reflexo real.`, progress: dreamMirrorSummary(gameState), consequence: 'Erro: a carta fica bloqueada por um turno.' };
+      case 'mirrored_meld': return { instruction: `${playerName(gameState, payload.targetPlayerId)}: use 1 carta no reflexo.`, progress: mirrorProgress(gameState, intent, helpers), consequence: `Erro: +${neheleniaFailurePoints(payload, intent.abilityId)} no Mundo do Espelho e o jogador fica Desorientado.` };
+      case 'follow_reflection': return { instruction: `${playerName(gameState, payload.firstPlayerId)} define a quantidade de cartas jogadas; ${playerName(gameState, payload.secondPlayerId)} deve igualá-la.`, progress: mirrorProgress(gameState, intent, helpers), consequence: `Falha: +${neheleniaFailurePoints(payload, intent.abilityId)} no Mundo do Espelho.` };
       case 'dream_theft': return { instruction: `${target}: ache o reflexo real.`, progress: dreamMirrorSummary(gameState), consequence: 'Erro: perde o Espelho dos Sonhos' };
-      case 'discard_mirror': return { instruction: `${target}: escolha 1 reflexo do Lixo.`, progress: dreamMirrorSummary(gameState), consequence: `Erro: Mundo +${neheleniaFailurePoints(payload, intent.abilityId)} · Lixo selado` };
-      case 'shattered_mirror': return { instruction: `${target}: ache o único falso.`, progress: dreamMirrorSummary(gameState), consequence: 'Erro: 2 cartas presas 1 turno' };
+      case 'discard_mirror': return { instruction: `${target}, escolha um dos reflexos do Lixo.`, progress: dreamMirrorSummary(gameState), consequence: `Erro: +${neheleniaFailurePoints(payload, intent.abilityId)} no Mundo do Espelho e o Lixo fica selado.` };
+      case 'shattered_mirror': return { instruction: `${target}: ache o único falso.`, progress: dreamMirrorSummary(gameState), consequence: 'Erro: duas cartas ficam bloqueadas por um turno.' };
       case 'mirror_prison': {
         const trapped = playerName(gameState, payload.trappedPlayerId);
         const rescuer = playerName(gameState, payload.rescuerPlayerId);
         const failure = Math.max(0, Number(payload.failureMirrorPoints) || 8);
-        return { instruction: `${trapped} foi preso. ${rescuer}: alimente o Jogo ${Number(payload.meldIndex) + 1}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: `Libertou: sem penalidade · Falhou: +${failure}` };
+        return { instruction: `${trapped} está preso. ${rescuer}, adicione uma carta ao Jogo ${Number(payload.meldIndex) + 1} até o fim da rodada para libertá-lo.`, progress: mirrorProgress(gameState, intent, helpers), consequence: `Sucesso: sem punição.\nFalha: +${failure} no Mundo do Espelho.` };
       }
-      case 'eternal_nightmare': return { instruction: `${target}: acompanhe a ORIGINAL.`, progress: dreamMirrorSummary(gameState), consequence: `Erro: Mundo +${neheleniaFailurePoints(payload, intent.abilityId)}` };
-      case 'tiger_link': return { instruction: 'Alimente os 2 jogos ligados.', progress: mirrorProgress(gameState, intent, helpers), consequence: 'Falha: Mundo +12 · Garras persistem' };
+      case 'eternal_nightmare': return { instruction: `${target}, acompanhe o reflexo original.`, progress: dreamMirrorSummary(gameState), consequence: `Erro: +${neheleniaFailurePoints(payload, intent.abilityId)} no Mundo do Espelho.` };
+      case 'tiger_link': return { instruction: 'Adicione uma carta a cada um dos dois jogos ligados nesta rodada.', progress: mirrorProgress(gameState, intent, helpers), consequence: 'Falha: +12 no Mundo do Espelho e as Garras continuam ativas.' };
       case 'tiger_prey': return { instruction: `${target}: alimente primeiro o Jogo ${Number(payload.meldIndex) + 1}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Até cumprir: outros jogos bloqueados' };
       case 'hawk_suit': return { instruction: `${target}: descarte ${payload.suitLabel || payload.suit}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Errar: Lixo bloqueado' };
-      case 'hawk_watch': return { instruction: `${target}: não alimente o Jogo ${Number(payload.meldIndex) + 1}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Só o alvo é bloqueado' };
-      case 'fish_marked_card': return { instruction: `${target}: use ou descarte ${cardLabelAnywhere(gameState, payload.cardId)}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Falha: vira Reflexo Morto' };
-      case 'fish_inverted': return { instruction: `${target}: alimente um jogo antes de abrir outro.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Persiste até cumprir' };
+      case 'hawk_watch': return { instruction: `${target}: não alimente o Jogo ${Number(payload.meldIndex) + 1}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'O parceiro pode jogar normalmente.' };
+      case 'fish_marked_card': return { instruction: `${target}: use ou descarte ${cardLabelAnywhere(gameState, payload.cardId)}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Falha: a carta marcada se torna um Reflexo Morto.' };
+      case 'fish_inverted': return { instruction: `${target}: alimente um jogo antes de abrir outro.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'A restrição continua até o jogador alimentar um jogo existente.' };
       default: return null;
     }
   },
@@ -207,10 +207,10 @@ export const neheleniaBossPresentation = Object.freeze({
     let instruction = findFake ? `${target}: dois reflexos existem na sua mão e um é falso. Aponte a mentira.` : `${target}: escolha qual reflexo corresponde à imagem verdadeira.`;
     if (choice.type === 'discard_mirror') instruction = `${target}: escolha 1 dos 2 reflexos do Lixo.`;
     if (choice.type === 'dream_theft') instruction = `${target}: reconheça sua carta real antes que Nehelenia roube seu Espelho dos Sonhos.`;
-    if (choice.type === 'eternal_nightmare') instruction = `${target}: acompanhe a ORIGINAL após o embaralhamento.`;
-    const consequence = choice.type === 'dream_theft' ? 'Erro → Mundo +24' : choice.type === 'eternal_nightmare' ? `Erro → Mundo +${neheleniaFailurePoints(choice, choice.type)}` : choice.type === 'discard_mirror' ? `Erro → Mundo +${neheleniaFailurePoints(choice, choice.type)} · Lixo selado` : 'Erro → cartas presas por 1 turno';
+    if (choice.type === 'eternal_nightmare') instruction = `${target}, acompanhe o reflexo original durante o embaralhamento e escolha-o depois.`;
+    const consequence = choice.type === 'dream_theft' ? 'Erro: +24 no Mundo do Espelho.' : choice.type === 'eternal_nightmare' ? `Erro: +${neheleniaFailurePoints(choice, choice.type)} no Mundo do Espelho.` : choice.type === 'discard_mirror' ? `Erro: +${neheleniaFailurePoints(choice, choice.type)} no Mundo do Espelho e o Lixo fica selado.` : 'Erro → cartas presas por 1 turno';
     return {
-      category: 'Escolha obrigatoria agora', name: names[choice.type] || 'Decisao obrigatoria', speech: '', description: '',
+      category: 'Escolha obrigatória agora', name: names[choice.type] || 'Decisão obrigatória', speech: '', description: '',
       details: detailFields([['Alvo', target], ['Reflexos', labels.join(' · ')], ['Regra', findFake ? 'encontre o reflexo falso' : 'encontre a imagem verdadeira']]),
       instruction, progress: labels.map((label) => `◇ ${label}`).join('   '), consequence,
     };

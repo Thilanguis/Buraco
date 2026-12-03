@@ -13,7 +13,7 @@ function preparedPresentation(bossId, abilityId) {
   return { state: prepared.state, presentation: buildBossActionPresentation(prepared.state) };
 }
 
-test('HUD ativo mantém objetivo, progresso e consequência dentro de uma régua compacta', () => {
+test('HUD ativo apresenta mensagens naturais sem fragmentos técnicos', () => {
   for (const boss of getBossDebugCatalog()) {
     for (const ability of boss.abilities) {
       if (MANUAL_ONLY.has(ability.id)) continue;
@@ -21,10 +21,10 @@ test('HUD ativo mantém objetivo, progresso e consequência dentro de uma régua
       const instruction = String(presentation?.instruction || '');
       const progress = String(presentation?.progress || '');
       const consequence = String(presentation?.consequence || '');
-      assert.ok(instruction.length <= 56, `${boss.id}/${ability.id}: instruction ${instruction.length} chars: ${instruction}`);
-      assert.ok(consequence.length <= 44, `${boss.id}/${ability.id}: consequence ${consequence.length} chars: ${consequence}`);
-      assert.ok(progress.length <= 70, `${boss.id}/${ability.id}: progress ${progress.length} chars: ${progress}`);
-      for (const line of progress.split('\n')) assert.ok(line.length <= 46, `${boss.id}/${ability.id}: progress line ${line.length} chars: ${line}`);
+      assert.ok(instruction.trim(), `${boss.id}/${ability.id}: instrução ausente`);
+      for (const field of [instruction, progress, consequence]) {
+        assert.doesNotMatch(field, /\b(?:undefined|NaN|payload)\b|\d+\/\d+ saídas?\b|jogue\/descarte/);
+      }
     }
   }
 });

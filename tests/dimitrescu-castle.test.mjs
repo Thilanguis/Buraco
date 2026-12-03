@@ -328,13 +328,38 @@ test('Fúria não escala a Sede das filhas e regeneração ocorre após as obrig
 test('How dare you toca uma vez por cada morte, nunca em rerender/reload',()=>{
   const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
   const fn=source.slice(source.indexOf('function syncBossResourceSounds('),source.indexOf('\nfunction playBossIntroSoundOnce('));
-  const played=[], flashes=[];
+  const played=[], completed=[];
   const context=vm.createContext({seenBossResourceSoundEventIds:null,bossResourceSoundScope:null,gameId:'test',audioUnlocked:true,audioCtx:null,
-    document:{getElementById:()=>({animate:()=>flashes.push(1)})},window:{matchMedia:()=>({matches:false})},
+    document:{},finishCastleFuryVoice:(_doc,_scope,id)=>completed.push(id),window:{matchMedia:()=>({matches:false})},
     BOSS_SFX:{dimitrescu:{daughterDeath:'clip'}},playSfxClone:clip=>played.push(clip),bossEventIsDimitrescuPhaseChange:()=>false,
     bossEventHealsMatriarch:()=>false,bossEventAddsResource:()=>false,matriarchNatureSoundPairKey:()=>null});
   vm.runInContext(fn,context);const s=game();context.syncBossResourceSounds(s.boss);
   for(const id of ['bela','cassandra','daniela']) {kill(s,id);context.syncBossResourceSounds(s.boss);context.syncBossResourceSounds(s.boss);}
-  assert.deepEqual(played,['clip','clip','clip']);assert.equal(flashes.length,3);
+  assert.deepEqual(played,['clip','clip','clip']);assert.equal(completed.length,3);
   context.seenBossResourceSoundEventIds=null;context.syncBossResourceSounds(JSON.parse(JSON.stringify(s.boss)));assert.equal(played.length,3);
+});
+
+test('Fúria visual aguarda a fala real e libera no fim, erro ou indisponibilidade sem repetir',()=>{
+  const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+  const fn=source.slice(source.indexOf('function syncBossResourceSounds('),source.indexOf('\nfunction playBossIntroSoundOnce('));
+  const played=[], completed=[], timers=new Map();
+  let timerSeq=0, mode='voice';
+  const context=vm.createContext({
+    seenBossResourceSoundEventIds:null,bossResourceSoundScope:null,gameId:'voice-test',audioUnlocked:true,audioCtx:null,
+    document:{},finishCastleFuryVoice:(_doc,scope,id)=>completed.push([scope,id]),
+    BOSS_SFX:{dimitrescu:{daughterDeath:'clip'}},
+    playSfxClone:(_clip,options)=>{if(mode==='muted')return null;const voice=new EventTarget();played.push({voice,options});return voice;},
+    setTimeout:fn=>{const id=++timerSeq;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
+    bossEventIsDimitrescuPhaseChange:()=>false,bossEventHealsMatriarch:()=>false,bossEventAddsResource:()=>false,matriarchNatureSoundPairKey:()=>null
+  });
+  vm.runInContext(fn,context);
+  const s=game();context.syncBossResourceSounds(s.boss);
+  kill(s,'bela');context.syncBossResourceSounds(s.boss);context.syncBossResourceSounds(s.boss);
+  assert.equal(played.length,1);assert.equal(completed.length,0);
+  played[0].voice.dispatchEvent(new Event('ended'));played[0].voice.dispatchEvent(new Event('error'));
+  assert.equal(completed.length,1);assert.equal(timers.size,0);
+  kill(s,'cassandra');context.syncBossResourceSounds(s.boss);assert.equal(completed.length,1);
+  played[1].options.onPlaybackFailure();assert.equal(completed.length,2);assert.equal(timers.size,0);
+  mode='muted';kill(s,'daniela');context.syncBossResourceSounds(s.boss);
+  assert.equal(completed.length,3);assert.equal(played.length,2);
 });

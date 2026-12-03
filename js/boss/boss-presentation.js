@@ -158,14 +158,14 @@ function pendingChoicePresentation(gameState, choice) {
     choice,
     helpers: { playerName, cardLabelAnywhere, detailFields },
   }) || {
-    category: 'Escolha obrigatoria agora',
-    name: 'Decisao obrigatoria',
+    category: 'Escolha obrigatória agora',
+    name: 'Decisão obrigatória',
     speech: '',
     description: '',
-    details: detailFields([['Alvo', playerName(gameState, choice?.playerId)], ['Estado', 'a partida permanece pausada ate a decisao']]),
+    details: detailFields([['Alvo', playerName(gameState, choice?.playerId)], ['Estado', 'a partida permanece pausada até a decisão']]),
     instruction: `${playerName(gameState, choice?.playerId)} precisa decidir antes de a partida continuar.`,
     progress: '',
-    consequence: 'Acoes comuns bloqueadas',
+    consequence: 'Ações comuns bloqueadas',
   };
 }
 
@@ -271,12 +271,12 @@ export function buildBossActionPresentation(gameState) {
     if (isolatedPersistentStatus) return isolatedPersistentStatus;
 
     return {
-      category: 'Acao atual',
+      category: 'Ação atual',
       name: 'Aguardando a virada da rodada',
       speech: 'Aguardem.',
-      description: 'Nenhuma habilidade esta ativa.',
+      description: 'Nenhuma habilidade está ativa.',
       details: [],
-      instruction: 'A proxima acao sera anunciada na nova rodada.',
+      instruction: 'A próxima habilidade será anunciada na nova rodada.',
       progress: '',
       consequence: '',
     };
@@ -296,7 +296,7 @@ export function buildBossActionPresentation(gameState) {
   const compact = compactAction(gameState, intent);
 
   return {
-    category: flow?.stage === 'ability' ? `Turno d${feminineBoss ? 'a' : 'o'} ${definition?.name?.replace(/^(A|O) /, '') || 'Chefe'}` : getBossActionCategory(gameState.boss.id, intent.abilityId),
+    category: flow?.stage === 'ability' ? `Turno d${feminineBoss ? 'a' : 'o'} ${definition?.name?.replace(/^(A|O) /, '') || 'Chefe'}` : compact.category || getBossActionCategory(gameState.boss.id, intent.abilityId),
     name: intent.name,
     speech: getBossPresentationSpeech(gameState.boss.id, intent.abilityId, { gameState, intent, collarCards, helpers: { playerName } }) || intent.name,
     description: intent.description || '',
@@ -304,6 +304,7 @@ export function buildBossActionPresentation(gameState) {
     instruction: compact.instruction,
     progress: compact.progress,
     consequence: compact.consequence,
+    summaryRows: compact.summaryRows || [],
     rangeMeters: buildBossRangeMeters(gameState, intent),
   };
 }

@@ -414,7 +414,7 @@ test('combat HUD hides dead targets and all choices when only Nemesis lives', ()
 test('presentation explains infection and marked objectives, not unrelated debt mechanics', () => {
   const state = game('stars_extermination', 3); activate(state);
   const view = buildBossActionPresentation(state);
-  assert.match(view.instruction, /ataque Nemesis.*Jogo/); assert.match(buildBossRuleSummary(state), /Infecção/);
+  assert.match(view.instruction, /cause dano direto ao Nemesis.*adicione uma carta ao jogo marcado S\.T\.A\.R\.S\./); assert.match(buildBossRuleSummary(state), /Infecção/);
   assert.doesNotMatch(view.instruction, /Dívida|Sede/);
 });
 

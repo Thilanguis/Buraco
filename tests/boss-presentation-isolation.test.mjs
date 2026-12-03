@@ -46,7 +46,7 @@ test('categorias de acao preservam a classificacao anterior por chefe', () => {
       possession: 'Objetivo da rodada', break_will: 'Escolha preparada', final_order: 'Escolha preparada', iron_etiquette: 'Objetivo da rodada', interdict: 'Restricao ativa agora',
     },
     matriarca_esmeralda: { living_seed: 'Ameaca natural ativa', royal_bloom: 'Ameaca natural ativa', emerald_cocoon: 'Efeito natural ativo', spring_crown: 'Efeito natural ativo' },
-    dimitrescu: { bela_hunt: 'Objetivo da rodada', blood_tithe: 'Objetivo da rodada', crimson_clot: 'Efeito natural ativo', castle_lockdown: 'Restricao ativa agora', red_wine: 'Efeito no fim da rodada' },
+    dimitrescu: { bela_hunt: 'Objetivo da rodada', blood_tithe: 'Objetivo da rodada', crimson_clot: 'Proteção ativa', castle_lockdown: 'Restricao ativa agora', red_wine: 'Efeito no fim da rodada' },
     nehelenia: { false_image: 'Escolha preparada', mirrored_meld: 'Objetivo da rodada', hawk_watch: 'Restricao ativa agora', fish_inverted: 'Restricao ativa agora' },
   };
   for (const [bossId, abilities] of Object.entries(expected)) {

@@ -223,3 +223,56 @@ body[data-boss-id="nemesis"] .boss-debt-meter #bossDebtBar[style^='width: 0']::a
   font-weight: 1000;
   text-align: center;
 }
+
+/* Surto Ômega: aura de fortalecimento, nunca um escudo. Camadas não interativas. */
+body[data-boss-id="nemesis"] #nemesisOmegaAura {
+  position:absolute; inset:0; z-index:2; border-radius:inherit; pointer-events:none;
+  --omega-strength:.72; --omega-edge:9px; --omega-speed:3.6s;
+  border:2px solid #a86ae8;
+  box-shadow:inset 0 0 var(--omega-edge) 3px #762ac8cc;
+}
+body[data-boss-id="nemesis"] #nemesisOmegaAura[data-level="2"] {
+  --omega-strength:.88; --omega-edge:15px; --omega-speed:2.8s; border-color:#c084fc;
+}
+body[data-boss-id="nemesis"] #nemesisOmegaAura[data-level="3"] {
+  --omega-strength:1; --omega-edge:22px; --omega-speed:2.2s; border-color:#e1a6ff;
+}
+body[data-boss-id="nemesis"] #nemesisOmegaAura::before,
+body[data-boss-id="nemesis"] #nemesisOmegaAura::after {
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+}
+body[data-boss-id="nemesis"] #nemesisOmegaAura::before {
+  background:radial-gradient(ellipse at 0 36%,#b052f9b8,transparent 24%),
+    radial-gradient(ellipse at 100% 72%,#7c24efc7,transparent 23%),
+    radial-gradient(ellipse at 72% 0,#c789ff9c,transparent 25%),
+    radial-gradient(ellipse at 25% 100%,#8c35f0c2,transparent 25%);
+  animation:nemesisOmegaPulse var(--omega-speed) ease-in-out infinite;
+}
+body[data-boss-id="nemesis"] #nemesisOmegaAura::after {
+  background:repeating-linear-gradient(119deg,transparent 0 17px,#dcb5ffac 19px 21px,transparent 23px 41px);
+  background-size:180px 180px;
+  mask-image:linear-gradient(#000,transparent 12%,transparent 88%,#000),linear-gradient(90deg,#000,transparent 6%,transparent 94%,#000);
+  opacity:var(--omega-strength);
+  animation:nemesisOmegaFilaments var(--omega-speed) linear infinite;
+}
+body[data-boss-id="nemesis"] #nemesisOmegaBadge {
+  position:absolute; top:29px; right:5px; z-index:6; width:auto; height:auto;
+  max-width:calc(100% - 10px); min-width:0; margin:0; padding:3px 6px;
+  color:#eedaff; background:#29123deb; border:1px solid #bd83f5; border-radius:4px;
+  font-size:clamp(8px,.65vw,11px); font-weight:900; line-height:1.2;
+}
+@keyframes nemesisOmegaPulse {
+  0%,100% { opacity:.42; }
+  37% { opacity:var(--omega-strength); }
+  68% { opacity:.60; }
+}
+@keyframes nemesisOmegaFilaments {
+  from { background-position:0 0; }
+  to { background-position:180px 180px; }
+}
+body.game-performance-lite[data-boss-id="nemesis"] #nemesisOmegaAura::before,
+body.game-performance-lite[data-boss-id="nemesis"] #nemesisOmegaAura::after { animation:none; }
+@media (prefers-reduced-motion:reduce) {
+  body[data-boss-id="nemesis"] #nemesisOmegaAura::before,
+  body[data-boss-id="nemesis"] #nemesisOmegaAura::after { animation:none; }
+}

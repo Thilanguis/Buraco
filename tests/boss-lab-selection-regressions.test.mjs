@@ -60,7 +60,7 @@ test('Dominadora held results retain their own names even with persistent Posse'
 });
 
 test('held lab result cancels presentation timer without scheduling an overflowing timeout', () => {
-  const source = app.slice(app.indexOf('function scheduleBossTurnAdvance()'), app.indexOf('async function reclaimLocalBossVault()'));
+  const source = app.slice(app.indexOf('function scheduleBossTurnAdvance('), app.indexOf('async function reclaimLocalBossVault()'));
   let cleared = false;
   vm.runInNewContext(`${source}\nscheduleBossTurnAdvance();`, {
     state: { debugScenario: { active: true, heldResultActionId: 'result' }, boss: { bossFlow: { stage: 'result', endsAt: Number.MAX_SAFE_INTEGER } } },

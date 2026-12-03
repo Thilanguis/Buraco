@@ -111,39 +111,39 @@ export const dominatrixBossPresentation = Object.freeze({
     const card = cardLabel(gameState, payload.targetPlayerId, payload.cardId);
     const collarCards = cardLabels(gameState, payload.targetPlayerId, payload.cardIds || (payload.cardId ? [payload.cardId] : []));
     switch (intent.abilityId) {
-      case 'collar': return { instruction: `${target}: ${collarCards.join(' e ')} bloqueada(s).`, progress: '', consequence: 'Até o fim do turno' };
+      case 'collar': return { instruction: `${target}, não jogue nem descarte ${collarCards.join(' e ') || 'as cartas marcadas'}.`, progress: '', consequence: 'Até o fim do turno' };
       case 'exposure': {
         const targetPlayer = playerById(gameState, payload.targetPlayerId);
         const completed = !targetPlayer?.hand?.some((entry) => entry.id === payload.cardId);
         const pressure = dominatrixPressureText(intent.announcedPhase).exposure;
         return {
           instruction: completed ? `✅ ${target}: carta usada.` : `${target}: jogue ${card || 'a carta exposta'}.`,
-          progress: completed ? '✅ 1/1' : '⬜ 0/1',
-          consequence: completed ? `Dominação +${pressure.success}` : `Falha: +${pressure.fail}`,
+          progress: completed ? 'Objetivo cumprido.' : '',
+          consequence: completed ? `Dominação +${pressure.success}` : `Falha: +${pressure.fail} Dominação.`,
         };
       }
       case 'forced_choice': {
         const pressure = dominatrixPressureText(intent.announcedPhase).forcedChoice;
-        return { instruction: `Escolha: ordem ou +${pressure.direct} Dominação.`, progress: payload.order?.label || '', consequence: `Aceitar +${pressure.obey} · falhar +${pressure.fail}` };
+        return { instruction: `Escolha aceitar a ordem ou recusar e receber +${pressure.direct} Dominação.`, progress: payload.order?.label || '', consequence: `Aceitar: +${pressure.obey} Dominação. Falhar na ordem: +${pressure.fail} Dominação.` };
       }
-      case 'forced_swap': return { instruction: 'Troca forçada concluída.', progress: '', consequence: 'Cartas recebidas presas 1 turno' };
+      case 'forced_swap': return { instruction: 'Troca forçada concluída.', progress: '', consequence: 'As cartas recebidas ficam bloqueadas no próximo turno de quem as recebeu.' };
       case 'possession': {
         const possession = (gameState?.boss?.possessions || []).find((entry) => (payload.meldId ? entry.meldId === payload.meldId : entry.meldIndex === payload.meldIndex));
-        return { instruction: `Libere o Jogo ${Number(payload.meldIndex) + 1}.`, progress: `${possession?.contributorPlayerIds?.length || 0}/${possession?.required || gameState?.players?.length || 2} jogadores`, consequence: 'Dano antigo suspenso' };
+        return { instruction: `Libertem o Jogo ${Number(payload.meldIndex) + 1}: cada jogador adiciona uma carta, ou a equipe melhora a categoria da canastra.`, progress: `${possession?.contributorPlayerIds?.length || 0} de ${possession?.required || gameState?.players?.length || 2} jogadores contribuíram.`, consequence: 'Libertar o jogo devolve o dano que estava suspenso.' };
       }
-      case 'absolute_control': return { instruction: `${target}: Dominado por 1 turno.`, progress: '', consequence: '+5 Dominação' };
-      case 'double_collar': return { instruction: '1 carta de cada jogador bloqueada.', progress: '', consequence: 'Nesta rodada' };
-      case 'separation': return { instruction: 'Cada jogo: só 1 jogador.', progress: '', consequence: 'Nesta rodada' };
-      case 'hands_tied': return { instruction: 'Cada jogador: use só 1 jogo.', progress: '', consequence: 'Equipe: 1 jogo novo' };
-      case 'favorite': return { instruction: `${playerName(gameState, payload.punishedPlayerId)}: +8 Dominação.`, progress: '', consequence: `${playerName(gameState, payload.protectedPlayerId)} poupada` };
+      case 'absolute_control': return { instruction: `${target}, no próximo turno, não pode recolher o Lixo nem criar jogos novos.`, progress: '', consequence: '+5 Dominação' };
+      case 'double_collar': return { instruction: 'Uma carta de cada jogador não pode ser jogada nem descartada.', progress: '', consequence: 'Nesta rodada' };
+      case 'separation': return { instruction: 'Nesta rodada, apenas um jogador pode contribuir para cada jogo.', progress: '', consequence: '' };
+      case 'hands_tied': return { instruction: 'Cada jogador pode contribuir para apenas um jogo.', progress: '', consequence: 'A equipe pode abrir apenas um jogo novo.' };
+      case 'favorite': return { instruction: `${playerName(gameState, payload.punishedPlayerId)}: +8 Dominação.`, progress: '', consequence: `${playerName(gameState, payload.protectedPlayerId)} não recebe essa punição.` };
       case 'break_will': return { instruction: 'Escolha: +8 Dominação ou +180 HP para a chefe.', progress: '', consequence: '' };
       case 'final_order': {
         const pressure = dominatrixPressureText(intent.announcedPhase).finalOrder;
-        return { instruction: `Ordem às cegas ou +${pressure.direct} Dominação.`, progress: '', consequence: `Aceitar +${pressure.accept} · cartas só depois` };
+        return { instruction: `Aceite a ordem sem ver as cartas ou recuse e receba +${pressure.direct} Dominação.`, progress: '', consequence: `Aceitar: +${pressure.accept} Dominação. As cartas são reveladas após a escolha.` };
       }
       case 'iron_etiquette': {
         const pressure = dominatrixPressureText(intent.announcedPhase, intent.payload).etiquette;
-        return { instruction: `${target}: descarte ${payload.suitLabel}.`, progress: '⬜ 0/1', consequence: `Cumpre +${pressure.obey} · falha +${pressure.fail}` };
+        return { instruction: `${target}: descarte ${payload.suitLabel}.`, progress: '', consequence: `Cumprir: +${pressure.obey} Dominação. Falhar: +${pressure.fail} Dominação.` };
       }
       case 'interdict': return { instruction: `Jogo ${Number(payload.meldIndex) + 1}: não evolua.`, progress: '', consequence: 'Desobedecer: Dominação' };
       default: return null;
@@ -186,28 +186,28 @@ export const dominatrixBossPresentation = Object.freeze({
     const cardLabelAnywhere = helpers.cardLabelAnywhere || (() => 'carta marcada');
     const detailFields = helpers.detailFields || ((entries) => entries.filter(([, value]) => value !== '' && value != null).map(([label, value]) => `${label}: ${value}`));
     const target = playerName(gameState, choice.playerId);
-    const names = { forced_choice: 'Escolha Forcada', break_will: 'Quebra de Vontade', final_order: 'Ordem Final', final_order_draw: 'Ordem Final', final_order_lock: 'Ordem Final' };
+    const names = { forced_choice: 'Escolha Forçada', break_will: 'Quebra de Vontade', final_order: 'Ordem Final', final_order_draw: 'Ordem Final', final_order_lock: 'Ordem Final' };
     let instruction = `${target}: escolha agora.`;
     let progress = '';
     let consequence = '';
     let details = [];
     if (choice.type === 'final_order') {
       const pressure = dominatrixPressureText(choice.announcedPhase).finalOrder;
-      instruction = `${target}: Ordem às cegas ou +${pressure.direct} Dominação.`;
-      progress = `Aceitar +${pressure.accept}`;
-      consequence = `Falha: +${pressure.miss}/carta`;
+      instruction = `${target}, aceite a ordem sem ver as cartas ou recuse e receba +${pressure.direct} Dominação.`;
+      progress = `Aceitar: +${pressure.accept} Dominação.`;
+      consequence = `Cada carta não jogada até o fim do turno: +${pressure.miss} Dominação.`;
     } else if (choice.type === 'forced_choice') {
       const pressure = dominatrixPressureText(choice.announcedPhase).forcedChoice;
-      instruction = `${target}: cumpra a ordem ou +${pressure.direct} Dominação.`;
+      instruction = `${target}, aceite a ordem ou recuse e receba +${pressure.direct} Dominação.`;
       progress = choice.order?.label || '';
-      consequence = `Aceitar +${pressure.obey} · falhar +${pressure.fail}`;
+      consequence = `Aceitar: +${pressure.obey} Dominação.\nFalhar na ordem: +${pressure.fail} Dominação.`;
     } else if (choice.type === 'break_will') {
       instruction = `${target}: +8 Dominação ou +180 HP para a chefe.`;
       progress = '';
       consequence = '';
     } else if (choice.type === 'final_order_draw') instruction = `${target} escolhe entre comprar 2 cartas presas no proximo turno ou receber Dominação.`;
     else if (choice.type === 'final_order_lock') instruction = `${target} escolhe entre prender 1 carta aleatoria da propria mao no proximo turno ou receber Dominação.`;
-    return { category: 'Escolha obrigatoria agora', name: names[choice.type] || 'Decisao obrigatoria', speech: '', description: '', details, instruction, progress, consequence };
+    return { category: 'Escolha obrigatória agora', name: names[choice.type] || 'Decisão obrigatória', speech: '', description: '', details, instruction, progress, consequence };
   },
 
   status({ gameState, helpers = {}, mode = 'result' } = {}) {
@@ -256,7 +256,7 @@ export const dominatrixBossPresentation = Object.freeze({
       const suit = order.suitLabel || order.suit || 'o naipe ordenado';
       const pressure = dominatrixPressureText(order.announcedPhase || boss.phase, order).etiquette;
       const base = { category: order.status === 'active' ? 'Objetivo ativo' : 'Objetivo resolvido', name: 'Etiqueta de Ferro', speech: '', description: '', details: detailFields([['Alvo', target], ['Ordem', `descartar ${suit}`], ['Prazo', 'fim do turno do alvo']]) };
-      if (order.status === 'active') return { ...base, instruction: `${target} deve encerrar o turno descartando ${suit}.`, progress: '⬜ 0/1 — Pendente', consequence: `Cumprir +${pressure.obey} · falhar +${pressure.fail}` };
+      if (order.status === 'active') return { ...base, instruction: `${target} deve encerrar o turno descartando ${suit}.`, progress: 'Objetivo pendente.', consequence: `Cumprir: +${pressure.obey} Dominação. Falhar: +${pressure.fail} Dominação.` };
       if (order.status === 'obeyed') return { ...base, instruction: `✅ ${target} cumpriu a Etiqueta de Ferro.`, progress: '✅ 1/1 — Concluído', consequence: `Dominação +${pressure.obey}` };
       if (order.status === 'disobeyed') return { ...base, instruction: `❌ ${target} desobedeceu à Etiqueta de Ferro.`, progress: '❌ 0/1 — Falhou', consequence: `Dominação +${pressure.fail}` };
       return { ...base, instruction: 'A Etiqueta de Ferro foi cancelada porque o objetivo deixou de ser possível.', progress: 'Cancelado', consequence: 'Dominação não aumentou' };
@@ -276,7 +276,7 @@ export const dominatrixBossPresentation = Object.freeze({
       const base = { category: entry.status === 'active' ? 'Restrição ativa agora' : 'Restrição resolvida', name: 'Interdito', speech: '', description: '', details: detailFields([['Jogo marcado', `#${gameNumber}`], ['Quando acontece', 'melhorar a categoria da canastra'], ['Exemplo', 'Limpa para Real'], ['Prazo', 'fim da rodada']]) };
       if (entry.status === 'active') return { ...base, instruction: `Jogo ${gameNumber}: adicionar cartas é permitido. Melhorar a canastra exige uma escolha.`, progress: '', consequence: 'Cancele a jogada ou aceite Dominação, sem Resistência' };
       if (entry.status === 'obeyed') return { ...base, instruction: `✅ O Interdito do Jogo ${gameNumber} foi obedecido.`, progress: 'Evolução cancelada', consequence: 'A canastra não evoluiu e nenhuma Dominação foi aplicada' };
-      if (entry.status === 'disobeyed') return { ...base, instruction: `❌ O Interdito do Jogo ${gameNumber} foi desobedecido.`, progress: 'Evolução concluída', consequence: 'Dominação aplicado · Resistência não foi concedida nesta evolução' };
+      if (entry.status === 'disobeyed') return { ...base, instruction: `❌ O Interdito do Jogo ${gameNumber} foi desobedecido.`, progress: 'Evolução concluída', consequence: 'Dominação aplicada. Esta evolução não concedeu Resistência.' };
       if (entry.status === 'expired') return { ...base, instruction: `O Interdito do Jogo ${gameNumber} expirou sem tentativa de evolução.`, progress: 'Expirou sem ativar', consequence: 'Dominação não aumentou' };
       return { ...base, instruction: `O Interdito do Jogo ${gameNumber} foi cancelado porque a evolução deixou de ser possível.`, progress: '— Cancelado', consequence: 'Dominação não aumentou' };
     };

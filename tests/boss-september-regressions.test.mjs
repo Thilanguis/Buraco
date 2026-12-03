@@ -201,7 +201,8 @@ test('recuperação conclui a jogada depois de receber o segundo morto', async (
     selectBossRecoveryDiscardIndex: () => { recoveryDiscardSelectorCalled = true; return 0; } };
   const takeDead = app.slice(app.indexOf('function takeDeadIfAvailableForPlayer(p)'), app.indexOf('function canTeamTakeDeadNow'));
   const check = app.slice(app.indexOf('  async _checkBotMortoOrWin('), app.indexOf('  async executeMeldNew('));
-  const recover = app.slice(app.indexOf('  async recoverBotTurn(botIndex)'), app.indexOf('\n};', app.indexOf('  async recoverBotTurn(botIndex)')));
+  const recoverStart = app.indexOf('  async recoverBotTurn(');
+  const recover = app.slice(recoverStart, app.indexOf('\n};', recoverStart));
   vm.runInNewContext(`${takeDead};this.engine = {${check}${recover}};`, context);
   context.engine.getState = () => s;
   context.engine.executeDiscard = async (_i, index) => { s.discard.push(...s.players[1].hand.splice(index,1)); s.currentPlayer = 0; return true; };

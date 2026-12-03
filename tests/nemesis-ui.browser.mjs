@@ -418,8 +418,8 @@ try {
     assert.equal(await page.locator('#bossIntentProgress').innerText(), 'Falha: +6 Infecção extra.');
     for (const ability of ['stars_hunt','infectious_tentacle','stars_extermination']) {
       const copy=await page.evaluate(ability=>window.fixture.reworkObjective(ability,1),ability);
-      assert.match(copy.instruction,ability==='stars_extermination'?/ataque Nemesis.*Jogo/:ability==='infectious_tentacle'?/jogue 1 marcada/:/dano direto/);
-      if(ability==='infectious_tentacle')assert.match(copy.progress,/descartada · parcial/);
+      assert.match(copy.instruction,ability==='stars_extermination'?/dano direto ao Nemesis.*jogo marcado S\.T\.A\.R\.S\./:ability==='infectious_tentacle'?/jogue uma das cartas marcadas/:/dano direto/);
+      if(ability==='infectious_tentacle')assert.match(copy.progress,/Objetivo parcial: carta descartada/);
       if(ability!=='stars_hunt')assert.equal(await page.locator('#bossRangeMeters [role="progressbar"]').getAttribute('aria-valuenow'),'1');
       await page.getByLabel('Testar ajuda do objetivo',{exact:true}).click();
       const help=await page.locator('#bossIntentHelpText').innerText();
@@ -501,7 +501,7 @@ try {
     await page.evaluate(() => window.fixture.discard(false));
   }
   const frameResults = await page.evaluate(() => {
-    const classes = ['locked-by-boss', 'possessed-by-boss', 'interdicted-by-boss', 'rooted-by-matriarch', 'grafted-by-matriarch', 'feasted-by-cassandra', 'nemesis-impact-zone', 'mirrored-by-nehelenia'];
+    const classes = ['locked-by-boss', 'possessed-by-boss', 'interdicted-by-boss', 'rooted-by-matriarch', 'grafted-by-matriarch', 'feasted-by-cassandra', 'nemesis-impact-zone', 'nemesis-extermination-target', 'mirrored-by-nehelenia'];
     return classes.map(className => {
       const div = document.createElement('div'); div.className = `meld-line ${className}`;
       div.style.cssText = 'display:inline-flex;flex-direction:column;margin:20px';

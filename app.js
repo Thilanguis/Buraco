@@ -143,7 +143,7 @@ import { renderDominationFriend, presentDominationFriend, playDominationFriendTi
 import { opponentSeats, OPPONENT_SEAT_IDS, renderOpponentBacks } from './js/game/opponent-seats.js';
 import { cardFrontHTML, suitClass, deckFaceClass } from './js/game/card-face.js';
 import { ITEM_DEFINITIONS } from './js/boss/dimitrescu-castle.js';
-import { renderCastleHud, castleItemHelp, castleItemChip, describeCastleBattleEvent, danielaDiscardActive } from './js/boss/ui/dimitrescu-castle-view.js';
+import { renderCastleHud, finishCastleFuryVoice, castleItemHelp, castleItemChip, describeCastleBattleEvent, danielaDiscardActive } from './js/boss/ui/dimitrescu-castle-view.js';
 import { matriarchBloomFlowersHTML } from './js/boss/ui/matriarch-bloom-view.js';
 import { canBossBotEmptyHandAfterMove, chooseBossBotFinish, selectBossRecoveryDiscardIndex } from './js/boss/boss-bot-strategy.js';
 import { createResourceFeedbackPresenter } from './js/boss/ui/resource-feedback.js';
@@ -707,13 +707,6 @@ function syncBossResourceSounds(boss) {
   if (newEvents.some((event) => bossEventIsDimitrescuPhaseChange(boss, event))) {
     triggerDimitrescuPhasePortraitVisual();
   }
-  for (const event of newEvents.filter(e => e.type === 'daughterDeath')) {
-    const portrait = document.getElementById('bossPortraitImage');
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) portrait?.animate?.(
-      [{ filter: 'brightness(1)' }, { filter: 'brightness(2) sepia(.6) saturate(2)' }, { filter: 'brightness(1)' }],
-      { duration: 700, easing: 'ease-out' });
-  }
-
   if (!audioUnlocked) return;
 
   const pairedHealByKey = new Map(
@@ -731,7 +724,23 @@ function syncBossResourceSounds(boss) {
   const sequencedHealIds = new Set([...pairedHealByKey].filter(([key]) => pairedResourceKeys.has(key)).map(([, event]) => event.actionId));
 
   for (const event of newEvents) {
-    if (event.type === 'daughterDeath' && BOSS_SFX.dimitrescu?.daughterDeath) playSfxClone(BOSS_SFX.dimitrescu.daughterDeath, { audioContext: audioCtx });
+    if (event.type === 'daughterDeath' && boss.id === 'dimitrescu') {
+      // The level and mechanics change immediately. Only the heartbeat waits for the line.
+      let settled = false, timer = null;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (timer != null) clearTimeout(timer);
+        finishCastleFuryVoice(document, scope, event.actionId);
+      };
+      const audio = playSfxClone(BOSS_SFX.dimitrescu?.daughterDeath, { audioContext: audioCtx, onPlaybackFailure: finish });
+      if (audio?.addEventListener) {
+        audio.addEventListener('ended', finish, { once:true });
+        audio.addEventListener('error', finish, { once:true });
+        audio.addEventListener('pause', finish, { once:true });
+        if (!settled) timer = setTimeout(finish, 15000);
+      } else finish();
+    }
     if (bossEventIsDimitrescuPhaseChange(boss, event)) {
       const phaseSound = Number(event.phase) === 2 ? BOSS_SFX.dimitrescu?.phase2 : BOSS_SFX.dimitrescu?.phase3;
       playSfxClone(phaseSound, { audioContext: audioCtx });
@@ -5708,7 +5717,7 @@ function setBackClassIfChanged(el, wantedClass, baseClass = null) {
 
 function renderBossHudRichText(element, value, { chip = false } = {}) {
   if (!element) return;
-  const text = chip ? String(value ?? '') : String(value ?? '').replace(/[ \t]*[·•][ \t]*/g, '\n');
+  const text = String(value ?? '');
   const pattern = /(10|[2-9AJQK])([♠♦♣♥])/g;
   const fragment = document.createDocumentFragment();
   let cursor = 0;
@@ -5920,11 +5929,7 @@ const BOSS_GUIDE_OVERRIDES = Object.freeze({
   three_daughters: 'Três objetivos simultâneos. Sucesso evita punição; cada falha aumenta Sede.',
 
   // Rainha Nehelenia.
-  mirrored_meld: 'Use 1 carta e escolha o jogo verdadeiro. Errar = +18 no Mundo do Espelho e Desorientado.',
-  follow_reflection: 'O 1º define a quantidade; o 2º precisa igualar. Falha = +16 no Mundo do Espelho.',
-  discard_mirror: 'Escolha entre 2 reflexos do Lixo. Errar = +16 no Mundo do Espelho e sela o Lixo.',
   mirror_prison: 'Alimente o jogo indicado até o fim da rodada para libertar o parceiro. Se falhar, o Mundo do Espelho aumenta.',
-  eternal_nightmare: 'Memorize a original e siga-a no embaralhamento. Errar = +24 no Mundo do Espelho.',
   tiger_link: 'Alimente os 2 jogos ligados. Falha = +12 no Mundo do Espelho e garras persistentes.',
   tiger_prey: 'O alvo deve alimentar o jogo marcado antes dos outros jogos existentes.',
   hawk_suit: 'Descarte o naipe exigido. Errar faz Hawk vigiar o topo do Lixo.',
@@ -5933,7 +5938,7 @@ const BOSS_GUIDE_OVERRIDES = Object.freeze({
   fish_inverted: 'Alimente um jogo existente antes de abrir um novo. Persiste até cumprir.',
 });
 
-function bossAbilityGuideDescription(definition, ability, phase) {
+function bossAbilityGuideDescription(ability, phase, intent) {
   if (BOSS_GUIDE_OVERRIDES[ability.id]) return BOSS_GUIDE_OVERRIDES[ability.id];
   if (typeof ability.describe !== 'function') return '';
   const previewPhase = ability.phases?.includes(phase) ? phase : Math.max(...(ability.phases || [phase || 1]));
@@ -5943,6 +5948,7 @@ function bossAbilityGuideDescription(definition, ability, phase) {
       suitLabel: 'um naipe sorteado',
       targetCount: 2,
       markedThreatName: 'uma ameaça natural',
+      failureMirrorPoints: intent?.payload?.failureMirrorPoints,
     });
   } catch {
     return '';
@@ -5953,8 +5959,9 @@ function renderBossAbilityGuide(definition, boss) {
   const root = document.getElementById('bossAbilityGuide');
   if (!root || !definition || !boss) return;
 
-  const currentAbilityId = boss.currentIntent?.abilityId || '';
-  const signature = `${definition.id}:${boss.phase}:${currentAbilityId}`;
+  const intent = boss.currentIntent;
+  const currentAbilityId = intent?.abilityId || '';
+  const signature = `${definition.id}:${boss.phase}:${currentAbilityId}:${intent?.payload?.failureMirrorPoints ?? ''}`;
   if (root.dataset.signature === signature) return;
   root.dataset.signature = signature;
   root.replaceChildren();
@@ -5986,7 +5993,7 @@ function renderBossAbilityGuide(definition, boss) {
     header.append(name, phases);
 
     const description = document.createElement('p');
-    renderBossHudRichText(description, bossAbilityGuideDescription(definition, ability, boss.phase));
+    renderBossHudRichText(description, bossAbilityGuideDescription(ability, boss.phase, activeNow ? intent : null));
     card.append(header, description);
 
     if (activeNow) {
@@ -7628,8 +7635,37 @@ function syncBossDiscardHelp(bossMode) {
   label.append(button);
 }
 
+function renderNemesisOmegaAura(hud, omega) {
+  const portrait = hud.querySelector('.boss-portrait');
+  if (!portrait) return;
+  let aura = portrait.querySelector('#nemesisOmegaAura');
+  let badge = portrait.querySelector('#nemesisOmegaBadge');
+  if (!omega) { aura?.remove(); badge?.remove(); return; }
+  if (!aura) {
+    aura = document.createElement('span');
+    aura.id = 'nemesisOmegaAura';
+    aura.setAttribute('aria-hidden', 'true');
+    portrait.append(aura);
+  }
+  aura.dataset.level = String(omega.bonus / 2);
+  if (!badge) {
+    badge = createBossCombatHelp('Explicar Surto Ômega', 'Surto Ômega', () => badge._omegaHelp, '');
+    badge.id = 'nemesisOmegaBadge';
+    portrait.append(badge);
+  }
+  badge.textContent = 'SURTO ÔMEGA · +' + omega.bonus;
+  badge._omegaHelp = `Ativo até o fim da rodada ${omega.expiresRound}. Aumenta em ${omega.bonus} a Infecção de objetivos S.T.A.R.S. e de Tentáculos não cumpridos, conforme a Infecção no momento da falha. Não causa Infecção automaticamente.`;
+  badge.setAttribute('aria-label', 'Surto Ômega ativo, +'+omega.bonus+' Infecção por falha, até o fim da rodada '+omega.expiresRound+'. Abrir explicação.');
+}
+
 function renderBossCombatPanel(hud, boss) {
-  renderCastleHud({ document, hud, state, createHelp: createBossCombatHelp, cardFrontHTML,
+  const furyScope = typeof gameId !== 'undefined' ? `${gameId}:${boss.id}:${boss.seed || 0}` : '';
+  const furyVoiceEvents = boss.id === 'dimitrescu' && typeof audioUnlocked !== 'undefined' && audioUnlocked
+    && typeof seenBossResourceSoundEventIds !== 'undefined' && seenBossResourceSoundEventIds
+    && bossResourceSoundScope === furyScope
+    ? (boss.eventLog || []).filter(e => e.type === 'daughterDeath' && e.actionId && !seenBossResourceSoundEventIds.has(e.actionId)).map(e=>e.actionId)
+    : [];
+  renderCastleHud({ document, hud, state, createHelp: createBossCombatHelp, cardFrontHTML, furyScope, furyVoiceEvents,
     viewerId: state.players[myPlayerIndex]?.id,
     itemSelection: castleItemSelectionModel(), applyItem: applySelectedCastleItem,
     disabled: state.currentPlayer !== myPlayerIndex || isBossTurnActive(state) || !!boss.result || pauseBlocksPlay(state),
@@ -7640,6 +7676,7 @@ function renderBossCombatPanel(hud, boss) {
   });
   let panel = document.getElementById('bossCombatPanel');
   const model = getBossUiAdapter(boss.id)?.combatHud?.({ gameState: state, playerId: state.players[myPlayerIndex]?.id });
+  renderNemesisOmegaAura(hud, model?.omega);
   if (!model) { if (panel) panel.hidden = true; if (document.getElementById('bossIntentHelpPopover')?._extraTrigger) closeBossIntentHelp(); document.getElementById('nemesisStarsOverlay')?.remove(); hud.querySelector('.boss-combat-targets')?.remove(); if (boss.id !== 'dimitrescu') { hud.querySelector('.boss-combat-main-target')?.remove(); hud.querySelector('.boss-portrait')?.setAttribute('aria-hidden', 'true'); } document.getElementById('nemesisEffectSummary')?.remove(); return; }
   if (!panel) { panel = document.createElement('section'); panel.id = 'bossCombatPanel'; panel.className = 'boss-combat-panel'; }
   // Helpers occupy their own strip below the HUD, just like daughters/attendants.
@@ -7938,8 +7975,40 @@ function renderBossHud() {
   renderBossHudRichText(intentDescription, actionPresentation.instruction);
   renderBossRangeMeters(intentDescription, actionPresentation.rangeMeters);
   intentProgress.className = '';
-  const intentProgressParts = [actionPresentation.progress, actionPresentation.consequence].filter(Boolean);
-  renderBossHudRichText(intentProgress, intentProgressParts.join('\n'));
+  renderBossHudRichText(intentProgress, actionPresentation.progress);
+  const summaryRows = actionPresentation.summaryRows || [];
+  intentProgress.hidden = !actionPresentation.progress && !actionPresentation.consequence && !summaryRows.length;
+  if (summaryRows.length) {
+    intentProgress.classList.add('has-summary-rows');
+    const table = document.createElement('div');
+    table.className = 'boss-intent-summary-rows';
+    for (const item of summaryRows) {
+      const row = document.createElement('div');
+      row.className = 'boss-intent-summary-row';
+      if (['low', 'medium', 'high'].includes(item.tone)) row.classList.add('tone-' + item.tone);
+      if (item.active) row.classList.add('is-current');
+      const label = document.createElement('span');
+      label.textContent = item.label;
+      const value = document.createElement('strong');
+      value.textContent = item.value;
+      row.append(label, value);
+      table.append(row);
+    }
+    intentProgress.append(table);
+  }
+  if (actionPresentation.consequence) {
+    const consequence = document.createElement('span');
+    consequence.className = 'boss-intent-consequence';
+    for (const line of String(actionPresentation.consequence).split('\n').filter(Boolean)) {
+      const row = document.createElement('span');
+      row.className = 'boss-intent-outcome';
+      if (/^Sucesso:/i.test(line)) row.classList.add('is-success');
+      if (/^Falha:/i.test(line)) row.classList.add('is-failure');
+      renderBossHudRichText(row, line);
+      consequence.append(row);
+    }
+    intentProgress.append(consequence);
+  }
 
   renderBossDetailFields(document.getElementById('bossActionDetails'), actionPresentation.details);
 
@@ -9405,7 +9474,10 @@ function renderHand() {
     }
     if (swapHighlight && swapHighlight.expiresAt > Date.now()) {
       const sender = state.players.find((player) => player.id === swapHighlight.fromPlayerId);
-      div.insertAdjacentHTML('beforeend', `<span class="boss-swap-origin">DO PARCEIRO${sender?.name ? `: ${sender.name}` : ''}</span>`);
+      const origin = document.createElement('span');
+      origin.className = 'boss-swap-origin';
+      origin.textContent = sender?.name ? `DO PARCEIRO: ${sender.name}` : 'DO PARCEIRO';
+      div.append(origin);
     }
 
     // Decorate after the face markup: innerHTML must not erase the objective marker.
@@ -9522,7 +9594,7 @@ function renderOpponentSeat(rootEl, playerIdx) {
     label.className = 'opponent-label';
     rootEl.appendChild(label);
   }
-  label.innerHTML = `${p.name} (${p.hand.length})`;
+  label.textContent = `${p.name} (${p.hand.length})`;
 
   let cardsDiv = rootEl.querySelector('.opponent-cards');
   if (!cardsDiv) {
@@ -9606,7 +9678,7 @@ function renderOpponentHands() {
       label.className = 'opponent-label';
       rootEl.appendChild(label);
     }
-    label.innerHTML = `${p.name} (${p.hand.length})`;
+    label.textContent = `${p.name} (${p.hand.length})`;
 
     let vaultSlot = rootEl.querySelector('.boss-vault-slot');
     if (!vaultSlot) {
@@ -9849,7 +9921,7 @@ function applyBossMeldUiSurface(element, classes = [], dataset = {}) {
   }
 }
 
-function applyBossMeldEffectFrame(div, row) {
+function applyBossMeldEffectFrame(div, row, extraLabels = []) {
   const effects = [
     ['locked-by-boss', 'PENHORA', '#fbbf24'],
     ['possessed-by-boss', 'POSSE', '#f472b6'],
@@ -9857,18 +9929,37 @@ function applyBossMeldEffectFrame(div, row) {
     ['rooted-by-matriarch', 'RAIZ', '#34d399'],
     ['grafted-by-matriarch', 'ENXERTO', '#fde68a'],
     ['feasted-by-cassandra', 'BANQUETE', '#fb7185'],
+    ['nemesis-extermination-target', 'ALVO S.T.A.R.S.', '#8ce4ee'],
     ['nemesis-impact-zone', 'ZONA DE IMPACTO', '#e86938'],
     ['mirrored-by-nehelenia', 'ESPELHO', '#c4b5fd'],
   ].filter(([className]) => div.classList.contains(className));
-  if (!effects.length) return;
-  div.classList.add('boss-meld-marked');
-  row.classList.add('boss-meld-effect-frame');
-  row.style.setProperty('--boss-effect-color', effects[0][2]);
-  // Nehelenia already provides a contextual badge on the card row.
-  if (row.classList.contains('nehelenia-mirror-card-frame')) return;
-  const badge = document.createElement('span'); badge.className = 'boss-meld-effect-badge';
-  badge.textContent = effects.map(([, label]) => label).join(' · ');
-  row.append(badge);
+  if (effects.length) {
+    div.classList.add('boss-meld-marked');
+    row.classList.add('boss-meld-effect-frame');
+    row.style.setProperty('--boss-effect-color', effects[0][2]);
+  }
+  if (!effects.length && !extraLabels.length) return;
+  const labels = document.createElement('div');
+  labels.className = 'boss-meld-effect-labels';
+  // The adapter's existing label markup is trusted, as in the old metadata.
+  labels.innerHTML = extraLabels.join('');
+  const detailed = {
+    'interdicted-by-boss': '.boss-meld-interdict-seal',
+    'rooted-by-matriarch': '.boss-meld-nature-seal:not(.boss-meld-nature-graft)',
+    'grafted-by-matriarch': '.boss-meld-nature-graft',
+  };
+  for (const [className, label, color] of effects) {
+    if (detailed[className] && labels.querySelector(detailed[className])) continue;
+    const badge = document.createElement('span');
+    badge.className = 'boss-meld-effect-badge';
+    badge.style.setProperty('--boss-effect-color', color);
+    if (className === 'mirrored-by-nehelenia') {
+      badge.dataset.bossMirrorLabel = '';
+      badge.textContent = row.dataset.neheleniaMirror || label;
+    } else badge.textContent = label;
+    labels.append(badge);
+  }
+  row.prepend(labels);
 }
 
 function applyBossMeldCardDecoration(element, decoration, key = '') {
@@ -10050,7 +10141,6 @@ function renderMelds() {
       const row = document.createElement('div');
       row.className = 'meld-line-cards';
       applyBossMeldUiSurface(row, bossMeldUi?.rowClasses, bossMeldUi?.rowDataset);
-      applyBossMeldEffectFrame(div, row);
       // Se for uma canastra Ás-a-Ás, injeta o visual BDSM de destaque
       if (mInfo && mInfo.kind === 'asas') {
         div.classList.add('canastra-asas-bdsm');
@@ -10148,7 +10238,6 @@ function renderMelds() {
       meta.innerHTML = `
               <span class="meld-meta-label">${mInfo.kind === 'asas' ? 'Ás-a-Ás' : `${mInfo.base}${mInfo.tag ? ` <span class="meld-tag ${mInfo.tag.cls}">${mInfo.tag.text}</span>` : ''}`}</span>
               ${contributionChips.length ? `<span class="boss-meld-contributions" data-meld-id="${contribution.meldId}">${contributionChips.join('')}</span>` : ''}
-              ${natureLabels.join('')}
             `;
 
       div.appendChild(row);
@@ -10164,6 +10253,7 @@ function renderMelds() {
         div.dataset.neheleniaMirror = 'JOGO ESPELHADO';
         row.dataset.neheleniaMirror = 'JOGO ESPELHADO';
       }
+      applyBossMeldEffectFrame(div, row, natureLabels);
       div.appendChild(meta);
       div.onclick = (ev) => {
         ev.stopPropagation(); // Impede o clique de vazar pro fundo da caixa
@@ -10239,6 +10329,8 @@ function renderMelds() {
         clone.dataset.neheleniaMirrorSlot = cloneSlot;
         clone.dataset.neheleniaMirror = `REFLEXO ${cloneSlot === 'left' ? 'I' : 'II'}`;
         clone.querySelector('.nehelenia-mirror-card-frame')?.setAttribute('data-nehelenia-mirror', clone.dataset.neheleniaMirror);
+        const cloneLabel = clone.querySelector('[data-boss-mirror-label]');
+        if (cloneLabel) cloneLabel.textContent = clone.dataset.neheleniaMirror;
         clone.classList.remove('nehelenia-mirror-source');
         clone.classList.add('nehelenia-mirror-clone');
         if (locallyAnimatingNeheleniaMirrorMelds.has(neheleniaMirrorAnimationKey)) clone.classList.add('nehelenia-mirror-split-underlay');

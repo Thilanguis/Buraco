@@ -43,8 +43,8 @@ const ACTION_CATEGORIES = Object.freeze({
   daniela_swarm: 'Objetivo da rodada',
   blood_tithe: 'Objetivo da rodada',
   crimson_brand: 'Objetivo da rodada',
-  cassandra_dead_feast: 'Efeito natural ativo',
-  crimson_clot: 'Efeito natural ativo',
+  cassandra_dead_feast: 'Efeito vampírico ativo',
+  crimson_clot: 'Proteção ativa',
   castle_lockdown: 'Restricao ativa agora',
   three_daughters: 'Objetivo da rodada',
   impure_blood: 'Efeito ativo nesta rodada',
@@ -149,24 +149,24 @@ export const dimitrescuBossPresentation = Object.freeze({
           const cards = player.hand?.length || 0;
           return sum + (cards >= 11 ? heavy : cards >= 8 ? medium : 0);
         }, 0);
-        return { instruction: 'Reduza as duas mãos antes do fim da rodada.', progress: '', consequence: `Previsto: +${ladyTitheBlood(gameState.boss, projected,intent)} Sede` };
+        return { instruction: 'Cada jogador deve terminar a rodada com até 7 cartas para evitar o tributo.', progress: '', consequence: `Previsto: +${ladyTitheBlood(gameState.boss, projected,intent)} Sede` };
       }
-      case 'red_wine': return { instruction: `Troca ${payload.bloodCost || 15} Sede por cura.`, progress: `Sede ${gameState?.boss?.danger || 0}/100`, consequence: `Até +${furyHealing(gameState.boss, payload.healAmount || 0)} HP` };
-      case 'crimson_brand': return { instruction: 'Use cada carta marcada em um jogo.', progress: brandProgress(), consequence: `Falha agora: +${furyBlood(gameState.boss, (payload.marks || []).filter(m => m.status === 'active').length * ladyCrimsonBrandBase(gameState.boss,intent.announcedPhase,intent))} Sede` };
+      case 'red_wine': return { instruction: `A Lady consome ${payload.bloodCost || 15} de Sede para recuperar vida.`, progress: `Sede ${gameState?.boss?.danger || 0}/100`, consequence: `A Lady recupera até ${furyHealing(gameState.boss, payload.healAmount || 0)} HP.` };
+      case 'crimson_brand': return { instruction: 'Use cada carta marcada em um jogo antes do fim da rodada.', progress: brandProgress(), consequence: `Falha agora: +${furyBlood(gameState.boss, (payload.marks || []).filter(m => m.status === 'active').length * ladyCrimsonBrandBase(gameState.boss,intent.announcedPhase,intent))} Sede` };
       case 'cassandra_dead_feast': {
         const curse = gameState?.boss?.bloodiedDead;
         const active = curse?.status === 'active';
-        return { instruction: `Morto ${Number(payload.deadIndex) + 1} amaldiçoado.`, progress: active ? '🩸 Maldição ativa' : 'Preparado', consequence: `Tomar: +${furyBlood(gameState.boss, payload.bloodAmount || 0)} Sede · +${furyHealing(gameState.boss, payload.healAmount || 0)} HP` };
+        return { instruction: `Morto ${Number(payload.deadIndex) + 1} amaldiçoado.`, progress: active ? '🩸 Maldição ativa' : 'Preparado', consequence: `Ao pegar esse Morto: +${furyBlood(gameState.boss, payload.bloodAmount || 0)} Sede e a Lady recupera até ${furyHealing(gameState.boss, payload.healAmount || 0)} HP. Uma Real ou Ás-a-Ás purifica a maldição.` };
       }
       case 'crimson_clot': {
         const clot = gameState?.boss?.crimsonClot;
         const remaining = clot?.status === 'active' ? Math.max(0, Number(clot.remaining) || 0) : 0;
         const maximum = Math.max(1, Number(clot?.max || payload.amount) || 1);
-        return { instruction: 'Quebre o Coágulo.', progress: clot?.status === 'active' ? `🩸 ${remaining}/${maximum}` : 'Preparado', consequence: 'Falha: 50% restante vira cura' };
+        return { instruction: 'Rompa o Coágulo Carmesim antes do fim da rodada.', progress: clot?.status === 'active' ? `🩸 ${remaining}/${maximum}` : 'Preparado', consequence: 'Se sobreviver, metade da proteção restante vira cura para a Lady, aumentada pela Fúria.' };
       }
       case 'castle_lockdown': return { instruction: '🔒 Lixo fechado.', progress: '', consequence: 'Use o Monte' };
-      case 'three_daughters': return { instruction: 'Todas as filhas vivas usam suas passivas.', progress: multiProgress((gameState.boss.combatEntities || []).filter(d => d.passive?.round === gameState.boss.roundNumber && ['active', 'success', 'failed', 'triggered'].includes(d.passive.status)).map(d => ({ type:d.id, status:d.passive.status }))), consequence: 'Cada passiva pode acrescentar 3 Sede' };
-      case 'impure_blood': return { instruction: 'Primeiro coringa de cada jogador: +3 Sede.', progress: `${(payload.triggeredPlayerIds || []).length}/2 ativaram`, consequence: '2 natural não conta · máximo +6 Sede' };
+      case 'three_daughters': return { instruction: 'Nesta rodada, todas as filhas vivas ativam suas habilidades passivas.', progress: multiProgress((gameState.boss.combatEntities || []).filter(d => d.passive?.round === gameState.boss.roundNumber && ['active', 'success', 'failed', 'triggered'].includes(d.passive.status)).map(d => ({ type:d.id, status:d.passive.status }))), consequence: 'Cada passiva pode acrescentar 3 Sede' };
+      case 'impure_blood': return { instruction: 'O primeiro coringa usado por cada jogador nesta rodada aumenta a Sede em 3.', progress: `${(payload.triggeredPlayerIds || []).length} de 2 jogadores ativaram o efeito.`, consequence: 'O 2 natural não conta. Limite de +6 Sede na rodada.' };
       default: return null;
     }
   },

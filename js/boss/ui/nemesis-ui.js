@@ -1,4 +1,4 @@
-import { getNemesisZombieEffect, getNemesisGrabberTarget } from '../mechanics/nemesis.js';
+import { getNemesisZombieEffect, getNemesisGrabberTarget, projectNemesisInfection } from '../mechanics/nemesis.js';
 function devourerProgress(boss, gameState) {
   const credits=Math.max(0,Math.floor(Number(boss.devourerFeed?.credits)||0));
   return {text:`Falta${3-credits===1?'':'m'} ${3-credits} carta${3-credits===1?'':'s'} para a próxima cura (${credits}/3).`};
@@ -103,9 +103,18 @@ export const nemesisBossUi = Object.freeze({
     const value = contribution?.infectionRelief || 0;
     return value ? { type: 'infection', value, icon: '☣', title: 'Infecção reduzida por este jogo' } : null;
   },
-  meld({ boss, meldId }) {
+  meld({ boss, meldId, contributionMeldId }) {
     const zone = boss.impactZone;
-    return { divClasses: zone && zone.meldId != null && meldId != null && zone.meldId === meldId && boss.roundNumber <= zone.expiresRound ? ['nemesis-impact-zone'] : [] };
+    const intent = boss.currentIntent;
+    const p = intent?.payload;
+    const id = meldId ?? contributionMeldId;
+    const divClasses = [];
+    if (zone && zone.meldId != null && meldId != null && zone.meldId === meldId && boss.roundNumber <= zone.expiresRound) divClasses.push('nemesis-impact-zone');
+    if (!boss.result && intent?.abilityId === 'stars_extermination' && p?.objectiveVersion === 2
+      && !p.resolved && !p.partnerContributed && id != null && p.partnerMeldIds?.includes(id)) {
+      divClasses.push('nemesis-extermination-target');
+    }
+    return { divClasses };
   },
   discard({ gameState }) {
     const intent = gameState.boss?.currentIntent;
@@ -117,8 +126,11 @@ export const nemesisBossUi = Object.freeze({
     const selected = boss.combatTargetsByPlayer[playerId];
     const target = boss.combatEntities.some((entity) => entity.id === selected && entity.status === 'persistent' && entity.hp > 0) ? selected : 'boss';
     const stars = gameState.players.find((player) => player.id === boss.starsPlayerId)?.name || 'nenhum';
+    const omegaActive = !gameState.finished && !boss.result && boss.omegaBuff && boss.roundNumber <= boss.omegaBuff.expiresRound;
+    const omega = omegaActive ? { expiresRound: boss.omegaBuff.expiresRound,
+      bonus: projectNemesisInfection(boss, 1, { failure: true }).omegaAmount } : null;
     return {
-      target, stars, sessionKey: boss.seed, integratedTargets: true,
+      target, stars, omega, sessionKey: boss.seed, integratedTargets: true,
       choices: boss.combatEntities.some((entity) => entity.status === 'persistent' && entity.hp > 0) ? [{ id: 'boss', name: 'Nemesis', hp: boss.hp, maxHp: boss.maxHp }] : [],
       entities: boss.combatEntities.filter((entity) => ['entering', 'persistent', 'corpse'].includes(entity.status) || (entity.status === 'repelled' && Date.now() - entity.transitionAt < 900)).map((entity) => {
         const reinforced = entity.status === 'persistent' && boss.hordeBuff?.entityId === entity.id && boss.roundNumber <= boss.hordeBuff.expiresRound;
@@ -128,7 +140,7 @@ export const nemesisBossUi = Object.freeze({
           chips: zombieChips(boss, entity, reinforced, gameState),
           description: passiveText(boss, entity), help: passiveHelp(boss, entity, reinforced, gameState) };
       }),
-      effects: [boss.hordeBuff ? `Horda: até fim da rodada ${boss.hordeBuff.expiresRound}` : '', boss.omegaBuff ? `Ômega: até fim da rodada ${boss.omegaBuff.expiresRound}` : ''].filter(Boolean).join(' · '),
+      effects: [boss.hordeBuff ? `Horda: até fim da rodada ${boss.hordeBuff.expiresRound}` : '', boss.omegaBuff && !(boss.currentIntent?.abilityId === 'omega_outbreak' && !boss.pendingChoices?.length && !['phase','taunt','result'].includes(boss.bossFlow?.stage)) ? `Ômega: até fim da rodada ${boss.omegaBuff.expiresRound}` : ''].filter(Boolean).join(' · '),
     };
   },
 });

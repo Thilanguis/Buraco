@@ -217,14 +217,14 @@ function crownThreatCompactObjective(gameState, threat, helpers) {
 }
 
 function crownThreatProgress(threat) {
-  if (!threat) return 'Cancelada sem punicao';
-  if (threat.status === 'success') return 'Concluida · Coroa encerrada sem efeito extra';
-  if (threat.status === 'failed') return 'Falhou · Raiz Fortalecida preparada';
-  if (threat.status === 'cancelled') return 'Cancelada · sem punicao';
+  if (!threat) return 'Cancelada sem punição';
+  if (threat.status === 'success') return 'Concluída. A Coroa termina sem efeito extra.';
+  if (threat.status === 'failed') return 'A Raiz Fortalecida foi preparada.';
+  if (threat.status === 'cancelled') return 'Cancelada sem punição.';
   if (['root', 'twin_root', 'royal_root'].includes(threat.type)) {
     const required = threat.strengthened ? threat.requiredContributorCount || 2 : 1;
     const current = threat.strengthened ? new Set(threat.contributorPlayerIds || []).size : Math.min(1, new Set(threat.progressCardIds || []).size);
-    return `${current}/${required} · Pendente`;
+    return `${current} de ${required} contribuições realizadas.`;
   }
   if (threat.type === 'graft') return `${new Set(threat.fedMeldIds || []).size}/2 · Pendente`;
   if (threat.type === 'dew') return `${new Set(threat.countedCardIds || []).size}/6 · Pendente`;
@@ -298,23 +298,28 @@ export const matriarchBossPresentation = Object.freeze({
     const target = playerName(gameState, payload.targetPlayerId);
     const card = cardLabel(gameState, payload.targetPlayerId, payload.cardId);
     switch (intent.abilityId) {
-      case 'rebirth': return { instruction: 'Se morrer, consome 1 Flor e volta com 300 HP.', progress: '', consequence: 'Uma vez por batalha, na fase final' };
-      case 'living_seed': return { instruction: `${target}: use ${card}.`, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Falha: +1 Flor' };
-      case 'hungry_root': return { instruction: `Alimente o Jogo ${Number(payload.meldIndex) + 1}.`, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Falha: +1 Flor' };
+      case 'rebirth': return { instruction: 'Se for derrotada, a Matriarca consome 1 Flor e renasce com 300 HP.', progress: '', consequence: 'Uma vez por batalha, na fase final' };
+      case 'living_seed': return { instruction: `${target}, use ${card || 'a carta marcada'} em um jogo até o fim do seu turno.`, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Falha: +1 Flor' };
+      case 'hungry_root': {
+        const threat = natureThreatsForIntent(gameState, intent)[0];
+        const gameNumber = Number(payload.meldIndex) + 1;
+        const instruction = threat?.strengthened ? `Cada jogador deve adicionar uma carta ao Jogo ${gameNumber} até o fim da rodada.` : `Adicione uma carta ao Jogo ${gameNumber} até o fim da rodada.`;
+        return { instruction, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Falha: +1 Flor.' };
+      }
       case 'restorative_dew': {
         const threat = natureThreatsForIntent(gameState, intent)[0];
         const counted = new Set(threat?.countedCardIds || payload.countedCardIds || []).size;
         const phase = threat?.announcedPhase || payload.announcedPhase || intent.announcedPhase || gameState?.boss?.phase || 1;
         return { instruction: 'Baixe cartas para reduzir a cura.', progress: '', consequence: `Cura prevista: ${getRestorativeDewHealing(phase, counted)} HP` };
       }
-      case 'twin_vines': return { instruction: `Alimente ${payload.targetCount || payload.targets?.length || 0} jogos marcados.`, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Uma ou duas falhas: +1 Flor no total' };
+      case 'twin_vines': return { instruction: `Adicione cartas aos ${payload.targetCount || payload.targets?.length || 0} jogos marcados.`, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Uma ou duas falhas: +1 Flor no total' };
       case 'graft': return { instruction: 'Adicione cartas aos dois jogos ligados nesta rodada.', progress: '', consequence: '' };
       case 'discard_pollen': {
         const threat = natureThreatsForIntent(gameState, intent)[0];
         const contaminatedCard = cardLabelAnywhere(gameState, threat?.discardCardId || payload.discardCardId);
-        return { instruction: `☣️ Não recolha ${contaminatedCard}.`, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Se vier: +1 Flor · cura até 30 HP' };
+        return { instruction: `Evite recolher ${contaminatedCard}, a carta contaminada no Lixo.`, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Se recolher a carta: +1 Flor e a Matriarca recupera até 30 HP.' };
       }
-      case 'harvest': return { instruction: `${target}: termine com até 7 cartas.`, progress: '', consequence: 'Mão maior permite cura e Flores' };
+      case 'harvest': return { instruction: `${target}: termine com até 7 cartas.`, progress: '', consequence: '8 a 10 cartas: a Matriarca cura 50 HP. Com 11 ou mais: +1 Flor e cura 80 HP.' };
       case 'royal_bloom': return { instruction: 'Cumpra cada objetivo marcado.', progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Uma ou mais falhas: apenas +1 Flor' };
       case 'emerald_cocoon': {
         const boss = gameState?.boss;
@@ -329,7 +334,7 @@ export const matriarchBossPresentation = Object.freeze({
         const wasBroken = cocoon?.status === 'broken' || Boolean(breakEvent);
         const absorbed = Math.max(0, amount - (cocoon?.remaining ?? (wasBroken ? 0 : amount)));
         const progress = wasBroken ? '💥 Casulo rompido · proteção encerrada' : cocoon?.status === 'expired' ? `— Casulo encerrado · ${absorbed} de dano absorvido` : cocoon?.status === 'active' ? `Proteção ativa · ${cocoon.remaining}/${amount}` : '— Casulo encerrado';
-        return { instruction: 'O Casulo absorve seus ataques.', progress, consequence: wasBroken ? 'Proteção encerrada' : 'Canastra Limpa ou melhor rompe' };
+        return { instruction: 'O Casulo absorve seus ataques.', progress, consequence: wasBroken ? 'Proteção encerrada' : 'Uma canastra Limpa ou superior rompe o Casulo.' };
       }
       case 'spring_crown': {
         const crown = gameState?.boss?.springCrown;

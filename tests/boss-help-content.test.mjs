@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import vm from 'node:vm';
 import { buildBossAbilityHelp, buildBossActionPresentation } from '../js/boss/boss-presentation.js';
+import { neheleniaDefinition } from '../js/boss/bosses/nehelenia.js';
 import { matriarchBossPresentation } from '../js/boss/presentation/matriarch.js';
 import { buildBossDebugScenario } from '../js/boss/boss-debug-scenarios.js';
 import { beginBossTurn, advanceBossTurn, getBossNatureThreatSummaries } from '../js/boss/boss-engine.js';
@@ -65,7 +68,7 @@ test('Vigilancia explica escopo sem poluir a mensagem principal', () => {
   const action = buildBossActionPresentation(game);
   const help = buildBossAbilityHelp(game);
   assert.equal(action.instruction, 'Biel: não alimente o Jogo 3.');
-  assert.equal(action.consequence, 'Só o alvo é bloqueado');
+  assert.equal(action.consequence, 'O parceiro pode jogar normalmente.');
   assert.ok(help);
   assert.match(help.text, /somente para Biel/i);
   assert.match(help.text, /durante esse turno/i);
@@ -81,11 +84,29 @@ test('Presa Marcada mostra ordem imediata e deixa persistencia para a ajuda', ()
   assert.match(help.text, /atravessa rodadas/i);
 });
 
+test('Guia da Nehelenia usa valores vigentes e preserva penalidade legada já anunciada', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const guide = app.slice(app.indexOf('const BOSS_GUIDE_OVERRIDES'), app.indexOf('function renderBossAbilityGuide'));
+  const describe = vm.runInNewContext(`${guide}\nbossAbilityGuideDescription`);
+  for (const [id, modern, legacy] of [
+    ['mirrored_meld', 14, 18],
+    ['follow_reflection', 12, 16],
+    ['discard_mirror', 12, 16],
+    ['eternal_nightmare', 20, 24],
+  ]) {
+    const ability = neheleniaDefinition.abilities.find(entry => entry.id === id);
+    const game = state('nehelenia', id, { failureMirrorPoints: legacy }, { phase: 3 });
+    assert.match(describe(ability, 3), new RegExp(`\\+${modern}\\b`));
+    assert.match(describe(ability, 3, game.boss.currentIntent), new RegExp(`\\+${legacy}\\b`));
+    assert.match(buildBossAbilityHelp(game).text, new RegExp(`\\b${legacy}\\b`));
+  }
+});
+
 test('Controle Absoluto traduz Dominado para o que importa no turno', () => {
   const game = state('dominadora', 'absolute_control', { targetPlayerId: 0 }, { name: 'Controle Absoluto', phase: 3 });
   const action = buildBossActionPresentation(game);
   const help = buildBossAbilityHelp(game);
-  assert.equal(action.instruction, 'Biel: Dominado por 1 turno.');
+  assert.equal(action.instruction, 'Biel, no próximo turno, não pode recolher o Lixo nem criar jogos novos.');
   assert.equal(action.consequence, '+5 Dominação');
   assert.match(help.text, /comprar do Monte/i);
   assert.match(help.text, /alimentar jogos existentes/i);
@@ -94,7 +115,7 @@ test('Controle Absoluto traduz Dominado para o que importa no turno', () => {
 test('Marca Carmesim fica curta na mesa e detalhada na ajuda', () => {
   const game = state('dimitrescu', 'crimson_brand', { marks: [] }, { name: 'Marca Carmesim', phase: 1 });
   const action = buildBossActionPresentation(game);
-  assert.equal(action.instruction, 'Use cada carta marcada em um jogo.');
+  assert.equal(action.instruction, 'Use cada carta marcada em um jogo antes do fim da rodada.');
   const help=buildBossAbilityHelp(game)?.text || '';
   assert.match(help, /Jogue as cartas marcadas até o fim da rodada/i);
   assert.match(help, /Descartar não vale; usar a carta evita sua punição/i);
@@ -104,7 +125,7 @@ test('Cofre recebe ajuda porque o termo tem regra propria', () => {
   const game = state('banker', 'fixed_interest', { holderPlayerId: 0, fullDebt: 12, guaranteedDebt: 5, interestStep: 2 }, { name: 'Juros Fixos', phase: 2 });
   const action = buildBossActionPresentation(game);
   const help = buildBossAbilityHelp(game);
-  assert.equal(action.instruction, 'Biel: escolha Integral ou Cofre.');
+  assert.equal(action.instruction, 'Biel, escolha pagar integralmente ou guardar uma carta no Cofre.');
   assert.match(help.text, /prende 1 carta/i);
   assert.match(help.text, /substitui a compra normal/i);
   assert.match(help.text, /obrigatório/i);

@@ -110,7 +110,177 @@ export function castleItemInventory(boss, type) {
     attached: boss.combatEntities.flatMap(d => d.sacrificedCards).filter(card => card.castleItem.type === type).length };
 }
 
-export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTML, disabled, selectTarget, itemSelection = null, applyItem, viewerId = state.players[state.currentPlayer]?.id }) {
+// Cosmetic cardiac monitor. No combat rule reads these fictional values.
+const FURY_BPM = [70, 92, 118, 150];
+const FURY_RANGES = [[68,72],[88,96],[112,124],[146,152]];
+const FURY_NAMES = ['NORMAL', 'FÚRIA I', 'FÚRIA II', 'FÚRIA FINAL'];
+const HEART_SAMPLES = 120, HEART_STEP = 25;
+const HEART_VARIATION = [0,-2,1,2,-1,-3,0,2,-2,1];
+
+// A short P wave, QRS complex and T wave, with a resting baseline between beats.
+function castleHeartWave(phase) {
+  const points = [[0,0],[.08,0],[.13,-.12],[.18,0],[.25,0],[.29,.16],
+    [.33,-1],[.37,.46],[.41,0],[.49,0],[.57,-.23],[.65,0],[1,0]];
+  for (let i=1;i<points.length;i++) {
+    const [x,y]=points[i], [px,py]=points[i-1];
+    if(phase<=x) return py+(y-py)*(phase-px)/(x-px);
+  }
+  return 0;
+}
+
+function castleHeartReduced(badge) {
+  const doc=badge.ownerDocument;
+  return doc.body.classList.contains('game-performance-lite') ||
+    doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function castleHeartNumber(pulse, bpm) {
+  pulse.bpm=bpm;
+  const value=String(Math.round(bpm));
+  if(pulse.number.textContent!==value) pulse.number.textContent=value;
+}
+
+function castleHeartDraw(pulse, sweep=true) {
+  const {samples,cursor,path,head}=pulse;
+  let d='', pen=false;
+  for(let x=0;x<HEART_SAMPLES;x++){
+    // Leave a blank gap just ahead of the live sweep; old samples stay stationary.
+    if(sweep && (x-cursor+HEART_SAMPLES)%HEART_SAMPLES<5){pen=false;continue;}
+    d+=(pen?'L':'M')+x+' '+samples[x].toFixed(1)+' ';
+    pen=true;
+  }
+  path.setAttribute('d',d);
+  head.setAttribute('cx',String((cursor+HEART_SAMPLES-1)%HEART_SAMPLES));
+  head.setAttribute('cy',String(samples[(cursor+HEART_SAMPLES-1)%HEART_SAMPLES]));
+  head.style.display=sweep?'':'none';
+  pulse.monitor.dataset.sweep=String(cursor);
+}
+
+function castleHeartStatic(pulse) {
+  const amplitude=9+(pulse.bpm-68)*.055;
+  for(let x=0;x<HEART_SAMPLES;x++) pulse.samples[x]=16+castleHeartWave((x*HEART_STEP*pulse.bpm/60000)%1)*amplitude;
+  castleHeartDraw(pulse,false);
+}
+
+function stopCastleHeartbeat(badge) {
+  const pulse=badge?._furyPulse;
+  if(!pulse)return;
+  const view=badge.ownerDocument.defaultView;
+  if(pulse.frame!=null)view.cancelAnimationFrame(pulse.frame);
+  pulse.frame=null; pulse.last=null;
+}
+
+function startCastleHeartbeat(badge) {
+  const pulse=badge._furyPulse, view=badge.ownerDocument.defaultView;
+  if(pulse.frame!=null||pulse.finished||castleHeartReduced(badge))return;
+  const tick=now=>{
+    pulse.frame=null;
+    if(!badge.isConnected||badge._furyPulse!==pulse||!pulse.monitor.isConnected||pulse.finished)return;
+    if(castleHeartReduced(badge)){
+      pulse.transition=null;castleHeartNumber(pulse,FURY_BPM[pulse.displayed]);castleHeartStatic(pulse);
+      pulse.monitor.dataset.running='false';pulse.last=null;return;
+    }
+    if(pulse.last==null)pulse.last=now;
+    const elapsed=Math.min(200,now-pulse.last);pulse.last=now;
+    if(pulse.transition){
+      const tr=pulse.transition;tr.begin??=now;
+      const t=Math.min(1,(now-tr.begin)/1250);
+      castleHeartNumber(pulse,tr.start+(tr.target-tr.start)*(1-(1-t)**2));
+      if(t===1){pulse.transition=null;pulse.nextVariation=now+2200;}
+    }else if(!pulse.pending.size&&now>=pulse.nextVariation){
+      const [low,high]=FURY_RANGES[pulse.displayed];
+      const next=FURY_BPM[pulse.displayed]+HEART_VARIATION[++pulse.variation%HEART_VARIATION.length];
+      castleHeartNumber(pulse,Math.max(low,Math.min(high,next)));
+      pulse.nextVariation=now+1900;
+    }
+    pulse.accumulator+=elapsed;
+    let changed=false;
+    while(pulse.accumulator>=HEART_STEP){
+      pulse.accumulator-=HEART_STEP;
+      pulse.phase=(pulse.phase+HEART_STEP*pulse.bpm/60000)%1;
+      pulse.samples[pulse.cursor]=16+castleHeartWave(pulse.phase)*(9+(pulse.bpm-68)*.055);
+      pulse.cursor=(pulse.cursor+1)%HEART_SAMPLES;changed=true;
+    }
+    if(changed)castleHeartDraw(pulse);
+    pulse.frame=view.requestAnimationFrame(tick);
+  };
+  pulse.monitor.dataset.running='true';
+  pulse.frame=view.requestAnimationFrame(tick);
+}
+
+function applyCastleHeartbeat(badge, level, animate=false) {
+  const pulse=badge._furyPulse;
+  pulse.displayed=level;pulse.monitor.dataset.level=String(level);
+  pulse.variation=0;
+  const target=FURY_BPM[level];
+  pulse.nextVariation=badge.ownerDocument.defaultView.performance.now()+2200;
+  if(animate&&!pulse.finished&&!castleHeartReduced(badge)&&pulse.bpm!==target){
+    pulse.transition={start:pulse.bpm,target,begin:null};
+  }else{
+    pulse.transition=null;castleHeartNumber(pulse,target);
+    castleHeartStatic(pulse);
+  }
+  if(pulse.finished||castleHeartReduced(badge)){
+    stopCastleHeartbeat(badge);pulse.monitor.dataset.running='false';castleHeartStatic(pulse);
+  }else startCastleHeartbeat(badge);
+}
+
+export function renderCastleFuryHeartbeat(document, hud, level, { scope='', voiceEvents=[], finished=false }={}) {
+  hud?.querySelector('#castleFuryAura')?.remove();
+  const badge=hud?.querySelector('#castleFury');
+  if(!badge)return;
+  let pulse=badge._furyPulse;
+  if(!pulse||pulse.scope!==scope){
+    stopCastleHeartbeat(badge);
+    let stack=badge.closest('#castleFuryStack');
+    if(!stack){
+      stack=document.createElement('div');stack.id='castleFuryStack';
+      badge.before(stack);stack.append(badge);
+    }
+    stack.querySelector('#castleFuryHeart')?.remove();
+    badge.replaceChildren();
+    const label=document.createElement('span');label.className='castle-fury-label';badge.append(label);
+    const monitor=document.createElement('div');monitor.id='castleFuryHeart';
+    monitor.setAttribute('aria-label','Monitor cardíaco fictício');
+    const trace=document.createElement('span');trace.className='castle-fury-trace';trace.setAttribute('aria-hidden','true');
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 120 32');svg.setAttribute('preserveAspectRatio','none');
+    const path=document.createElementNS(ns,'path');path.setAttribute('vector-effect','non-scaling-stroke');
+    const head=document.createElementNS(ns,'circle');head.setAttribute('r','1.4');head.setAttribute('class','castle-fury-sweep-head');
+    svg.append(path,head);trace.append(svg);
+    const bpm=document.createElement('span');bpm.className='castle-fury-bpm';
+    const number=document.createElement('span');number.className='castle-fury-bpm-number';
+    const unit=document.createElement('span');unit.textContent=' BPM';bpm.append(number,unit);
+    monitor.append(trace,bpm);stack.append(monitor);
+    pulse=badge._furyPulse={scope,label,number,monitor,path,head,level,displayed:level,pending:new Set(),finished,frame:null,last:null,
+      bpm:FURY_BPM[level],samples:new Float32Array(HEART_SAMPLES),cursor:0,phase:0,accumulator:0,transition:null,variation:0,nextVariation:Infinity};
+    applyCastleHeartbeat(badge,level);
+  }
+  const previous=pulse.level;
+  pulse.level=level;pulse.finished=finished;
+  pulse.label.textContent=FURY_NAMES[level];badge.dataset.level=String(level);
+  badge.setAttribute('aria-label','Explicar Fúria da Lady: '+FURY_NAMES[level]);
+  if(finished||level<previous){
+    pulse.pending.clear();applyCastleHeartbeat(badge,level);
+  }else{
+    for(const id of voiceEvents)pulse.pending.add(id);
+    if(!pulse.pending.size&&pulse.displayed!==level)applyCastleHeartbeat(badge,level,level>previous);
+  }
+  if(castleHeartReduced(badge)){
+    if(!pulse.pending.size){pulse.transition=null;castleHeartNumber(pulse,FURY_BPM[pulse.displayed]);}
+    stopCastleHeartbeat(badge);pulse.monitor.dataset.running='false';castleHeartStatic(pulse);
+  }else if(!finished)startCastleHeartbeat(badge);
+  badge.dataset.voicePending=String(pulse.pending.size>0);
+}
+
+export function finishCastleFuryVoice(document,scope,eventId) {
+  const badge=document.getElementById('castleFury'),pulse=badge?._furyPulse;
+  if(!pulse||pulse.scope!==scope||!pulse.pending.delete(eventId))return;
+  badge.dataset.voicePending=String(pulse.pending.size>0);
+  if(!pulse.pending.size)applyCastleHeartbeat(badge,pulse.level,true);
+}
+
+export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTML, disabled, selectTarget, itemSelection = null, applyItem, viewerId = state.players[state.currentPlayer]?.id, furyScope = "", furyVoiceEvents = [] }) {
   const boss = state.boss;
   let panel = document.getElementById('dimitrescuCastlePanel');
   let ribbon = document.getElementById('castleItemRibbon');
@@ -118,7 +288,10 @@ export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTM
   let fury = document.getElementById('castleFury');
   if (boss?.id !== 'dimitrescu') {
     document.getElementById('castleDaggerLink')?.remove();
+    stopCastleHeartbeat(fury);
+    hud?.querySelector('#castleFuryStack')?.remove();
     panel?.remove(); ribbon?.remove(); marker?.remove(); fury?.remove(); hud?.removeAttribute('data-fury');
+    hud?.querySelector("#castleFuryAura")?.remove();
     document.getElementById('bossHpText')?.removeAttribute('aria-label');
     return;
   }
@@ -165,7 +338,7 @@ export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTM
     fury = createHelp('Explicar Fúria da Lady', 'Fúria da Lady', () => fury._furyHelp, '');
     fury.id = 'castleFury'; hud.querySelector('.boss-portrait').append(fury);
   }
-  fury.textContent = ['NORMAL', 'FÚRIA I', 'FÚRIA II', 'FÚRIA FINAL'][level];
+  renderCastleFuryHeartbeat(document, hud, level, { scope:furyScope, voiceEvents:furyVoiceEvents, finished:!!(boss.result || state.finished) });
   const titheIntent=boss.currentIntent?.abilityId==='blood_tithe'?boss.currentIntent:null;
   const titheTotal=ladyTitheBlood(boss,2*ladyTitheParameters(boss,titheIntent).heavyTithe,titheIntent);
   fury._furyHelp = `Agora: cura da Lady +${level * 10}% e +${level * CASTLE_BALANCE.furyBloodStep} Sede nas punições gerais dela.\nTributo de Sangue: bônus coletivo +${ladyTitheBlood(boss,1,titheIntent)-1}, cobrado uma única vez. Duas mãos com 11+ cartas pagam +${titheTotal} neste estado.\nMarca Carmesim também aumenta sua base conforme a Fúria, sem ultrapassar o teto anterior. As filhas e Sangue Impuro não recebem esse bônus. Cumprir objetivos continua evitando a punição.`;

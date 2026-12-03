@@ -9,6 +9,7 @@ import { getBossDefinitionForMode } from '../js/boss/boss-registry.js';
 import { BuracoBot } from '../bot.js';
 import { BossBuracoBot } from '../boss-bot.js';
 import { createCooperativeSpecialPresenter } from '../js/boss/ui/cooperative-special-presentation.js';
+import { roomMatchDocument } from '../js/account-profile.js';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const slice = (start, end) => app.slice(app.indexOf(start), app.indexOf(end, app.indexOf(start)));
@@ -23,12 +24,18 @@ function harness(bossId, abilityId) {
     return elements.get(id);
   };
   const writes = [];
-  let persisted = null;
+  let persistedDocument = null;
+  const persisted = () => persistedDocument?.stateJson ? JSON.parse(persistedDocument.stateJson) : null;
+  const save = (data, replace) => {
+    persistedDocument = replace ? structuredClone(data) : { ...persistedDocument, ...structuredClone(data) };
+    writes.push(persisted());
+  };
   const ctx = {
     ...bossEngine, bossStateRevision, sameBossRevision, console, Date, JSON, URL, structuredClone, AbortController, createCooperativeSpecialPresenter,
     document: { getElementById: element },
     window: { location: 'http://localhost/?debug=1', history: { replaceState() {} }, updateMenuDynamic() {}, toggleDebugPanel() {}, gameSessionId: 0 },
     localStorage: { setItem() {} }, gameId: 'offline-test', gameRef: {}, db: {}, myPlayerIndex: 0,
+    activeAccount: { uid: 'lab-owner' }, roomMatchDocument,
     COOPERATIVE_MENU_MODE: 'cooperative', getBossDefinitionForMode,
     normalizeVariantForMode: (_mode, variant) => variant,
     startGame: () => assert.fail('Preparing a lab must not start a random match'),
@@ -48,10 +55,10 @@ function harness(bossId, abilityId) {
     startBossLabReportTimer() {}, refreshBossLabObserved: async () => {}, renderAll() {},
     newActionId: (() => { let id = 0; return () => `test-${++id}`; })(),
     pauseBlocksPlay: () => false, BuracoBot, BossBuracoBot,
-    setDoc: async (_ref, data) => { persisted = JSON.parse(data.stateJson); writes.push(structuredClone(persisted)); },
     runTransaction: async (_db, action) => action({
-      get: async () => ({ exists: () => !!persisted, data: () => ({ stateJson: JSON.stringify(persisted) }) }),
-      update: (_ref, data) => { persisted = JSON.parse(data.stateJson); writes.push(structuredClone(persisted)); },
+      get: async () => ({ exists: () => !!persistedDocument, data: () => structuredClone(persistedDocument) }),
+      set: (_ref, data) => save(data, true),
+      update: (_ref, data) => save(data, false),
     }),
   };
   ctx.createBotEngineForSession = () => ({
@@ -60,6 +67,7 @@ function harness(bossId, abilityId) {
     showMessage: ctx.showMessage, shouldForceStockDraw: () => true,
     // This adapter isolates persistence/turn progression, not bot strategy scoring.
     isValidSequenceMeld: () => false, isCardBlocked: () => false,
+    executeMeldNew: async () => false, executeMeldExtend: async () => false,
     hasPendingBossChoice: () => bossEngine.hasPendingBossChoices(ctx.state),
     resolvePendingBossChoice: async playerId => {
       const choice = bossEngine.getBossPendingChoice(ctx.state, playerId);
@@ -85,11 +93,12 @@ function harness(bossId, abilityId) {
   });
   vm.createContext(ctx);
   vm.runInContext([
+    slice('async function publishRoomMatch(', 'async function startGame('),
     slice('  window.debugInstantStart = async', '  let bossDebugLabModulePromise'),
     slice('async function commitState()', 'function passTurn('),
     slice('  async function activatePreparedBossLabState(', '  async function resetBossLabScenario()'),
   ].join('\n'), ctx);
-  return { ctx, config, writes, elements, persisted: () => persisted };
+  return { ctx, config, writes, elements, persisted, room: () => persistedDocument };
 }
 
 test('all boss preparations publish only the requested skill and retain the match identity on commit', async () => {
@@ -104,6 +113,7 @@ test('all boss preparations publish only the requested skill and retain the matc
       assert.equal(saved.matchStartedAt, h.ctx.state.matchStartedAt);
     }
     assert.equal(h.ctx.state.debugScenario.active, true);
+    assert.deepEqual(h.room().roomParticipantIds, ['lab-owner']);
   }
 });
 

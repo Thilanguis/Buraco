@@ -34,3 +34,27 @@ test('Zona Contaminada não cria Zona de Impacto; efeito válido anterior é ind
   boss.currentIntent.abilityId = 'rocket_launcher';
   assert.equal(nemesisBossUi.discard({ gameState }), false);
 });
+
+test('Extermínio S.T.A.R.S. marca exclusivamente o jogo físico exigido enquanto pendente', () => {
+  const boss = { roundNumber: 2, currentIntent: { abilityId:'stars_extermination', payload: {
+    objectiveVersion: 2, partnerPlayerId: 1, partnerMeldIndex: 7, partnerMeldIds: ['alvo'], partnerContributed: false
+  } } };
+  const classes = (id, index = 0, b = boss) => nemesisBossUi.meld({boss:b, meldId:id, meldIndex:index}).divClasses;
+  assert.deepEqual(classes('alvo', 7), ['nemesis-extermination-target']);
+  assert.deepEqual(classes('outro', 7), []);
+  assert.deepEqual(classes('alvo', 2), ['nemesis-extermination-target']);
+  assert.deepEqual(classes('alvo', 7, JSON.parse(JSON.stringify(boss))), ['nemesis-extermination-target']);
+  boss.impactZone = {meldId:'alvo',expiresRound:2};
+  assert.deepEqual(classes('alvo'), ['nemesis-impact-zone','nemesis-extermination-target']);
+  boss.currentIntent.payload.partnerContributed = true;
+  assert.deepEqual(classes('alvo'), ['nemesis-impact-zone']);
+  boss.currentIntent.payload.partnerContributed = false;
+  boss.currentIntent.payload.resolved = true;
+  assert.deepEqual(classes('alvo'), ['nemesis-impact-zone']);
+  boss.currentIntent.payload.resolved = false;
+  boss.currentIntent.payload.objectiveVersion = 1;
+  assert.deepEqual(classes('alvo'), ['nemesis-impact-zone']);
+  boss.currentIntent.payload.objectiveVersion = 2;
+  boss.result = {victory:false};
+  assert.deepEqual(classes('alvo'), ['nemesis-impact-zone']);
+});

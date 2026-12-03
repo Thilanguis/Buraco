@@ -28,6 +28,8 @@ export const dominatrixBossUi = Object.freeze({
       labels.push(`<span class="boss-meld-interdict-seal">INTERDITO · ${evolutionLabel}</span>`);
     }
 
+    if (activeOrder) labels.push('<span class="boss-meld-effect-badge" style="--boss-effect-color:#f472b6">ORDEM ATIVA</span>');
+
     return {
       divClasses: activeInterdict ? ['interdicted-by-boss'] : [],
       rowClasses: activeOrder ? ['boss-meld-dominatrix-order-mark'] : [],
