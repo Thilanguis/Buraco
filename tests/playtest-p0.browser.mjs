@@ -14,6 +14,8 @@ const extract = (start,end) => source.slice(source.indexOf(start),source.indexOf
 const helpers = extract('function closeBossIntentHelp(', '\nfunction syncBossDiscardHelp(');
 const discardHelp = extract('function syncBossDiscardHelp(', '\nfunction renderBossCombatPanel(');
 const hand = extract('function renderHand()', '\nfunction seatForPlayer(');
+const seatAnchors = extract('function seatForPlayer(', '\nfunction renderOpponentSeat(');
+const cardFlight = extract('const ANIM_MS =', '\nfunction impactSparksAt(').replace('async function flyRectToRect(', 'async function flyMeasuredCard(');
 const combat = extract('function renderBossCombatPanel(', '\nfunction renderBossHud(');
 const strip = extract('function renderBossDaughterStrip(', '\nfunction bossFlowHostIndex(');
 const timers = extract('function updateTimerLabel()', '\nlet committing = false;') + extract('let activeTurnNumber = -1;', '\nasync function recoverTimedOutBotTurn(');
@@ -36,6 +38,7 @@ import { buildBossDebugScenario, getBossDebugCatalog } from '/js/boss/boss-debug
 import { cardFrontHTML, suitClass, deckFaceClass } from '/js/game/card-face.js';
 import { createDeck } from '/js/deck.js';
 import { createActionGate } from '/js/game/match-control.js';
+import { opponentSeats, OPPONENT_SEAT_IDS, renderOpponentBacks } from '/js/game/opponent-seats.js';
 import { renderCooperativeSpecial, presentCooperativeSpecial } from '/js/boss/ui/cooperative-special-ui.js';
 import { createCooperativeSpecialPresenter, SPECIAL_PROTECTED_SELECTOR, SPECIAL_STAGE_SELECTOR } from '/js/boss/ui/cooperative-special-presentation.js';
 import { createSpecialAudioCue } from '/js/boss/ui/cooperative-special-audio.js';
@@ -53,8 +56,8 @@ let state,myPlayerIndex=0,committing=false,selectedMeldTarget=null,selectedBossC
 let turnTimerId=null,turnTimerRemaining=60,timeoutCalls=0,watchdogCalls=0,undo;
 let pendingCommit=false,localUndoStack=[],ignoreOwnActionId,actionSequence=0;
 const db={},gameRef={};window.gameSessionId=1;
-const captureUndoUiState=()=>({}),getRect=el=>el.getBoundingClientRect();
-const opponentAnchorRect=()=>document.getElementById('opponentRight').getBoundingClientRect();
+const captureUndoUiState=()=>({});
+const isCurrentBossMode=()=>isBossMode(state.mode);
 const runTransaction=async(_db,operation)=>{
   for(let n=0;n<10;n++){
     const json=window.specialRead?await window.specialRead():JSON.stringify(state);let write;
@@ -64,19 +67,27 @@ const runTransaction=async(_db,operation)=>{
   }throw Error('transaction retries exhausted');
 };
 const selectedHandIndexes=new Set(), pendingStockCardIds=new Set(),bossSwapReceivedHighlights=new Map(),localActionGate=createActionGate();
+let bossReinforcementFlight=null;
+const pendingBossHandCards=new Map();
 const pauseBlocksPlay=s=>!!s.pauseControl?.paused,isBossLabAutomationPaused=()=>false,isDominationFriendBusy=()=>false,isDominationFriendTurn=()=>false,friendOperationPending=false;
 const hasPendingBossChoices=s=>!!s?.boss?.pendingChoices?.length;
 const canPerformCommonGameAction=()=>!state.finished&&!isBossTurnActive(state)&&!hasPendingBossChoices(state);
 const ensureCardId=()=>{},activeMatriarchTargetPlayerIds=()=>new Set(),renderMelds=()=>{},showPendingBossChoiceMessage=()=>{};
 const audioCtx=new AudioContext(),playTone=()=>{},autoPlayTimeout=async()=>{timeoutCalls++;},recoverTimedOutBotTurn=async()=>{watchdogCalls++;};
 const showMessage=()=>{};
-const saveStateForUndo=()=>{undo=structuredClone(state);},newActionId=()=>String(++actionSequence),flyRectToRect=async()=>{};
+const feedbackFlights=[];
+const saveStateForUndo=()=>{undo=structuredClone(state);},newActionId=()=>String(++actionSequence),flyRectToRect=async(card,from,to,face,silent,options)=>{
+  feedbackFlights.push({card,from,to,face,silent});
+  if(options?.signal) await flyMeasuredCard(card,from,to,face,silent,options);
+};
 const commitState=async()=>{await window.deliverSnapshot?.(JSON.stringify(state));};
 ${helpers}
 ${discardHelp}
 ${combat}
+${cardFlight}
 ${strip}
 ${hand}
+${seatAnchors}
 ${timers}
 ${duration}
 ${blood}
@@ -99,13 +110,18 @@ function renderAll(){
   ${discard}
   const top=state.discard.at(-1);document.getElementById('discardFace').innerHTML=cardFrontHTML(top);
   document.getElementById('discardFace').style.display=top?'flex':'none';
+  const root=document.getElementById('opponentRight');
+  if(!root.firstElementChild){const cards=document.createElement('div');cards.className='opponent-cards';root.append(cards);}
+  renderOpponentBacks(root.firstElementChild,state.players[myPlayerIndex===1?0:1].hand);
+  for(const card of root.firstElementChild.children)card.classList.toggle('boss-hand-card-pending',pendingBossHandCards.has(card.dataset.cardId));
   renderHand();syncBossIntentHelp(state);startTurnTimerIfNeeded();
   renderCooperativeSpecial({document,state,canActivate:canActivateCooperativeSpecial,onActivate:useCooperativeSpecial,
-    getUseStatus:recipientId=>getBossSpecialUseStatus(state,{actorId:state.players[myPlayerIndex].id,recipientId})});
+    onUnavailable:showMessage,getUseStatus:()=>getBossSpecialUseStatus(state,{actorId:state.players[myPlayerIndex].id,recipientId:state.players[myPlayerIndex].id})});
   syncBossDiscardHelp(true);
 }
 function reset(bossId='dimitrescu'){
   cooperativeSpecialPresenter.cancel();
+  if (typeof clearBossReinforcementFlight==='function') clearBossReinforcementFlight();
   const deck=createDeck(['♠','♥','♦','♣'],['A','2','3','4','5','6','7','8','9','10','J','Q','K']);
   const boss=createBossState(bossId,834);if(bossId==='dimitrescu')distributeCastleItems(boss,deck);boss.bossFlow={stage:'players'};
   const chosen=bossId==='dimitrescu'?Object.keys(ITEM_DEFINITIONS).flatMap(type=>deck.filter(c=>c.castleItem?.type===type).slice(0,2)):deck.slice(0,10);
@@ -116,13 +132,29 @@ function reset(bossId='dimitrescu'){
   cooperativeSpecialPresenter.observe(state,{initial:true});selectedHandIndexes.clear();renderAll();return state;
 }
 window.p0={reset,state:()=>state,render:renderAll,observer:i=>{myPlayerIndex=i;renderAll();},
+  reinforcement:()=>{
+    const s=reset('banker');
+    const received=s.stock.splice(0,3);
+    s.players[0].hand=received;
+    const cardIds=received.map(card=>card.id);
+    const event={type:'cooperativeReinforcement',source:'discard',count:3,cardIds,playerId:0,actionId:'test-reinforcement'};
+    s.boss.eventLog.push(event);presentBossReinforcement(event);renderAll();
+    return cardIds;
+  },
+  cancelReinforcement:()=>clearBossReinforcementFlight(),
+  testSpecialCards:()=>{
+    const hand=prepareBossHandFlight(0,state.players[0].hand.slice(-5).map(card=>card.id));
+    renderAll();return hand;
+  },
+  combatFeedback:event=>presentBossFinalImpact(document.getElementById('bossHud'),event),
+  feedbackFlights:()=>feedbackFlights,
   special:useCooperativeSpecial,specialUndo:()=>{cooperativeSpecialPresenter.cancel();state=structuredClone(localUndoStack.at(-1).state);state.lastAction={id:'test-undo',type:'undoMove'};renderAll();},
   specialCancel:()=>cooperativeSpecialPresenter.cancel(),specialReplay:()=>animateCooperativeSpecial(state.lastAction),
   specialAudioMode:mode=>setSystemAudioMode(mode,false),specialAudioSource:bossId=>BOSS_SFX[bossId].special,
   specialAudioContext:()=>audioCtx,
   catalog:()=>getBossDebugCatalog().flatMap(b=>getBossDefinition(b.id).abilities.flatMap(a=>a.phases.map(phase=>({bossId:b.id,abilityId:a.id,phase})))),
   sample:options=>{state=buildBossDebugScenario(null,{...options,variant:'interactive',target:'auto'}).state;engine.selectNextBossIntent(state,{debug:true});renderAll();},
-  receive:s=>{const next=JSON.parse(s),event=observeCooperativeSpecialSnapshot(next);state=next;selectedHandIndexes.clear();renderAll();if(event)void animateCooperativeSpecial(event);},undo:()=>{clearCastleItemSelection();state=structuredClone(undo);renderAll();},
+  receive:s=>{const next=JSON.parse(s),event=observeCooperativeSpecialSnapshot(next);state=next;selectedHandIndexes.clear();if(event)void animateCooperativeSpecial(event);renderAll();},undo:()=>{clearCastleItemSelection();state=structuredClone(undo);renderAll();},
   itemSelection:()=>castleItemSelectionModel(),applyItem:applySelectedCastleItem,
   selected:()=>[...selectedHandIndexes],timer:()=>({turnTimerId,turnTimerRemaining,timeoutCalls,watchdogCalls}),
   close:closeBossIntentHelp,resetTimer:resetTurnTimer,
@@ -154,6 +186,16 @@ try{
     await b.evaluate(()=>p0.observer(1));
     await a.exposeFunction('deliverSnapshot',s=>b.evaluate(s=>p0.receive(s),s));
     await b.exposeFunction('deliverSnapshot',s=>a.evaluate(s=>p0.receive(s),s));
+    if (!baseline) {
+      await a.evaluate(() => { p0.reset(); p0.state().currentPlayer = 1; p0.render(); });
+      const cassandra = a.locator('[data-entity-id="cassandra"]');
+      await cassandra.locator('.boss-combat-card-target').tap();
+      assert.equal(await cassandra.locator('.boss-combat-card-target').getAttribute('aria-pressed'), 'true');
+      assert.equal(await cassandra.evaluate(el => getComputedStyle(el, '::before').content), '""');
+      assert.equal(await cassandra.evaluate(el => getComputedStyle(el, '::before').getPropertyValue('--target-accent').trim()), '#ff776e');
+      await cassandra.screenshot({ path:resolve(root,'.cache/playtest-p0/alvo-cassandra-'+width+'.png') });
+      console.log('Mira coral e alvo fora do turno da Lady:',width,'PASS');
+    }
     if (!baseline) await runCastleItemSelectionCases({a,b,width,evidence});
     if (process.env.CASTLE_ITEM_ONLY==='1') { assert.deepEqual(errors,[]); await context.close(); continue; }
     let specialJson=null;
@@ -164,6 +206,59 @@ try{
     if (process.env.P0_SKIP_SPECIAL_PRESENTATION!=='1' && process.env.P0_UI_ONLY!=='1') await runSpecialPresentationCases({a,b,width,height,evidence,setSnapshot:json=>{specialJson=json;},getSnapshot:()=>specialJson});
     if(process.env.SPECIAL_VISUAL_ONLY==='1'){assert.deepEqual(errors,[]);await context.close();continue;}
     if (process.env.P0_UI_ONLY!=='1') {
+    for (const [page,handSelector] of [[a,'#handContainer'],[b,'#opponentRight']]) {
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      const cardIds = await page.evaluate(() => p0.reinforcement());
+      const measured = await page.evaluate(({cardIds,handSelector}) => new Promise(resolve=>requestAnimationFrame(()=>{
+        const flights=[...document.querySelectorAll('.fly-card')];
+        const slots=cardIds.map(id=>document.querySelector(handSelector+' [data-card-id="'+CSS.escape(id)+'"]'));
+        const size=el=>{const r=el.getBoundingClientRect();return [r.left,r.top,r.width,r.height];};
+        const entries=flights.map((el,index)=>{
+          const anim=el.getAnimations()[0];anim.pause();
+          const {delay,duration}=anim.effect.getTiming();
+          anim.currentTime=delay;const start=size(el);
+          anim.currentTime=delay+duration;const end=size(el);
+          return {start,end,slot:size(slots[index]),delay,back:el.classList.contains('back')&&!el.firstChild};
+        });
+        p0.render();
+        resolve({entries,origin:size(document.querySelector('#drawDiscardBtn .pile-card')),
+          reserved:slots.map(el=>getComputedStyle(el).visibility),details:p0.feedbackFlights().slice(-3)});
+      })),{cardIds,handSelector});
+      assert.equal(measured.entries.length,3);
+      assert.deepEqual(measured.reserved,['hidden','hidden','hidden']);
+      assert.deepEqual(measured.entries.map(entry=>entry.delay),[0,65,130]);
+      assert.ok(measured.details.every(f=>f.face==='back'&&f.silent&&Object.keys(f.card).join()==='back'));
+      const near = (actual,expected) => actual.every((value,index)=>Math.abs(value-expected[index])<1);
+      for(const entry of measured.entries){
+        assert.ok(entry.back&&near(entry.start,measured.origin)&&near(entry.end,entry.slot),JSON.stringify({width,handSelector,entry,origin:measured.origin}));
+      }
+      await page.evaluate(()=>document.querySelector('.fly-card').getAnimations()[0].finish());
+      await page.waitForFunction(()=>document.querySelectorAll('.boss-hand-card-pending').length===2);
+      const revealed = page.locator(`${handSelector} [data-card-id="${cardIds[0]}"]`);
+      assert.equal(await revealed.evaluate(el=>getComputedStyle(el).visibility),'visible');
+      await page.evaluate(()=>{
+        for(const el of document.querySelectorAll('.fly-card'))el.getAnimations()[0].finish();
+      });
+      await page.waitForFunction(()=>!document.querySelector('.fly-card,.boss-hand-card-pending'));
+      await page.evaluate(()=>p0.reinforcement());
+      await page.waitForFunction(()=>document.querySelector('.fly-card'));
+      await page.evaluate(()=>p0.cancelReinforcement());
+      await page.waitForFunction(()=>!document.querySelector('.fly-card,.boss-hand-card-pending'));
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.evaluate(()=>p0.reinforcement());
+      assert.equal(await page.locator('.fly-card,.boss-hand-card-pending').count(),0);
+    }
+    await a.emulateMedia({reducedMotion:'no-preference'});
+    await a.evaluate(() => {
+      p0.reset('dimitrescu');
+      p0.combatFeedback({type:'finalStrike',targetId:'cassandra',appliedDamage:63,absorbedDamage:37,actionId:'test-final'});
+    });
+    await a.getByText('Ataque final · 63 de dano · 37 absorvidos', {exact:true}).waitFor();
+    assert.ok(await a.locator('[data-entity-id="cassandra"]').evaluate(el=>el.getAnimations().length > 0));
+    await a.evaluate(() => { const s=p0.reset('nemesis');s.boss.starsPlayerId=1;p0.render(); });
+    assert.equal(await a.locator('#nemesisStarsOverlay.is-stars-handoff').count(),1);
+    await a.emulateMedia({reducedMotion:'reduce'});
+    console.log('Reforço, impacto final e troca de S.T.A.R.S.:',width,'PASS');
     for(const bossId of ['banker','dominadora','matriarca_esmeralda','dimitrescu','nehelenia','nemesis']){
       specialJson=await a.evaluate(id=>{const s=p0.reset(id);s.discard.push(...s.stock.splice(-15));s.boss.cooperativeSpecial.points=200;s.hasDrawnThisTurn=false;p0.render();return JSON.stringify(s);},bossId);
       await b.evaluate(json=>p0.receive(json),specialJson);
@@ -174,36 +269,38 @@ try{
       });
       assert.equal(geometry.inside,true,JSON.stringify({width,bossId,geometry}));assert.equal(geometry.hit,true,JSON.stringify({width,bossId,geometry}));assert.equal(geometry.zoom,1);
       assert.equal(geometry.height,16);assert.ok(geometry.width>=92&&geometry.width<=100);
-      await a.locator('.boss-special-button').tap();
-      assert.match(await a.locator('#bossSpecialPopover').innerText(),/25 pontos/);
-      await a.keyboard.press('Escape');assert.equal(await a.locator('#bossSpecialPopover').count(),0);
-      await a.locator('.boss-special-button').focus();await a.keyboard.press('Enter');
-      await a.screenshot({path:resolve(evidence,'special-'+bossId+'-'+width+'.png'),fullPage:true});
-      await a.keyboard.press('Escape');
-      const before=JSON.parse(specialJson),results=await Promise.all([a.evaluate(()=>p0.special(0)),b.evaluate(()=>p0.special(1))]);
+      const button = a.locator('.boss-special-button');
+      assert.match(await button.getAttribute('title'),/Limpa \+25/);
+      const before=JSON.parse(specialJson);
+      await Promise.all([a.evaluate(()=>document.querySelector('.boss-special-button').click()),b.evaluate(()=>p0.special())]);
+      await a.waitForFunction(()=>!window.bossSpecialOperationPending);
+      assert.equal(await a.locator('#bossSpecialPopover').count(),0);
       const saved=JSON.parse(specialJson);
       assert.equal(saved.boss.cooperativeSpecial.points,100);assert.equal(saved.discard.length,before.discard.length-5);assert.equal(saved.stock.length,before.stock.length);
       assert.equal(saved.boss.cooperativeSpecial.activations,1);assert.equal(saved.hasDrawnThisTurn,false);
+      assert.equal(saved.lastAction.recipientId,saved.lastAction.playerId);
+      assert.equal(saved.players[saved.lastAction.playerId].hand.length,before.players[saved.lastAction.playerId].hand.length+5);
       await a.evaluate(json=>p0.receive(json),specialJson);await b.evaluate(json=>p0.receive(json),specialJson);
       assert.deepEqual(await a.evaluate(()=>p0.state().boss.cooperativeSpecial),await b.evaluate(()=>p0.state().boss.cooperativeSpecial));
-      await a.evaluate(()=>p0.special(1));assert.equal(JSON.parse(specialJson).boss.cooperativeSpecial.activations,2);
+      await button.focus();await a.keyboard.press('Enter');await a.waitForFunction(()=>!window.bossSpecialOperationPending);
+      assert.equal(JSON.parse(specialJson).boss.cooperativeSpecial.activations,2);
+      assert.equal(JSON.parse(specialJson).lastAction.recipientId,0);
       assert.equal(await a.evaluate(()=>window.bossSpecialOperationPending),false);
       await a.waitForFunction(()=>!document.querySelector('.boss-special-flight'));
       const nodes=await a.evaluate(()=>document.querySelectorAll('.boss-special-flight').length);assert.equal(nodes,0);
       await a.evaluate(()=>{const s=p0.state();s.boss.cooperativeSpecial.points=100;s.stock.push(...s.discard.splice(4));p0.render();});
-      await a.locator('.boss-special-button').tap();
-      assert.match(await a.locator('#bossSpecialPopover').innerText(),/precisa ter 5 cartas/);
-      assert.equal(await a.locator('.boss-special-choices button:disabled').count(),2);
-      await a.keyboard.press('Escape');
+      assert.match(await button.getAttribute('title'),/precisa ter pelo menos 5 cartas/);
+      assert.equal(await button.getAttribute('aria-disabled'),'true');
+      await button.evaluate(el=>el.click());
+      assert.equal(await a.evaluate(()=>p0.state().boss.cooperativeSpecial.points),100);
       console.log('Special real browser / transaction retry double:',width,bossId,geometry,'PASS');
     }
-    await a.evaluate(()=>{const s=p0.reset('dominadora');s.discard.push(...s.stock.splice(-8));s.boss.cooperativeSpecial.points=100;s.boss.chainsByPlayer[1]=4;p0.render();});
-    await a.locator('.boss-special-button').tap();
-    const recipients=a.locator('.boss-special-choices button');
-    assert.equal(await recipients.nth(0).isEnabled(),true);
-    assert.equal(await recipients.nth(1).isDisabled(),true);
-    assert.match(await recipients.nth(1).getAttribute('title'),/bloqueou/);
-    await a.keyboard.press('Escape');
+    const dominated=await a.evaluate(()=>{const s=p0.reset('dominadora');s.discard.push(...s.stock.splice(-8));s.boss.cooperativeSpecial.points=100;s.boss.chainsByPlayer[1]=4;p0.render();return JSON.stringify(s);});
+    await b.evaluate(json=>p0.receive(json),dominated);
+    assert.equal(await a.locator('.boss-special-button').getAttribute('aria-disabled'),'false');
+    assert.equal(await b.locator('.boss-special-button').getAttribute('aria-disabled'),'true');
+    assert.match(await b.locator('.boss-special-button').getAttribute('title'),/bloqueou/);
+    if (process.env.SPECIAL_ACTIVATION_ONLY==='1') { assert.deepEqual(errors,[]); await context.close(); continue; }
     await a.bringToFront();
     const animatic=await a.evaluate(async()=>{
       const {presentCooperativeSpecial}=await import('/js/boss/ui/cooperative-special-ui.js');
@@ -211,7 +308,8 @@ try{
       const before=document.querySelectorAll('*').length;
       const heapBefore=performance.memory?.usedJSHeapSize ?? null;
       for(let i=0;i<20;i++){
-        const start=performance.now(),flight=presentCooperativeSpecial({document,from:rect,to:{...rect,left:250,top:500},count:5,bossId:p0.state().boss.id,reducedMotion:false,assets:{}});
+        const start=performance.now(),flight=presentCooperativeSpecial({document,from:rect,to:{...rect,left:250,top:500},count:5,bossId:p0.state().boss.id,reducedMotion:false,assets:{},prepareCards:p0.testSpecialCards});
+        await Promise.resolve();
         peak=Math.max(peak,document.querySelectorAll('.boss-special-flight').length);await flight;durations.push(performance.now()-start);
       }
       await presentCooperativeSpecial({document,from:rect,to:rect,count:5,reducedMotion:true});

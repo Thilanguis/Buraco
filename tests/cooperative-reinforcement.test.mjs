@@ -53,6 +53,7 @@ for (const bossId of bosses) {
     assert.equal(resolveCooperativeReinforcement(reloaded, { playerId:1, id:pending.id, choice:'reinforcement' }), null);
     const result = resolveCooperativeReinforcement(reloaded, { playerId:0, id:pending.id, choice:'reinforcement' });
     assert.equal(result.event.count, 7);
+    assert.deepEqual(result.event.cardIds, lastSeven.map(card => card.id));
     assert.equal(result.event.source, 'discard');
     assert.equal(result.event.discardRemaining, 14);
     assert.equal(reloaded.discard.length, 14);
@@ -147,7 +148,10 @@ test('cada cooperador pode receber uma vez, com recálculo e registro final da p
   state.turnNumber++;
   state.players[1].hand.length = 0;
   state.discard.push(card('second-discard'));
-  assert.equal(accept(state, 1, 'indirect').event.count, 4);
+  const receivedIds = state.discard.slice(-5, -1).reverse().map(card => card.id);
+  const { event } = accept(state, 1, 'indirect');
+  assert.equal(event.count, 4);
+  assert.deepEqual(event.cardIds, receivedIds);
   assert.equal(state.discard.length, 11);
   assert.equal(state.discard.at(-1).id, 'second-discard');
   assert.equal(state.stock.length, 13);

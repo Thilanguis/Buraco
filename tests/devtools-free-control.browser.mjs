@@ -66,6 +66,17 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
       await page.locator('#'+id).selectOption(value);
       await page.waitForFunction(([field,value])=>devScenario.state()[field]===value&&!window.devToolsMutationActive,[field,value]);
     }
+    await page.evaluate(mode=>{
+      devScenario.reset(mode);
+      devScenario.state().hasDrawnThisTurn=true;
+      window.activeBotTurn={promise:new Promise(()=>{})};
+    },mode);
+    await page.getByRole('button',{name:'Assumir meu turno',exact:true}).tap();
+    await page.waitForFunction(()=>devScenario.state().currentPlayer===0&&!window.devToolsMutationActive);
+    assert.deepEqual(await page.evaluate(()=>{
+      const state=devScenario.state();
+      return [state.turnNumber,state.hasDrawnThisTurn,state.players[0].hand.length,state.stock.length,window.activeBotTurn,state.debugPaused];
+    }),[8,false,15,100,null,false]);
   }
   await page.evaluate(()=>{devScenario.reset('1x1_dominacao');devScenario.seat(1);devScenario.state().currentPlayer=0;document.getElementById('debugFriendControls').hidden=false;document.getElementById('debugVisionLab').hidden=false;document.getElementById('debugVisionLab').open=true;});
   for(const name of ['Colocar 1 amiga','Colocar 2 amigas','1 carta útil','2 cartas juntas']){
@@ -94,6 +105,17 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
     assert.equal(await page.evaluate(()=>devLab.errors()),'',id);
   };
   for(const boss of ['banker','dominadora','matriarca_esmeralda','dimitrescu','nehelenia','nemesis']){
+    await page.evaluate(async boss=>{
+      await devLab.start(boss);
+      document.getElementById('debugMeldActor').value='current';
+    },boss);
+    await page.getByRole('button',{name:'Prep: Reforço',exact:true}).tap();
+    await page.waitForFunction(()=>devScenario.state().lastAction?.type==='bossDebugReinforcement'&&!window.devToolsMutationActive);
+    assert.deepEqual(await page.evaluate(()=>{
+      const state=devScenario.state(),offer=window.labModules.engine.getCooperativeReinforcementStatus(state,0);
+      return [state.currentPlayer,state.players[0].hand.length,state.hasDrawnThisTurn,state.deadPiles.flat().length,
+        state.deadChunksTaken[0],state.teams[0].melds.length,state.discard.length,offer.count,state.debugPaused];
+    }),[0,1,true,0,2,1,9,3,false]);
     await page.evaluate(boss=>devLab.start(boss),boss);
     await page.evaluate(()=>{devScenario.gate(new Promise(()=>{}));window.activeBotTurn={promise:new Promise(()=>{})};});
     for(const id of ['debugBossLabResourcePlus','debugBossLabResourceMinus','debugBossLabResourceNear','debugBossLabResourceZero'])await labClick(id);

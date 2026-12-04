@@ -61,15 +61,18 @@ export function specialCharacterPlacement({ width, height }, image, obstacles = 
 }
 
 export async function presentCooperativeSpecial({ document, from, to, count, bossId, reducedMotion,
-  signal, isCurrent = () => true, getGeometry, onCue = () => {}, config = SPECIAL_PRESENTATION,
+  signal, isCurrent = () => true, getGeometry, prepareCards, onCue = () => {}, config = SPECIAL_PRESENTATION,
   assets = SPECIAL_CHARACTER_ASSETS }) {
   if (reducedMotion || document.hidden || signal?.aborted || !isCurrent() || !count) return;
   const win = document.defaultView, nodes = new Set(), animations = new Set(), timers = new Set(), cleanups = new Set(), media = new Set();
-  let stopped = false, finishAbort;
+  const cardController = new AbortController();
+  let stopped = false, finishAbort, handFlight;
   const aborted = new Promise(resolve => { finishAbort = resolve; });
   const stop = () => {
     if (stopped) return;
     stopped = true;
+    cardController.abort();
+    handFlight?.release();
     for (const cleanup of cleanups) { try { cleanup(); } catch {} }
     cleanups.clear();
     for (const id of timers) clearTimeout(id);
@@ -101,6 +104,10 @@ export async function presentCooperativeSpecial({ document, from, to, count, bos
   win?.addEventListener?.('resize',stop,{once:true});
   timers.add(setTimeout(stop, config.imageTimeoutMs + Math.max(config.durationMs, config.audioTimeoutMs || 0) + 1000)); // Cleanup even if stale/throttled.
   try {
+    handFlight = prepareCards?.();
+    // The same task paints the reserved card slots after the confirmed snapshot is adopted.
+    await Promise.resolve();
+    if (!current()) return;
     let hero = null, placement = null;
     const asset = assets[bossId];
     if (asset && win?.Image) {
@@ -122,7 +129,6 @@ export async function presentCooperativeSpecial({ document, from, to, count, bos
     if (!current()) return;
     const geometry = getGeometry?.() || {from,to};
     from = geometry.from; to = geometry.to;
-    if (!from || !to || ![from.left,from.top,to.left,to.top].every(Number.isFinite)) return;
     const duration = config.durationMs, promises = [];
     if (hero) {
       Object.assign(hero.style,{left:`${placement.left}px`,top:`${placement.top}px`,width:`${placement.width}px`,height:`${placement.height}px`});
@@ -138,34 +144,21 @@ export async function presentCooperativeSpecial({ document, from, to, count, bos
         {transform:`translateX(${outside}px)`,opacity:0}],{duration,easing:'linear',fill:'both'}));
     }
     cue('entry'); // Same clock as the slide, or the card flight if the PNG fails.
-    const flightDuration = hero ? duration*config.flightDuration : config.fallbackFlightMs;
-    const start = hero ? duration*config.flightStart : 0, stagger = hero ? duration*config.stagger : config.fallbackStaggerMs;
-    // Silhouettes never contain rank, suit, metadata or a card-face image.
-    for (let i=0;i<Math.min(5,count);i++) {
-      const card = node('span'); card.className = 'boss-special-flight';
-      Object.assign(card.style,{left:`${from.left+from.width/2}px`,top:`${from.top+from.height/2}px`});
-      card.style.setProperty('--special-color',colors[bossId]||'#e8c775');
-      document.body.append(card);
-      const dx=to.left+to.width/2-(from.left+from.width/2)+(i-2)*12,dy=to.top+to.height/2-(from.top+from.height/2);
-      const w=Math.max(36,Math.min(72,from.width*.65));
-      Object.assign(card.style,{width:`${w}px`,height:`${w*1.45}px`});
-      promises.push(animate(card,[{transform:'translate(-50%, -50%) scale(.7)',opacity:0},
-        {transform:'translate(-50%, -50%) scale(1)',opacity:1,offset:.12},
-        {transform:`translate(calc(-50% + ${dx*.5}px), calc(-50% + ${dy*.5-Math.min(80,Math.abs(dy)*.22+24)}px)) rotate(${(i-2)*9}deg)`,opacity:1,offset:.5},
-        {transform:`translate(calc(-50% + ${dx*.94}px), calc(-50% + ${dy*.94}px)) rotate(${(i-2)*4}deg) scale(.85)`,opacity:1,offset:.9},
-        {transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.7)`,opacity:0}],
-      {duration:flightDuration,delay:start+i*stagger,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'}));
-    }
-    if (win) promises.push(new Promise(resolve => later(() => {
+    if (handFlight) promises.push(handFlight.play(from, { signal:cardController.signal, className:'boss-special-flight',
+      duration:hero ? duration*config.flightDuration : config.fallbackFlightMs,
+      delay:hero ? duration*config.flightStart : 0, stagger:hero ? duration*config.stagger : config.fallbackStaggerMs,
+    }).then(() => {
+      if (!current()) return;
       cue('arrival');
       const latest = getGeometry?.()?.to || to;
+      if (!win || !latest?.width || !latest.height) return;
       const arrival = node('span'); arrival.className='boss-special-arrival';
       Object.assign(arrival.style,{left:`${latest.left+latest.width/2}px`,top:`${latest.top+latest.height/2}px`});
       arrival.style.setProperty('--special-color',colors[bossId]||'#e8c775');
       document.body.append(arrival);
-      void animate(arrival,[{transform:'translate(-50%, -50%) scale(.8)',opacity:.65},
-        {transform:'translate(-50%, -50%) scale(1.2)',opacity:0}],{duration:duration*.12,easing:'ease-out'}).then(resolve);
-    },start+flightDuration+(Math.min(5,count)-1)*stagger)));
+      return animate(arrival,[{transform:'translate(-50%, -50%) scale(.8)',opacity:.65},
+        {transform:'translate(-50%, -50%) scale(1.2)',opacity:0}],{duration:duration*.12,easing:'ease-out'});
+    }));
     await Promise.race([Promise.all(promises),aborted]);
     // The three-second slide stays unchanged; don't cut supplied spoken tails.
     // Remove visual nodes now, retaining only cancellable audio until it ends.

@@ -85,6 +85,7 @@ body[data-boss-id='dimitrescu'] .boss-combat-main-target { position:absolute; in
 body[data-boss-id='dimitrescu'] .boss-combat-main-target:focus-visible { outline:2px solid #ffe19f; outline-offset:-3px; }
 body[data-boss-id='dimitrescu'] .boss-portrait.is-selected { outline:2px solid #ffd38a; outline-offset:-2px; }
 body[data-boss-id='dimitrescu'] .castle-sacrifice-stack { position:absolute; top:8px; left:7px; z-index:6; display:flex; align-items:center; flex-wrap:wrap; max-width:35%; max-height:calc(100% - 90px); padding:5px; overflow:auto; background:none; border:0; border-radius:0; }
+body[data-boss-id='dimitrescu'] .castle-daughter.is-selected .castle-sacrifice-stack { top:38px; }
 body[data-boss-id='dimitrescu'] .castle-sacrifice-card { position:relative; flex:0 0 34px; width:34px; height:48px; margin:0 0 0 -10px; transform:rotate(calc((var(--stack-index) - 1) * 3deg)); }
 body[data-boss-id='dimitrescu'] .castle-sacrifice-card:first-child { margin-left:0; }
 body[data-boss-id='dimitrescu'] .castle-sacrifice-label { flex-basis:100%; font-size:9px; color:#e6c3ab; line-height:1.2; }

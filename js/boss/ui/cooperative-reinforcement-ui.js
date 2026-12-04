@@ -13,7 +13,7 @@ export function syncCooperativeMenuHelp(document, visible) {
     return;
   }
   document.getElementById('cooperativeMenuReinforcement').textContent = reinforcementHelp;
-  document.getElementById('cooperativeMenuSpecial').textContent = `${SPECIAL_CHARGE_HELP} Com 100 pontos, dê 5 cartas do topo do Lixo a um cooperador. A compra normal continua disponível.`;
+  document.getElementById('cooperativeMenuSpecial').textContent = `${SPECIAL_CHARGE_HELP} Com 100 pontos, clique no Especial para receber 5 cartas do topo do Lixo na sua mão. A compra normal continua disponível.`;
 }
 
 const unavailable = {

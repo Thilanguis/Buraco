@@ -262,6 +262,39 @@
     transform: scale(1.15);
   }
 }
+body.boss-mode:is([data-boss-id='dimitrescu'], [data-boss-id='nemesis']) :is(.boss-combat-entity, .boss-portrait).is-selected::before {
+  --target-brass: #d8aa64;
+  --target-ink: #fff1d9;
+  --target-accent: #ff776e;
+  --target-size: clamp(19px, 1.8vw, 27px);
+  content: '';
+  position: absolute;
+  z-index: 7;
+  top: 7px;
+  left: 7px;
+  width: var(--target-size);
+  height: var(--target-size);
+  box-sizing: border-box;
+  border: 1px solid var(--target-brass);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--target-accent) 0 10%, transparent 13%),
+    radial-gradient(circle, transparent 25%, var(--target-ink) 27% 32%, transparent 35%),
+    linear-gradient(90deg, var(--target-ink) 22%, transparent 22% 78%, var(--target-ink) 78%) center / 76% 1px no-repeat,
+    linear-gradient(var(--target-ink) 22%, transparent 22% 78%, var(--target-ink) 78%) center / 1px 76% no-repeat,
+    radial-gradient(circle, #392125, #151014 76%);
+  box-shadow: inset 0 0 0 1px #2c1b15, 0 1px 5px #000d;
+  pointer-events: none;
+}
+
+body.boss-mode[data-boss-id='nemesis'] :is(.boss-combat-entity, .boss-portrait).is-selected::before {
+  --target-accent: #7ce8da;
+}
+
+body.boss-mode:is([data-boss-id='dimitrescu'], [data-boss-id='nemesis']) .boss-portrait.is-selected::before {
+  top: 31px;
+}
+
 .boss-portrait img {
   width: 100%;
   height: 100%;
@@ -7719,27 +7752,22 @@ body[data-boss-id="nemesis"] .boss-special-track > span { background: #99d97b; }
 body[data-boss-id="nehelenia"] .boss-special-track > span { background: #c5a3f5; }
 body[data-boss-id="matriarca_esmeralda"] .boss-special-track > span { background: #60e9b5; }
 body[data-boss-id="dominadora"] .boss-special-track > span { background: #e8b6ec; }
-.boss-special-popover {
-  position: fixed; z-index: 10050; width: min(320px, calc(100vw - 32px)); box-sizing: border-box;
-  max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; border: 1px solid #8595ab;
-  border-radius: 8px; background: #101827; color: #e9eef7; font-size: 13px; line-height: 1.45;
+.boss-special-button[aria-disabled='true'] { cursor: help; }
+.boss-special-button:focus-visible { outline: 2px solid #fff0b8; outline-offset: 2px; }
+.boss-floating-number.boss-final-impact-number {
+  width: max-content;
+  max-width: min(280px, calc(100vw - 24px));
+  border: 1px solid #e3ae66;
+  border-radius: 6px;
+  padding: 6px 9px;
+  background: #201213f5;
+  color: #fff0d6;
+  font-size: clamp(11px, 1.2vw, 15px);
+  transform: translate(-50%, -50%);
+  animation: none;
 }
-.boss-special-popover p { white-space: pre-line; margin: 8px 0; }
-.boss-special-choices { display: flex; gap: 8px; }
-.boss-special-popover button {
-  min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid #7686a0;
-  border-radius: 5px; color: #fff; background: #25364d; cursor: pointer;
-}
-.boss-special-choices > button { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.boss-special-popover button:disabled { opacity: .45; cursor: default; }
-.boss-special-popover > button { margin-top: 8px; }
-.boss-special-button:focus-visible, .boss-special-popover button:focus-visible { outline: 2px solid #fff0b8; outline-offset: 2px; }
-.boss-special-flight {
-  position: fixed; pointer-events: none; z-index: 10040; width: 22px; height: 32px;
-  border: 1px solid var(--special-color); border-radius: 4px; background: #17202e;
-  box-shadow: inset 0 0 0 3px #17202e, inset 0 0 0 4px var(--special-color), 0 3px 10px #0009;
-  background-image: repeating-linear-gradient(45deg, transparent 0 5px, #ffffff12 5px 6px);
-}
+.boss-hand-card-pending { visibility: hidden; }
+.fly-card.boss-special-flight { z-index: 10040; }
 .boss-special-stage {
   position:fixed; inset:0; z-index:10039; pointer-events:none;
 }

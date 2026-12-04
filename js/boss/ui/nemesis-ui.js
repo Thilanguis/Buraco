@@ -130,7 +130,7 @@ export const nemesisBossUi = Object.freeze({
     const omega = omegaActive ? { expiresRound: boss.omegaBuff.expiresRound,
       bonus: projectNemesisInfection(boss, 1, { failure: true }).omegaAmount } : null;
     return {
-      target, stars, omega, sessionKey: boss.seed, integratedTargets: true,
+      target, stars, starsPlayerId: boss.starsPlayerId, omega, sessionKey: boss.seed, integratedTargets: true,
       choices: boss.combatEntities.some((entity) => entity.status === 'persistent' && entity.hp > 0) ? [{ id: 'boss', name: 'Nemesis', hp: boss.hp, maxHp: boss.maxHp }] : [],
       entities: boss.combatEntities.filter((entity) => ['entering', 'persistent', 'corpse'].includes(entity.status) || (entity.status === 'repelled' && Date.now() - entity.transitionAt < 900)).map((entity) => {
         const reinforced = entity.status === 'persistent' && boss.hordeBuff?.entityId === entity.id && boss.roundNumber <= boss.hordeBuff.expiresRound;

@@ -814,6 +814,42 @@ export function buildBossDebugScenario(sourceState, options = {}) {
   return scenario.build(sourceState, options);
 }
 
+export function buildCooperativeReinforcementDebugScenario(sourceState, playerIndex) {
+  const definition = getBossDefinition(sourceState.boss?.id);
+  const zones = buildDeterministicZones();
+  const state = clone(sourceState);
+  const targetHand = zones.hands[playerIndex];
+  zones.stock.push(...zones.deadPiles.flat(), ...zones.melds.pop(), ...targetHand.splice(1));
+  zones.discard.push(...zones.stock.splice(-8));
+  Object.assign(state, {
+    currentPlayer: playerIndex,
+    turnNumber: (sourceState.turnNumber || 0) + 1,
+    stock: zones.stock,
+    discard: zones.discard,
+    deadPiles: [[], []],
+    deadChunksTaken: [2, 0],
+    hasDrawnThisTurn: true,
+    partialDraw: false,
+    boughtCardIds: [],
+    requiredDiscardCard: null,
+    pickedDiscardCardId: null,
+    historyTest: true,
+    boss: createBossState(definition.id, sourceState.boss.seed),
+  });
+  delete state.debugScenario;
+  delete state._pendingBossEvent;
+  state.boss.bossFlow = { stage: 'players' };
+  state.boss.actionSequence = sourceState.boss.actionSequence || 0;
+  state.players.forEach((player, index) => { player.hand = zones.hands[index]; });
+  state.teams[0].melds = zones.melds;
+  if (definition.id === 'dimitrescu') distributeCastleItems(state.boss, collectCardsWithZones(state).map(({ card }) => card));
+  applyBossMeldTransition(state, {
+    teamId: 0, playerId: state.players[playerIndex].id, meldIndex: 0, newKind: 'limpa',
+    cardsAdded: zones.melds[0], isNewMeld: true,
+  });
+  return state;
+}
+
 function collectCardsWithZones(state) {
   const entries = [];
   const add = (cards, zone) => (cards || []).forEach((card) => entries.push({ card, zone }));

@@ -44,13 +44,13 @@ Rótulos têm até duas linhas, sem mudar tamanho ou espaçamento das cartas: Ex
 
 ### Especial Cooperativo — regra e apresentação
 
-Barra ao lado do X nos controles do jogador. O saldo compartilhado ganha 10 por Suja, 25 por Limpa, 50 por Real e 100 por Ás-a-Ás. O mesmo jogo físico concede só a diferença ao evoluir. Saves mantêm o saldo já registrado, sem crédito retroativo por Sujas anteriores. Cada uso gasta 100, preserva o excedente e pode ser repetido. Um humano escolhe o beneficiário, inclusive BOT.
+Barra ao lado do X nos controles do jogador. O saldo compartilhado ganha 10 por Suja, 25 por Limpa, 50 por Real e 100 por Ás-a-Ás. O mesmo jogo físico concede só a diferença ao evoluir. Saves mantêm o saldo já registrado, sem crédito retroativo por Sujas anteriores. Um clique gasta 100 pontos e entrega as cartas à mão do jogador que acionou a barra. Cada uso preserva o excedente.
 
-Retira exatamente cinco cartas do topo do Lixo, nunca do Monte. Com menos de cinco, não ativa nem gasta. Compra normal é separada. Respeita bloqueios do usuário/beneficiário e reações de Daniela, Pólen, Ágio e Espelho, preservando IDs e itens. Não cria obrigação nova de encaixar imediatamente o topo como uma compra normal. Fluxo autoritativo compara revisão, deduplica eventos e restaura cartas/carga/efeitos juntos no undo; rejeição não produz animação nem gasto.
+Retira exatamente cinco cartas do topo do Lixo, nunca do Monte. Com menos de cinco, não ativa nem gasta. Compra normal é separada. Respeita bloqueios do jogador e reações de Daniela, Pólen, Ágio e Espelho, preservando IDs e itens. Não cria obrigação nova de encaixar imediatamente o topo como uma compra normal. Fluxo autoritativo compara revisão, deduplica eventos e restaura cartas/carga/efeitos juntos no undo; rejeição não produz animação nem gasto.
 
 As seis PNGs e seis MP3s fornecidos já estão integrados. Ada/Dimitrescu, Jill/Nemesis, Sailor/Nehelenia e os personagens de Banqueiro, Dominadora e Matriarca usam o mesmo quadro de referência da Jill1200×1800 com `object-fit: contain`; não esticar, recomprimir ou modificar originais. Mapeamento em `js/boss/ui/cooperative-special-assets.js`, artes em `assets/images/special/` e sons em `assets/sfx/special/`.
 
-Duração centralizada em `SPECIAL_PRESENTATION`, atualmente3000ms: entrada750ms, pausa1500ms e saída750ms. Cinco versos começam aos900ms; voo900ms/carta, intervalo75ms, última chegada2100ms. Imagem inválida/lenta (400ms) ou falta de área segura mantém o voo como fallback. Overlay cosmético com `pointer-events: none`, sem alterar layout real nem aguardar para liberar o action gate ou snapshots.
+Duração centralizada em `SPECIAL_PRESENTATION`, atualmente 3.000 ms. A entrada dura 750 ms, a pausa 1.500 ms e a saída 750 ms. A partir de 900 ms, as cinco cartas saem do Lixo com o verso do baralho da mesa, no mesmo voo do Reforço. Cada voo dura 900 ms, com intervalo de 75 ms entre cartas. A carta aparece na mão ao pousar no seu tamanho real. Imagem inválida ou lenta (400 ms) e falta de área segura mantêm o voo como fallback. Overlay cosmético com `pointer-events: none`, sem alterar o layout nem adiar ações e snapshots.
 
 Cada cliente apresenta uma vez o ID confirmado; baseline/reload, snapshots duplicados, reconexão e undo não repetem. Som inicia no cue de entrada, ou junto do voo fallback, não na chegada. Mute geral interrompe; música desligada ainda permite SFX. `prefers-reduced-motion` dispensa PNG, voo e áudio de entrada, mas concede normalmente as cartas. Saída/troca de partida, undo, evento obsoleto, resize e aba oculta cancelam elementos, timers e som; falha de asset/autoplay não afeta gameplay.
 
@@ -63,6 +63,7 @@ Depois de a equipe pegar os dois Mortos tradicionais, cada cooperador pode receb
 - A retirada é do topo do Monte e mantém os IDs físicos. Ela não gasta o Especial, não aumenta a contagem de Mortos e não dispara reações exclusivas de compra normal, do Lixo ou dos Mortos.
 - O BOT avalia as cartas visíveis do topo do Lixo, as reações do chefe e o custo para o Reforço do parceiro. Evita ficar preso com uma carta quando há um descarte que mantém a batalha aberta, salvo se a carta visível permitir vencer no mesmo turno.
 - As escolhas humanas pendentes são salvas junto da jogada que esvaziou a mão. A revisão da partida protege o consumo concorrente. O Voltar restaura a mão, o Lixo, o direito de uso e a janela de exaustão. No DevTools, `Prep: Reforço` prepara o descarte com uma carta depois de montar uma Limpa.
+- O Reforço confirmado anima os versos das cartas do Lixo até a mão beneficiada. O Ataque Final destaca o alvo que recebeu o golpe e informa dano aplicado e absorvido antes da tela de resultado. O feedback respeita a preferência de movimento reduzido.
 
 ### Áudio
 

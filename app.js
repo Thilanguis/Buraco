@@ -567,6 +567,8 @@ let selectedMeldTarget = null;
 let pendingDiscardChoice = null;
 let discardPickupAnimating = false;
 const pendingStockCardIds = new Set();
+const pendingBossHandCards = new Map();
+let bossReinforcementFlight = null;
 let lastMyTurn = false;
 let lastSeenActionId = null;
 let ignoreOwnActionId = null;
@@ -790,6 +792,9 @@ window.isStealModeActive = false; // Controle da visão da mesa
 
 function cancelGameAnimations() {
   cooperativeSpecialPresenter.cancel();
+  clearBossReinforcementFlight();
+  clearTimeout(bossFinalResultTimer);
+  bossFinalResultTimer = null;
   const finishDialog = document.getElementById('cooperativeFinishDialog');
   if (finishDialog?.open) finishDialog.close();
   clearCastleItemSelection();
@@ -1182,6 +1187,7 @@ async function executeUndoOnce() {
   }
   if (localUndoStack.at(-1) === transaction) localUndoStack.pop();
   cooperativeSpecialPresenter.cancel();
+  clearBossReinforcementFlight();
   bossResourceFeedbackPresenter?.clear();
   renderedBossFeedbackEventIds = null;
   restoreUndoUiState(restored.ui);
@@ -2125,10 +2131,14 @@ function setBox(el, rect) {
   el.style.height = rect.height + 'px';
 }
 
-async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = false) {
+async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = false,
+  { signal, delay = 0, duration = ANIM_MS, className } = {}) {
+  if (signal?.aborted) return;
   const gameplayEpoch = window.devToolsGameplayEpoch || 0;
   if (!silent && !card?._silentAsAsBonus) playCardMove();
   const fly = makeFlyEl(card, face);
+  if (className) fly.classList.add(className);
+  fly.setAttribute('aria-hidden', 'true');
 
   // Desativa a transição do CSS que faz a carta pular
   fly.style.transition = 'none';
@@ -2141,6 +2151,7 @@ async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = fa
   fly.style.top = fromRect.top + 'px';
   fly.style.width = NATIVE_W + 'px';
   fly.style.height = NATIVE_H + 'px';
+  if (delay) fly.style.opacity = '0';
 
   // Escala matemática: a carta encolhe ou cresce sem deformar o conteúdo interno
   const startScaleX = fromRect.width / NATIVE_W;
@@ -2156,12 +2167,15 @@ async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = fa
       { transform: `translate(0px, 0px) scale(${startScaleX}, ${startScaleY})`, opacity: 1 },
       { transform: `translate(${dx}px, ${dy}px) scale(${endScaleX}, ${endScaleY})`, opacity: 1 },
     ],
-    { duration: ANIM_MS, easing: ANIM_EASE, fill: 'forwards' },
+    { duration, delay, easing: ANIM_EASE, fill: 'forwards' },
   );
+  const cancel = () => anim.cancel();
+  signal?.addEventListener('abort', cancel, { once: true });
   try {
     await anim.finished;
     if (gameplayEpoch !== (window.devToolsGameplayEpoch || 0)) throw Object.assign(new Error('Animação interrompida pelo DevTools.'), { name: 'AbortError' });
   } finally {
+    signal?.removeEventListener('abort', cancel);
     fly.remove();
   }
 }
@@ -3247,11 +3261,12 @@ function canActivateCooperativeSpecial() {
     && !state.surrender?.active && !pauseBlocksPlay(state) && canBossPerformCommonAction(state);
 }
 
-async function useCooperativeSpecial(recipientId) {
+async function useCooperativeSpecial() {
   if (!canActivateCooperativeSpecial()) return;
   return localActionGate.run(async () => {
     const expectedState = structuredClone(state), sessionId = window.gameSessionId;
-    const request = { actorId: state.players[myPlayerIndex].id, recipientId, actionId: newActionId() };
+    const actorId = state.players[myPlayerIndex].id;
+    const request = { actorId, recipientId: actorId, actionId: newActionId() };
     window.bossSpecialOperationPending = true;
     renderAll();
     try {
@@ -3265,14 +3280,12 @@ async function useCooperativeSpecial(recipientId) {
       if (saved.accepted) {
         localUndoStack.push(createUndoTransaction(saved.before, captureUndoUiState(), { actorPlayerId: myPlayerIndex, actionType: 'bossSpecial' }));
         ignoreOwnActionId = saved.action.id;
+        // Reserve the confirmed card slots before the hand is painted, without waiting for the flight.
+        void animateCooperativeSpecial(saved.action).catch(error => console.warn('Animação do Especial:', error));
       }
       renderAll();
-      if (saved.accepted) {
-        // Cosmetic only: background-tab animation throttling must not hold the
-        // action gate or delay the next legal move after the transaction commits.
-        void animateCooperativeSpecial(saved.action).catch(error => console.warn('Animação do Especial:', error));
-        showMessage(`${state.players.find(p => p.id === recipientId)?.name || 'Jogador'} recebeu ${saved.action.count} cartas do Lixo.`);
-      } else showMessage('O estado mudou ou o Especial não está disponível. Nenhum ponto extra foi gasto.');
+      showMessage(saved.accepted ? `Você recebeu ${saved.action.count} cartas do Lixo.`
+        : 'O estado mudou ou o Especial não está disponível. Nenhum ponto extra foi gasto.');
     } catch (error) {
       console.error('Especial cooperativo não confirmado:', error);
       showMessage('Não foi possível confirmar o Especial. Confira a conexão antes de tentar novamente.');
@@ -3286,7 +3299,7 @@ async function useCooperativeSpecial(recipientId) {
 function animateCooperativeSpecial(action) {
   const sessionId = window.gameSessionId, startedAt = state?.matchStartedAt;
   const getGeometry = () => {
-    const origin = document.getElementById('drawDiscardBtn');
+    const origin = document.querySelector('#drawDiscardBtn .pile-card');
     const hand = action.recipientId === state?.players?.[myPlayerIndex]?.id
       ? document.getElementById('handContainer') : null;
     return { from: origin ? getRect(origin) : null, to: hand ? getRect(hand) : opponentAnchorRect(action.recipientId),
@@ -3296,6 +3309,7 @@ function animateCooperativeSpecial(action) {
         .map(el => getRect(el)) };
   };
   return cooperativeSpecialPresenter.playConfirmed(state, action, { document, getGeometry,
+    prepareCards: () => prepareBossHandFlight(action.recipientId, action.cards?.map(card => card.id) || []),
     onCue: createSpecialAudioCue({ bossId: state?.boss?.id, getSource: id => BOSS_SFX[id]?.special,
       play: (source, options) => playSfxClone(source, { ...options, audioContext: audioCtx }), stop: stopSfxClone,
       isCurrent: () => sessionId === window.gameSessionId && !window.isClosingGame && state?.matchStartedAt === startedAt && state?.boss?.cooperativeSpecial?.resolvedActionIds?.includes(action.id) }),
@@ -6634,6 +6648,7 @@ let matriarchRebirthEndTimer = null;
 let activeMatriarchRebirthEventId = '';
 let bossDeathVisualSequence = 0;
 let bossDeathResultTimer = null;
+let bossFinalResultTimer = null;
 
 function clearBossPortraitTerminalVisuals({ invalidateRebirth = true } = {}) {
   const portrait = document.querySelector('#bossHud .boss-portrait');
@@ -7658,7 +7673,42 @@ function renderNemesisOmegaAura(hud, omega) {
   badge.setAttribute('aria-label', 'Surto Ômega ativo, +'+omega.bonus+' Infecção por falha, até o fim da rodada '+omega.expiresRound+'. Abrir explicação.');
 }
 
+const localBossDamageTargets = new Map();
+
+function bossDamageTargetKey(player) {
+  return `buraco:combat-target:${typeof gameId === 'undefined' ? '' : gameId}:${state.matchStartedAt}:${state.boss.id}:${state.boss.seed}:${player.accountUid || player.id}`;
+}
+
+function rememberBossDamageTarget(key, targetId) {
+  localBossDamageTargets.set(key, targetId);
+  try { window.sessionStorage.setItem(key, targetId); } catch {}
+}
+
+function restoreLocalBossDamageTarget(player) {
+  const key = bossDamageTargetKey(player);
+  let targetId = localBossDamageTargets.get(key);
+  if (!targetId) {
+    try { targetId = window.sessionStorage.getItem(key); } catch {}
+  }
+  if (targetId && !setBossDamageTarget(state, player.id, targetId)
+    && setBossDamageTarget(state, player.id, 'boss')) rememberBossDamageTarget(key, 'boss');
+}
+
 function renderBossCombatPanel(hud, boss) {
+  const viewer = state.players[myPlayerIndex];
+  const targetDisabled = viewer?.teamId !== 0 || !!viewer.isBot || !!state.finished || !!boss.result || !!boss.defeated || !!window.isClosingGame;
+  // Target selection is a local preference. The next gameplay action uses it
+  // without issuing a separate match write that can interrupt the other turn.
+  if (!targetDisabled && ['dimitrescu', 'nemesis'].includes(boss.id)) restoreLocalBossDamageTarget(viewer);
+  const selectTarget = id => {
+    if (targetDisabled || window.isClosingGame || state?.boss?.id !== boss.id || state.players[myPlayerIndex]?.id !== viewer.id
+      || (state.boss.combatTargetsByPlayer?.[viewer.id] || 'boss') === id
+      || !setBossDamageTarget(state, viewer.id, id)) return;
+    const keepFocus = document.activeElement?.matches('.boss-combat-card-target:focus-visible, .boss-combat-main-target:focus-visible');
+    rememberBossDamageTarget(bossDamageTargetKey(viewer), id);
+    renderBossCombatPanel(hud, state.boss);
+    if (keepFocus) hud.parentElement?.querySelector(':is(.boss-combat-card-target, .boss-combat-main-target)[aria-pressed="true"]')?.focus({ preventScroll: true });
+  };
   const furyScope = typeof gameId !== 'undefined' ? `${gameId}:${boss.id}:${boss.seed || 0}` : '';
   const furyVoiceEvents = boss.id === 'dimitrescu' && typeof audioUnlocked !== 'undefined' && audioUnlocked
     && typeof seenBossResourceSoundEventIds !== 'undefined' && seenBossResourceSoundEventIds
@@ -7669,20 +7719,30 @@ function renderBossCombatPanel(hud, boss) {
     viewerId: state.players[myPlayerIndex]?.id,
     itemSelection: castleItemSelectionModel(), applyItem: applySelectedCastleItem,
     disabled: state.currentPlayer !== myPlayerIndex || isBossTurnActive(state) || !!boss.result || pauseBlocksPlay(state),
-    selectTarget: id => localActionGate.run(async () => {
-      if (committing || !canPerformCommonGameAction() || !setBossDamageTarget(state, state.players[myPlayerIndex]?.id, id)) return;
-      renderBossHud(); await commitState();
-    }),
+    targetDisabled, selectTarget,
   });
   let panel = document.getElementById('bossCombatPanel');
   const model = getBossUiAdapter(boss.id)?.combatHud?.({ gameState: state, playerId: state.players[myPlayerIndex]?.id });
   renderNemesisOmegaAura(hud, model?.omega);
-  if (!model) { if (panel) panel.hidden = true; if (document.getElementById('bossIntentHelpPopover')?._extraTrigger) closeBossIntentHelp(); document.getElementById('nemesisStarsOverlay')?.remove(); hud.querySelector('.boss-combat-targets')?.remove(); if (boss.id !== 'dimitrescu') { hud.querySelector('.boss-combat-main-target')?.remove(); hud.querySelector('.boss-portrait')?.setAttribute('aria-hidden', 'true'); } document.getElementById('nemesisEffectSummary')?.remove(); return; }
+  if (!model) {
+    if (panel) panel.hidden = true;
+    if (document.getElementById('bossIntentHelpPopover')?._extraTrigger) closeBossIntentHelp();
+    document.getElementById('nemesisStarsOverlay')?.remove();
+    hud.querySelector('.boss-combat-targets')?.remove();
+    if (boss.id !== 'dimitrescu') {
+      const portrait = hud.querySelector('.boss-portrait');
+      portrait?.querySelector('.boss-combat-main-target')?.remove();
+      portrait?.setAttribute('aria-hidden', 'true');
+      portrait?.classList.remove('is-selected');
+    }
+    document.getElementById('nemesisEffectSummary')?.remove();
+    return;
+  }
   if (!panel) { panel = document.createElement('section'); panel.id = 'bossCombatPanel'; panel.className = 'boss-combat-panel'; }
   // Helpers occupy their own strip below the HUD, just like daughters/attendants.
   if (panel.previousElementSibling !== hud) hud.insertAdjacentElement('afterend', panel);
   panel.hidden = false;
-  const disabled = state.currentPlayer !== myPlayerIndex || isBossTurnActive(state) || !!boss.result || pauseBlocksPlay(state);
+  const disabled = targetDisabled;
   const fingerprint = JSON.stringify([model, disabled, state.players[myPlayerIndex]?.id]);
   if (panel.dataset.fingerprint === fingerprint) return;
   panel.dataset.fingerprint = fingerprint;
@@ -7697,18 +7757,24 @@ function renderBossCombatPanel(hud, boss) {
   hud.querySelector('.boss-combat-main-target')?.remove();
   const starsOverlay = document.createElement('span'); starsOverlay.id = 'nemesisStarsOverlay';
   starsOverlay.className = 'nemesis-stars-overlay';
+  if (!initialRender && model.starsPlayerId != null && panel._starsPlayerId !== model.starsPlayerId) {
+    starsOverlay.classList.add('is-stars-handoff');
+    // In a remote snapshot the hand is rebuilt after this HUD.
+    requestAnimationFrame(() => {
+      if (!starsOverlay.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const label = model.starsPlayerId === viewer?.id ? document.getElementById('localPlayerLabel')
+        : document.querySelector(`[data-player-id="${model.starsPlayerId}"] .opponent-label`);
+      if (label) label.animate([{ opacity:1 }, { opacity:.58, offset:.3 }, { opacity:1 }], { duration:520 });
+    });
+  }
+  panel._starsPlayerId = model.starsPlayerId;
   const starsLabel = document.createElement('span'); starsLabel.textContent = `🎯 S.T.A.R.S. — ${model.stars.toLocaleUpperCase('pt-BR')}`;
   starsLabel.title = model.stars;
   starsOverlay.append(starsLabel, createBossCombatHelp('Explicar alvo S.T.A.R.S.', 'Alvo S.T.A.R.S.',
     `${model.stars} é a prioridade ofensiva.\nQuem causar dano direto ao Nemesis assume S.T.A.R.S.\nDano causado aos zumbis não altera o alvo.`));
   const mainPortrait = hud.querySelector('.boss-portrait');
   mainPortrait.removeAttribute('aria-hidden'); mainPortrait.append(starsOverlay);
-  const selectTarget = (id) => localActionGate.run(async () => {
-    if (state.boss?.combatTargetsByPlayer?.[state.players[myPlayerIndex]?.id] === id) return;
-    if (disabled || committing || state.finished || window.isClosingGame || !canPerformCommonGameAction() || !setBossDamageTarget(state, state.players[myPlayerIndex].id, id)) return;
-    renderBossCombatPanel(hud, state.boss);
-    await commitState();
-  });
+  mainPortrait.classList.toggle('is-selected', !disabled && model.target === 'boss');
   const mainTarget = document.createElement('button'); mainTarget.type = 'button'; mainTarget.className = 'boss-combat-main-target';
   mainTarget.setAttribute('aria-label', 'Selecionar Nemesis como alvo'); mainTarget.setAttribute('aria-pressed', String(model.target === 'boss'));
   mainTarget.disabled = disabled; mainTarget.onclick = () => selectTarget('boss'); mainPortrait.append(mainTarget);
@@ -7745,7 +7811,7 @@ function renderBossCombatPanel(hud, boss) {
       const target = document.createElement('button'); target.type = 'button'; target.className = 'boss-combat-card-target'; target.textContent = entity.name;
       target.setAttribute('aria-label', `Selecionar ${entity.name} como alvo`); target.setAttribute('aria-pressed', String(entity.id === model.target));
       target.disabled = disabled; target.onclick = () => selectTarget(entity.id); item.append(target);
-      item.classList.toggle('is-selected', entity.id === model.target);
+      item.classList.toggle('is-selected', !disabled && entity.id === model.target);
     }
     if (entity.selectable) item.append(content);
     if (entity.help) {
@@ -7773,6 +7839,7 @@ function renderBossCombatPanel(hud, boss) {
 }
 
 function presentBossDamageFeedback(hud, boss, event) {
+  if (event.type === 'finalStrike') return;
   const zombieTarget = Array.isArray(boss.combatEntities) && event.targetId && event.targetId !== 'boss';
   const target = zombieTarget
     ? [...document.querySelectorAll('.boss-combat-entity')].find(node => node.dataset.entityId === event.targetId)
@@ -7795,6 +7862,92 @@ function presentBossDamageFeedback(hud, boss, event) {
   floating.style.top = `${rect.top + rect.height / 2}px`;
   document.body.appendChild(floating);
   setTimeout(() => floating.remove(), 2600);
+}
+
+function clearBossReinforcementFlight() {
+  if (!bossReinforcementFlight) return;
+  bossReinforcementFlight.controller.abort();
+  bossReinforcementFlight.hand.release();
+  bossReinforcementFlight = null;
+}
+
+function bossHandFlightRoot(playerId) {
+  if (!state?.players) return null;
+  const seat = seatForPlayer(playerId);
+  const rootId = seat === 'self' ? 'handContainer' : OPPONENT_SEAT_IDS[seat];
+  return rootId ? document.getElementById(rootId) : null;
+}
+
+function prepareBossHandFlight(playerId, cardIds) {
+  const player = state.players.find(player => player.id === playerId);
+  const handById = new Map(player?.hand.map(card => [card.id, card]) || []);
+  const cards = cardIds.map(id => handById.get(id)).filter(Boolean);
+  if (!cards.length) return null;
+
+  const token = Symbol();
+  for (const card of cards) pendingBossHandCards.set(card.id, token);
+  const cardSelector = id => `[data-card-id="${CSS.escape(id)}"]`;
+  const reveal = (id) => {
+    if (pendingBossHandCards.get(id) !== token) return;
+    pendingBossHandCards.delete(id);
+    bossHandFlightRoot(playerId)?.querySelector(cardSelector(id))?.classList.remove('boss-hand-card-pending');
+  };
+  return {
+    release: () => cards.forEach(card => reveal(card.id)),
+    play: (origin, { signal, delay = 0, stagger = 65, duration, className }) => Promise.allSettled(cards.map(async (card, index) => {
+      try {
+        const root = bossHandFlightRoot(playerId);
+        const slot = root?.querySelector(cardSelector(card.id));
+        // The partner shows up to 12 backs. Extra cards land on the visible end of that stack.
+        const cappedBack = root?.querySelector('.opponent-cards')?.lastElementChild;
+        const target = (slot || cappedBack)?.getBoundingClientRect();
+        if (origin?.width && origin.height && target?.width && target.height) {
+          await flyRectToRect({ back: card.back }, origin, target, 'back', true,
+            { signal, delay: delay + index * stagger, duration, className });
+        }
+      } finally {
+        reveal(card.id);
+      }
+    })),
+  };
+}
+
+function presentBossReinforcement(event) {
+  if (event.source !== 'discard' || !event.cardIds?.length || state.lastAction?.type === 'undoMove'
+    || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const origin = document.querySelector('#drawDiscardBtn .pile-card')?.getBoundingClientRect();
+  if (!origin?.width || !origin.height) return;
+  clearBossReinforcementFlight();
+  const hand = prepareBossHandFlight(event.playerId, event.cardIds);
+  if (!hand) return;
+  const flight = { actionId: event.actionId, match: state.matchStartedAt, controller: new AbortController(), hand };
+  bossReinforcementFlight = flight;
+  requestAnimationFrame(() => {
+    if (bossReinforcementFlight !== flight) return;
+    void hand.play(origin, { signal: flight.controller.signal }).then(() => {
+      if (bossReinforcementFlight === flight) bossReinforcementFlight = null;
+    });
+  });
+}
+
+function presentBossFinalImpact(hud, event) {
+  const portrait = hud.querySelector('.boss-portrait');
+  const target = event.targetId === 'boss' ? portrait : [...document.querySelectorAll('.boss-combat-entity')]
+    .find(node => node.dataset.entityId === event.targetId) || portrait;
+  if (!target) return;
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520;
+  const result = document.createElement('div');
+  result.className = 'boss-floating-number boss-final-impact-number';
+  result.textContent = `Ataque final · ${event.appliedDamage || 0} de dano${event.absorbedDamage ? ` · ${event.absorbedDamage} absorvidos` : ''}`;
+  const rect = target.getBoundingClientRect();
+  result.style.top = `${rect.top + rect.height / 2}px`;
+  document.body.append(result);
+  const padding = result.offsetWidth / 2 + 10;
+  result.style.left = `${Math.max(padding, Math.min(innerWidth - padding, rect.left + rect.width / 2))}px`;
+  window.setTimeout(() => result.remove(), 1550);
+  if (!duration) return;
+  target.animate([{ filter:'brightness(1)' }, { filter:'brightness(1.42)', offset:.2 }, { filter:'brightness(1)' }], { duration });
+  hud._finalImpact = { actionId:event.actionId, match:state.matchStartedAt, until:performance.now() + duration };
 }
 
 function renderBossHud() {
@@ -8354,7 +8507,10 @@ function renderBossHud() {
   document.getElementById('bossRoundNumber').textContent = `Rodada ${boss.roundNumber}`;
   document.getElementById('bossRoundTurn').textContent = `Turno ${displayedTurn}/${playersInRound}`;
   renderCooperativeSpecial({ document, state, canActivate: canActivateCooperativeSpecial, onActivate: useCooperativeSpecial,
-    getUseStatus: recipientId => getBossSpecialUseStatus(state,{actorId:state.players?.[myPlayerIndex]?.id,recipientId}) });
+    onUnavailable: showMessage, getUseStatus: () => {
+      const actorId = state.players?.[myPlayerIndex]?.id;
+      return getBossSpecialUseStatus(state, { actorId, recipientId: actorId });
+    } });
   document.getElementById('bossCurrentActor').textContent = isBossTurnActive(state) ? `Agora: ${definition?.name || 'Chefe'}` : actor ? `Agora: ${actor.name}` : 'Agora: aguardando';
 
   const kindLabels = { suja: 'Canastra suja', limpa: 'Canastra limpa', real: 'Canastra real', asas: 'Canastra Ás-a-Ás' };
@@ -8486,6 +8642,8 @@ function renderBossHud() {
       renderedBossFeedbackEventIds = new Set([...renderedBossFeedbackEventIds].filter((id) => liveIds.has(id)));
     }
     newFeedback.forEach((feedback, index) => {
+      if (feedback.type === 'cooperativeReinforcement') presentBossReinforcement(feedback);
+      if (feedback.type === 'finalStrike') presentBossFinalImpact(hud, feedback);
       if (feedback.type === 'bossAbility' && feedback.abilityId === 'forced_swap' && feedback.actionId !== lastAnimatedBossSwapId && feedback.receivedCards?.length === 2) {
         void animateBossForcedSwap(feedback);
       }
@@ -8645,6 +8803,16 @@ function renderBossHud() {
 
 function presentBossResultAfterDeathFade() {
   const boss = state?.boss;
+  const impact = document.getElementById('bossHud')?._finalImpact;
+  const wait = impact && impact.match === state?.matchStartedAt && boss?.lastEvent?.actionId === impact.actionId ? impact.until - performance.now() : 0;
+  if (wait > 0) {
+    const session = window.gameSessionId, match = state.matchStartedAt;
+    bossFinalResultTimer = setTimeout(() => {
+      bossFinalResultTimer = null;
+      if (window.gameSessionId === session && state?.matchStartedAt === match && state.finished) presentBossResultAfterDeathFade();
+    }, wait + 1);
+    return;
+  }
   if (!boss?.result?.victory) {
     renderBossResult();
     return;
@@ -8713,6 +8881,8 @@ function renderBossResult() {
 
 function renderAll() {
   if (!state) return;
+  if (bossReinforcementFlight && (bossReinforcementFlight.match !== state.matchStartedAt || state.lastAction?.type === 'undoMove'
+    || !state.boss?.eventLog?.some(event => event.actionId === bossReinforcementFlight.actionId))) clearBossReinforcementFlight();
   schedulePendingBossResultFinish();
   renderMatchDuration();
   renderDominationTools();
@@ -9305,6 +9475,7 @@ function renderHand() {
       const div = document.createElement('div');
       div.dataset.cardId = card.id;
       div.className = 'carta back ' + (card.back === 'blue' ? 'back-blue' : 'back-red');
+      if (state.boss && pendingBossHandCards.has(card.id)) div.classList.add('boss-hand-card-pending');
       nextCards.appendChild(div);
     });
     commitHand();
@@ -9352,6 +9523,7 @@ function renderHand() {
     const div = document.createElement('div');
     div.dataset.cardId = card.id;
     div.className = `carta ${suitClass(card)} ${deckFaceClass(card)}`;
+    if (state.boss && pendingBossHandCards.has(card.id)) div.classList.add('boss-hand-card-pending');
     if (pendingStockCardIds.has(card.id)) div.style.visibility = 'hidden';
     if (selectingBankerCollateral) {
       div.classList.add('boss-collateral-selectable');
@@ -9724,6 +9896,7 @@ function renderOpponentHands() {
       for (const cardEl of cardsDiv.children) {
         // 🧹 CORREÇÃO DO BURACO FANTASMA: Destrói a invisibilidade injetada pela animação!
         cardEl.removeAttribute('style');
+        cardEl.classList.toggle('boss-hand-card-pending', !!(state.boss && pendingBossHandCards.has(cardEl.dataset.cardId)));
         cardEl.innerHTML = '';
         cardEl.onclick = null;
         if (document.body.dataset.deckTheme !== 'arcade') {
@@ -12655,10 +12828,10 @@ onSnapshot(gameRef, async (snap) => {
   toggleMenuVideos(false);
   syncTableAmbientMusic();
 
-  renderAll();
   if (specialPresentationAction) {
     void animateCooperativeSpecial(specialPresentationAction).catch(error => console.warn('Animação do Especial:', error));
   }
+  renderAll();
   if (arrivingFriends.length) {
     try {
       await playFriendInvitationPresentation(arrivingFriends);
@@ -14013,6 +14186,50 @@ function debugTargetPlayer() {
   return state.players[target === 'current' ? state.currentPlayer : myPlayerIndex] || currentPlayer();
 }
 
+window.debugTakeTurn = async () => {
+  if (!ensureDevToolsAction()) return;
+  const player = state?.players?.[myPlayerIndex];
+  if (!player || player.isBot || player.name?.toUpperCase().includes('BOT')) {
+    showMessage('DevTools: entre como jogador para assumir o turno.');
+    return;
+  }
+  if (state.currentPlayer === myPlayerIndex) {
+    showMessage('Já é o seu turno.');
+    return;
+  }
+  if (state.boss && (state.boss.reinforcement?.pending || hasPendingBossChoices(state) || isBossTurnActive(state))) {
+    showMessage('DevTools: aguarde a ação ou escolha do chefe terminar para assumir o turno.');
+    return;
+  }
+
+  const previous = state;
+  const next = Object.assign(structuredClone(previous), {
+    currentPlayer: myPlayerIndex,
+    turnNumber: (previous.turnNumber || 0) + 1,
+    hasDrawnThisTurn: false,
+    partialDraw: false,
+    boughtCardIds: [],
+    requiredDiscardCard: null,
+    pickedDiscardCardId: null,
+    powerActiveThisTurn: false,
+  });
+  if (next.boss) prepareBossVaultTurn(next, myPlayerIndex);
+  next.lastAction = { id: newActionId(), type: 'debugTakeTurn', playerId: player.id, ts: Date.now() };
+  state = next;
+  if (!(await commitState())) {
+    if (state === next) state = previous;
+    showMessage('DevTools: não foi possível assumir o turno. Tente novamente.');
+    return;
+  }
+
+  localUndoStack = [];
+  selectedHandIndexes.clear();
+  selectedMeldTarget = null;
+  movingWild = null;
+  window.isStealModeActive = false;
+  showMessage('Você assumiu o turno.');
+};
+
 window.debugDraw5 = async () => {
   if (!ensureDevToolsAction()) return;
   const me = debugTargetPlayer();
@@ -14303,43 +14520,41 @@ window.debugSetupDead = async () => {
   showMessage('Descarte a única carta para pegar o morto.');
 };
 
-window.debugSetupWin = async (reinforcement = false) => {
+window.debugSetupReinforcement = async () => {
+  if (!ensureDevToolsAction()) return;
+  const player = state.players[myPlayerIndex];
+  if (!isCurrentBossMode() || !state.boss || player?.teamId !== 0 || player.isBot || /BOT/i.test(player.name)) {
+    showMessage('DevTools: abra uma batalha cooperativa como jogador para preparar o Reforço.');
+    return;
+  }
+  const session = window.gameSessionId;
+  const matchStartedAt = state.matchStartedAt;
+  const { buildCooperativeReinforcementDebugScenario } = await import('./js/boss/boss-debug-scenarios.js?lab=20261004d');
+  if (session !== window.gameSessionId || state?.matchStartedAt !== matchStartedAt || !ensureDevToolsAction()) return;
+
+  const previous = state;
+  const scenario = buildCooperativeReinforcementDebugScenario(previous, myPlayerIndex);
+  scenario.lastAction = { id: newActionId(), type: 'bossDebugReinforcement', playerId: player.id, ts: Date.now() };
+  state = scenario;
+  if (!(await commitState())) {
+    if (state === scenario) state = previous;
+    showMessage('DevTools: não foi possível preparar o Reforço. Tente novamente.');
+    return;
+  }
+  localUndoStack = [];
+  selectedHandIndexes.clear();
+  selectedMeldTarget = null;
+  movingWild = null;
+  const resume = previous.debugPaused && !previous.debugMutationFreezeId ? ' Descongele o jogo para testar.' : '';
+  const { count } = getCooperativeReinforcementStatus(state, player.id);
+  showMessage(`Cenário pronto. Descarte sua única carta e escolha Reforço +${count} ou Ataque Final.${resume}`);
+};
+
+window.debugSetupWin = async () => {
   if (!ensureDevToolsAction()) return;
   const me = debugTargetPlayer();
   if (!me) return;
   const team = state.teams.find(t => t.id === me.teamId);
-  if (reinforcement) {
-    if (!isCurrentBossMode() || isBossTurnActive(state) || hasPendingBossChoices(state)) {
-      showMessage('O cenário de Reforço precisa de uma batalha no turno dos jogadores.');
-      return;
-    }
-    if (!teamHasGoodCanastra(team.id)) {
-      showMessage('Prepare primeiro uma Canastra Limpa no DevTools.');
-      return;
-    }
-    const keep = me.hand.find(card => !isBossCardBlocked(state, me.id, card.id, 'discard')) || me.hand[0];
-    if (!keep) return;
-    if (!state.discard.length && !state.deadPiles.some(pile => pile.length) && me.hand.length === 1) {
-      showMessage('Prepare pelo menos uma carta no Lixo além da que será descartada.');
-      return;
-    }
-    for (const pile of state.deadPiles) state.discard.unshift(...pile.splice(0));
-    state.discard.unshift(...me.hand.filter(card => card.id !== keep.id));
-    me.hand = [keep];
-    delete state.boss.reinforcement;
-    state.currentPlayer = state.players.indexOf(me);
-    state.deadChunksTaken[team.id] = 2;
-    state.hasDrawnThisTurn = true;
-    state.partialDraw = false;
-    state.pickedDiscardCardId = null;
-    state.requiredDiscardCard = null;
-    state.boughtCardIds = [];
-    renderAll();
-    await commitState();
-    showMessage('Descarte a carta restante para escolher entre o Reforço e o Ataque Final.');
-    return;
-  }
-
   // 1. Trava o sistema dizendo que a equipe já pegou o morto máximo permitido
   state.deadChunksTaken[team.id] = state.deadChunksMax[team.id];
 
@@ -15092,7 +15307,7 @@ function queueDevToolsMutation(action, args = [], options = {}) {
 }
 
 // Usar uma ferramenta que altera a partida torna seu resultado um teste, não uma vitória válida.
-for (const name of ['debugDraw5', 'debugDraw30', 'debugDiscard5', 'debugMeld', 'debugSetupDead', 'debugSetupWin', 'debugEndGame', 'debugSetFriends', 'debugSetupVision', 'debugTogglePause', 'debugSetTableTheme', 'debugSetDeckTheme', 'debugRestartGame']) {
+for (const name of ['debugDraw5', 'debugDraw30', 'debugDiscard5', 'debugTakeTurn', 'debugMeld', 'debugSetupDead', 'debugSetupWin', 'debugSetupReinforcement', 'debugEndGame', 'debugSetFriends', 'debugSetupVision', 'debugTogglePause', 'debugSetTableTheme', 'debugSetDeckTheme', 'debugRestartGame']) {
   const action = window[name];
   if (typeof action !== 'function') continue;
   debugRawActions[name] = action;

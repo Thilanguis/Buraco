@@ -18,7 +18,7 @@ function game(id='nemesis', count=21) {
     teams: [{id:0,melds:[]},{id:1,melds:[]}], deadPiles:[deck.splice(0,11),deck.splice(0,11)],
     deadChunksTaken:[0,0], deadChunksMax:[2,0], discard:deck.splice(0,count), stock:deck, reserve:[] };
 }
-const request=(recipientId=0,actionId='special:1',actorId=0)=>({recipientId,actionId,actorId});
+const request=(recipientId=0,actionId='special:1',actorId=recipientId)=>({recipientId,actionId,actorId});
 const allCards=s=>[...s.players.flatMap(p=>p.hand),...s.teams.flatMap(t=>t.melds.flat()),...s.stock,...s.discard,...s.deadPiles.flat(),...s.reserve];
 
 test('25/50/100 por jogo físico; evoluções, render, reorder, reload e downgrade não duplicam',()=>{
@@ -60,16 +60,19 @@ test('save anterior recebe categorias históricas uma vez, sem duplicar aliases'
   assert.equal(creditBossSpecial(b,'meld_0_1','asas'),50);
 });
 
-for(const def of listBossDefinitions()) test(`${def.id}: 125/200+, várias ativações, dois destinatários e conservação dos 108 IDs`,()=>{
+for(const def of listBossDefinitions()) test(`${def.id}: uso próprio pelos dois jogadores e conservação dos 108 IDs`,()=>{
   const s=game(def.id);s.boss.cooperativeSpecial.points=325;
   const before=allCards(s).map(c=>c.id).sort(),stock=s.stock.map(c=>c.id),top=[...s.discard].reverse().slice(0,5).map(c=>c.id);
   const snapshot=createUndoTransaction(s);
+  assert.equal(activateBossSpecial(s,request(1,'cross-seat',0)),null);
+  const previousHands=s.players.map(p=>p.hand.length);
   const a=activateBossSpecial(s,request(1));
   assert.equal(a.count,5);assert.deepEqual(a.cards.map(c=>c.id),top);
+  assert.deepEqual(s.players.map(p=>p.hand.length),[previousHands[0],previousHands[1]+5]);
   assert.equal(s.hasDrawnThisTurn,false);assert.deepEqual(s.deadChunksTaken,[0,0]);
   assert.equal(s.boss.cooperativeSpecial.points,225);
   assert.equal(activateBossSpecial(s,request(1)),null);
-  assert.equal(activateBossSpecial(s,request(0,'special:2',1)).count,5);
+  assert.equal(activateBossSpecial(s,request(0,'special:2')).count,5);
   assert.equal(s.boss.cooperativeSpecial.points,125);
   assert.equal(activateBossSpecial(s,request(1,'special:3')).count,5);
   assert.deepEqual(bossSpecialView(s.boss),{points:25,charges:0,progress:25});
@@ -92,11 +95,12 @@ for(const count of [4,1,0]) test(`Lixo com ${count}: não ativa, não consome ca
   assert.equal(JSON.stringify(s.deadPiles),before);assert.equal(s.discard.length,count);assert.equal(s.stock.length,64-count);
 });
 
-test('BOT não pode gastar, humano pode beneficiar BOT, compras normais e bloqueios continuam separados',()=>{
+test('Especial é individual, BOT não gasta e a compra normal continua separada',()=>{
   const s=game();s.boss.cooperativeSpecial.points=200;s.players[1].isBot=true;
   assert.equal(activateBossSpecial(s,request(0,'bot',1)),null);
   const z=s.boss.combatEntities.find(e=>e.id==='grabber');z.status='persistent';z.hp=z.maxHp;
-  assert.equal(activateBossSpecial(s,request(1)).count,5);
+  assert.equal(activateBossSpecial(s,request(1,'gift',0)),null);
+  assert.equal(activateBossSpecial(s,request()).count,5);
   assert.deepEqual(s.boss.grabbedTurnIds,[]);
   s.hasDrawnThisTurn=true;notifyBossPurchaseCompleted(s,0);
   const grabbed=structuredClone(s.boss.grabbedByPlayer),turnIds=[...s.boss.grabbedTurnIds];
@@ -181,15 +185,27 @@ test('commitState real rejeita writer antigo mesmo quando SDK repete callback ap
   assert.equal(ctx.state.boss.cooperativeSpecial.points,100);assert.equal(ctx.localUndoStack.length,0);
 });
 
-test('animatic limitado a cinco nós; término/cancelamento não deixa nós e reduced motion não cria nada',async()=>{
-  const nodes=new Set();let peak=0,created=0,cancel=false;
-  const document={body:{append:node=>{nodes.add(node);peak=Math.max(peak,nodes.size);}},createElement:()=>{
-    created++;const node={style:{setProperty(name,value){this[name]=value;}},setAttribute(){},remove(){nodes.delete(node);},animate:()=>({finished:cancel?Promise.reject(Error('cancelled')):Promise.resolve()})};return node;
-  }};
+test('Especial reserva a mão antes da primeira pintura, usa o voo compartilhado e libera a reserva em cancelamentos',async()=>{
+  const document={createElement(){throw Error('não deve criar silhuetas');}};
   const rect={left:0,top:0,width:30,height:50};
-  for(let i=0;i<60;i++){cancel=i%2===0;await presentCooperativeSpecial({document,from:rect,to:rect,count:20,bossId:'nemesis'});assert.equal(nodes.size,0);}
-  assert.equal(peak,5);assert.equal(created,300);
-  await presentCooperativeSpecial({document,from:rect,to:rect,count:5,reducedMotion:true});assert.equal(created,300);
+  for(const cancel of [false,true]){
+    const controller=new AbortController(),calls=[];
+    const prepareCards=()=>{
+      calls.push('reserve');
+      return {play:async(origin,options)=>{
+        assert.equal(origin,rect);assert.equal(options.className,'boss-special-flight');
+        calls.push('play');
+        if(cancel) await new Promise(resolve=>options.signal.addEventListener('abort',resolve,{once:true}));
+      },release:()=>calls.push('release')};
+    };
+    const pending=presentCooperativeSpecial({document,from:rect,to:rect,count:5,assets:{},signal:controller.signal,prepareCards});
+    assert.deepEqual(calls,['reserve']);
+    if(cancel) { await Promise.resolve();controller.abort(); }
+    await pending;
+    assert.deepEqual(calls,['reserve','play','release']);
+    await presentCooperativeSpecial({document,count:5,reducedMotion:true,prepareCards});
+    assert.deepEqual(calls,['reserve','play','release']);
+  }
 });
 
 test('Lixo com 5 permite compra mesmo com Monte vazio; topo físico e nenhum uso obrigatório novo',()=>{

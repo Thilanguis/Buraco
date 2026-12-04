@@ -32,18 +32,17 @@ export async function runSpecialPresentationCases({a,b,width,height,evidence,set
       }
     });window.specialObserver.observe(document.body,{childList:true});
   });
-  const quiet = page => page.waitForFunction(()=>!document.querySelector('.boss-special-stage, .boss-special-character, .boss-special-flight, .boss-special-arrival'));
+  const quiet = page => page.waitForFunction(()=>!document.querySelector('.boss-special-stage, .boss-special-character, .boss-special-flight, .boss-special-arrival, .boss-hand-card-pending'), null, {timeout:6000});
   const metrics = page => page.evaluate(()=>({characters:specialMetrics.characters,flights:specialMetrics.flights,arrivals:specialMetrics.arrivals,
     audio:specialMetrics.audio.map(a=>({src:a.src,at:a.at,paused:a.media.paused,playing:a.playing})),heroAt:specialMetrics.heroAt,gains:specialMetrics.gains.map(n=>n.gain.value)}));
   const gameRects = page => page.evaluate(()=>['#handContainer','#drawDiscardBtn','#drawStockBtn','.player-actions','#bossHud'].map(selector=>{
     const r=document.querySelector(selector).getBoundingClientRect();return [selector,...[r.left,r.top,r.width,r.height].map(n=>Math.round(n*100)/100)];
   }));
-  const setup = async (bossId,bot=false) => {
-    const json=await a.evaluate(({bossId,bot})=>{
+  const setup = async bossId => {
+    const json=await a.evaluate(bossId=>{
       const s=p0.reset(bossId);s.discard.push(...s.stock.splice(-15));s.boss.cooperativeSpecial.points=300;
-      if(bot){s.players[1].name='BOT Luana';s.players[1].isBot=true;}
       p0.render();return JSON.stringify(s);
-    },{bossId,bot});
+    },bossId);
     setSnapshot(json);await b.evaluate(json=>p0.receive(json),json);
     for(const page of[a,b]){await page.emulateMedia({reducedMotion:'no-preference'});await page.mouse.click(5,5);await page.evaluate(()=>p0.specialAudioMode('all'));await installMetrics(page);}
     return JSON.parse(json);
@@ -58,18 +57,18 @@ export async function runSpecialPresentationCases({a,b,width,height,evidence,set
     })));
   });
   assert.ok(metadata.every(a=>Number.isFinite(a.duration)&&a.duration>0));console.log('Six original MP3s decoded',width,JSON.stringify(metadata));
-  for(const bossId of Object.keys(SPECIAL_CHARACTER_ASSETS))for(const beneficiary of ['self','partner','bot']){
-    const before=await setup(bossId,beneficiary==='bot'),recipient=beneficiary==='self'?0:1;
-    // Opening/dismissing the choice is not an event and cannot summon a hero.
-    await a.locator('.boss-special-button').tap();await a.keyboard.press('Escape');
+  for(const bossId of Object.keys(SPECIAL_CHARACTER_ASSETS)){
+    const before=await setup(bossId),recipient=0;
     assert.equal((await metrics(a)).characters,0);
     assert.equal((await metrics(a)).audio.length,0);
-    const start=Date.now();await a.evaluate(recipient=>p0.special(recipient),recipient);
+    await a.locator('.boss-special-button').tap();
+    await a.waitForFunction(()=>!window.bossSpecialOperationPending);
     assert.equal(await a.evaluate(()=>window.bossSpecialOperationPending),false,'action gate released before presentation');
     const saved=JSON.parse(getSnapshot());
     assert.equal(saved.discard.length,before.discard.length-5);assert.equal(saved.stock.length,before.stock.length);
     assert.equal(saved.players[recipient].hand.length,before.players[recipient].hand.length+5);
     await b.evaluate(json=>p0.receive(json),getSnapshot());
+    const cardIds=saved.lastAction.cards.map(card=>card.id);
     const restingGameRects=await gameRects(a);
     for(const page of[a,b])await page.locator('.boss-special-character').waitFor({state:'attached',timeout:2000});
     const layout=await a.locator('.boss-special-character').evaluate((el,selector)=>{
@@ -98,25 +97,46 @@ export async function runSpecialPresentationCases({a,b,width,height,evidence,set
     for(const key of ['left','top','width','height'])assert.ok(Math.abs(layout.p[key]-referenceFrame[key])<=1,'shared Jill frame, allowing at most one CSS pixel of obstacle/font rounding: '+JSON.stringify({bossId,key,actual:layout.p,referenceFrame}));
     // Sample the animation clock, not elapsed test-runner time: loading/snapshot
     // assertions can otherwise sample exit rather than the intended hold.
-    await a.evaluate(({durationMs,flightStart,flightDuration})=>{
-      for(const el of document.querySelectorAll('.boss-special-character, .boss-special-flight'))
-        for(const animation of el.getAnimations()) {
-          animation.pause();
-          const timing=animation.effect.getTiming();
-          animation.currentTime=el.classList.contains('boss-special-character')?durationMs*.45:timing.delay+timing.duration*.35;
-        }
+    await a.evaluate(({durationMs})=>{
+      const animation=document.querySelector('.boss-special-character').getAnimations()[0];
+      animation.pause();animation.currentTime=durationMs*.45;
     },SPECIAL_PRESENTATION);
     const held=await a.locator('.boss-special-character').evaluate(el=>({x:el.getBoundingClientRect().left,left:parseFloat(el.style.left),opacity:parseFloat(getComputedStyle(el).opacity)}));
     assert.ok(Math.abs(held.x-held.left)<1&&held.opacity>.99,'character holds fully on screen during the flight');
     assert.deepEqual(await gameRects(a),restingGameRects,'cosmetic overlay does not move/scale cards, HUD or controls');
-    assert.equal(await a.locator('.boss-special-flight').count(),5);
-    const flights=await a.locator('.boss-special-flight').evaluateAll(els=>els.map(el=>({width:parseFloat(el.style.width),opacity:parseFloat(getComputedStyle(el).opacity),pointer:getComputedStyle(el).pointerEvents,color:el.style.getPropertyValue('--special-color'),border:getComputedStyle(el).borderTopWidth})));
-    assert.ok(flights.every(f=>f.width>=36&&f.opacity>.99&&f.pointer==='none'),JSON.stringify({message:'all five backs visibly fly above the character',flights}));
-    assert.ok(flights.every(f=>f.color&&f.border==='1px'),'card-back outlines have real CSS color variables');
+    for (const [page, selector] of [[a,'#handContainer'],[b,'#opponentRight']]) {
+      const measured=await page.evaluate(({cardIds,selector})=>{
+        const box=el=>{const rect=el.getBoundingClientRect();return [rect.left,rect.top,rect.width,rect.height];};
+        const root=document.querySelector(selector);
+        const pile=box(document.querySelector('#drawDiscardBtn .pile-card'));
+        const fallback=root.querySelector('.opponent-cards')?.lastElementChild;
+        const flights=[...document.querySelectorAll('.boss-special-flight')].map((el,index)=>{
+          const slot=root.querySelector('[data-card-id="'+CSS.escape(cardIds[index])+'"]');
+          const animation=el.getAnimations()[0];animation.pause();
+          const {delay,duration}=animation.effect.getTiming();
+          animation.currentTime=delay;const start=box(el);
+          animation.currentTime=delay+duration;const end=box(el);
+          animation.currentTime=delay+duration*.35;
+          const style=getComputedStyle(el);
+          return {start,end,destination:box(slot || fallback),hidden:!slot||getComputedStyle(slot).visibility==='hidden',
+            opacity:parseFloat(style.opacity),pointer:style.pointerEvents,
+            deck:el.classList.contains('back')&&style.backgroundImage!=='none',z:Number(style.zIndex)};
+        });
+        return {flights,pile};
+      },{cardIds,selector});
+      const near=(actual,expected)=>actual.every((value,index)=>Math.abs(value-expected[index])<1);
+      assert.equal(measured.flights.length,5);
+      assert.ok(measured.flights.every(f=>f.hidden&&f.opacity>.99&&f.pointer==='none'&&f.deck&&f.z>10039
+        &&near(f.start,measured.pile)&&near(f.end,f.destination)),JSON.stringify({width,bossId,selector,measured}));
+    }
     assert.equal(await b.locator('.boss-special-flight img, .boss-special-flight [data-card-id]').count(),0);
     assert.ok((await b.locator('.boss-special-flight').allTextContents()).every(t=>t===''));
-    if(beneficiary==='partner')await a.screenshot({path:resolve(evidence,`hero-${bossId}-${width}.png`)});
+    await a.screenshot({path:resolve(evidence,`hero-${bossId}-${width}.png`)});
+    await a.evaluate(()=>document.querySelector('.boss-special-flight').getAnimations()[0].finish());
+    await a.waitForFunction(()=>document.querySelectorAll('#handContainer .boss-hand-card-pending').length===4);
+    assert.equal(await a.locator(`#handContainer [data-card-id="${cardIds[0]}"]`).evaluate(el=>getComputedStyle(el).visibility),'visible');
     await a.evaluate(()=>{for(const el of document.querySelectorAll('.boss-special-character, .boss-special-flight'))for(const animation of el.getAnimations())animation.play();});
+    await b.evaluate(()=>{for(const el of document.querySelectorAll('.boss-special-flight'))for(const animation of el.getAnimations())animation.play();});
     // Accepted duplicate, remote repeated snapshots and renderer refresh never
     // restart even while the image is on screen.
     await a.evaluate(()=>{p0.render();void p0.specialReplay();});
@@ -124,19 +144,18 @@ export async function runSpecialPresentationCases({a,b,width,height,evidence,set
     await quiet(a);await quiet(b);
     for(const page of[a,b])await page.waitForFunction(()=>specialMetrics.audio.every(a=>a.media.paused));
     for(const page of[a,b]){const m=await metrics(page);assert.equal(m.characters,1);assert.equal(m.flights,5);assert.equal(m.arrivals,1);assert.equal(m.audio.length,1);assert.ok(m.audio.every(a=>a.paused),'sound cleaned up with presentation');}
-    assert.ok(Date.now()-start<6000,'no hung animation');
-    console.log('Hero Special two clients',width,bossId,beneficiary,JSON.stringify(layout),'PASS');
+    console.log('Hero Special two clients',width,bossId,JSON.stringify(layout),'PASS');
   }
   // Actual local undo and remote undo during the slide remove nodes at once;
   // replaying the old confirmed snapshot does not repeat the appearance.
-  await setup('nemesis');await a.evaluate(()=>p0.special(1));const accepted=getSnapshot();
+  await setup('nemesis');await a.evaluate(()=>p0.special());const accepted=getSnapshot();
   await b.evaluate(json=>p0.receive(json),accepted);await a.locator('.boss-special-character').waitFor();
   await a.evaluate(()=>p0.specialUndo());
   const undone=await a.evaluate(()=>{const s=p0.state();s.bossStateRevision=2;return JSON.stringify(s);});
   await b.evaluate(json=>p0.receive(json),undone);await quiet(a);await quiet(b);
   for(const page of[a,b])assert.ok((await metrics(page)).audio.every(a=>a.paused),'undo stops the soundtrack');
   await b.evaluate(json=>p0.receive(json),accepted);await b.waitForTimeout(50);assert.equal((await metrics(b)).characters,1);
-  await setup('dimitrescu');await a.evaluate(()=>p0.special(0));await a.locator('.boss-special-character').waitFor();
+  await setup('dimitrescu');await a.evaluate(()=>p0.special());await a.locator('.boss-special-character').waitFor();
   await a.evaluate(()=>p0.reset('banker'));await quiet(a);
   // Full reload sees a baseline, not a new live special.
   await b.reload();await b.waitForFunction(()=>window.p0);await installMetrics(b);
@@ -148,7 +167,7 @@ export async function runSpecialPresentationCases({a,b,width,height,evidence,set
     const {presentCooperativeSpecial,SPECIAL_PRESENTATION}=await import('/js/boss/ui/cooperative-special-presentation.js');
     const rect={left:20,top:100,width:30,height:50};
     const p=presentCooperativeSpecial({document,from:rect,to:{...rect,left:200,top:500},count:5,bossId:'nemesis',
-      assets:{nemesis:{src:'assets/images/special/not-supplied.png'}},config:{...SPECIAL_PRESENTATION,imageTimeoutMs:80}});
+      prepareCards:p0.testSpecialCards,assets:{nemesis:{src:'assets/images/special/not-supplied.png'}},config:{...SPECIAL_PRESENTATION,imageTimeoutMs:80}});
     await new Promise(r=>setTimeout(r,120));const flight=document.querySelectorAll('.boss-special-flight').length;
     const hero=document.querySelectorAll('.boss-special-character').length;await p;return {flight,hero,left:document.querySelectorAll('.boss-special-flight, .boss-special-arrival').length};
   });assert.deepEqual(fallback,{flight:5,hero:0,left:0});
@@ -161,7 +180,7 @@ export async function runSpecialPresentationCases({a,b,width,height,evidence,set
   const loading=await a.evaluate(async()=>{
     const {presentCooperativeSpecial,SPECIAL_PRESENTATION}=await import('/js/boss/ui/cooperative-special-presentation.js');
     const rect={left:20,top:100,width:30,height:50};
-    const args={document,from:rect,to:{...rect,left:200,top:500},count:5,bossId:'nemesis',assets:{nemesis:{src:'/special-delayed.png'}}};
+    const args={document,from:rect,to:{...rect,left:200,top:500},count:5,bossId:'nemesis',prepareCards:p0.testSpecialCards,assets:{nemesis:{src:'/special-delayed.png'}}};
     const slow=presentCooperativeSpecial({...args,config:{...SPECIAL_PRESENTATION,imageTimeoutMs:70}});
     await new Promise(r=>setTimeout(r,110));const flights=document.querySelectorAll('.boss-special-flight').length;await slow;
     const controller=new AbortController();
@@ -172,7 +191,7 @@ export async function runSpecialPresentationCases({a,b,width,height,evidence,set
   await a.unroute('**/special-delayed.png');
   // Missing PNG uses the existing five-card flight plus one cancellable sound.
   await setup('banker');await a.route('**/special/banker.png',route=>route.fulfill({status:404,body:''}));
-  await a.evaluate(()=>p0.special(1));await quiet(a);
+  await a.evaluate(()=>p0.special());await quiet(a);
   await a.waitForFunction(()=>specialMetrics.flights===5&&specialMetrics.audio.every(a=>a.media.paused));
   assert.equal((await metrics(a)).characters,0);assert.equal((await metrics(a)).audio.length,1);
   await a.unroute('**/special/banker.png');
@@ -183,26 +202,33 @@ export async function runSpecialPresentationCases({a,b,width,height,evidence,set
       if(failure==='missing')source.src='/assets/sfx/special/not-supplied.mp3';else window.blockedSpecialPlay=true;
       return src;
     },failure);
-    await a.evaluate(()=>p0.special(0));await a.locator('.boss-special-character').waitFor({state:'attached'});await quiet(a);
+    await a.evaluate(()=>p0.special());await a.locator('.boss-special-character').waitFor({state:'attached'});await quiet(a);
     assert.equal((await metrics(a)).characters,1);assert.equal((await metrics(a)).flights,5);assert.equal((await metrics(a)).audio.length,1);
     assert.equal((await metrics(a)).audio[0].playing,false);
     await a.evaluate(src=>{p0.specialAudioSource('banker').src=src;window.blockedSpecialPlay=false;},original);
   }
   // System mute is authoritative; music-off still allows this short SFX.
   await setup('nehelenia');for(const page of[a,b])await page.evaluate(()=>p0.specialAudioMode('muted'));
-  await a.evaluate(()=>p0.special(1));await b.evaluate(json=>p0.receive(json),getSnapshot());
+  await a.evaluate(()=>p0.special());await b.evaluate(json=>p0.receive(json),getSnapshot());
   await quiet(a);await quiet(b);for(const page of[a,b])assert.equal((await metrics(page)).audio.length,0);
   await setup('dominadora');await a.evaluate(()=>p0.specialAudioMode('music_off'));
-  await a.evaluate(()=>p0.special(0));await a.locator('.boss-special-character').waitFor({state:'attached'});await quiet(a);
+  await a.evaluate(()=>p0.special());
+  await a.waitForFunction(()=>specialMetrics.audio[0]?.playing && !!document.querySelector('.boss-special-character'));
+  // Advance only the visual clock so renderer load cannot consume the short audio tail before the assertion.
+  await a.evaluate(()=>{
+    for(const el of document.querySelectorAll('.boss-special-character, .boss-special-flight'))
+      for(const animation of el.getAnimations())animation.finish();
+  });
+  await quiet(a);
   const tail=await metrics(a);assert.equal(tail.characters,1);assert.equal(tail.audio.length,1);assert.equal(tail.audio[0].playing,true);
   assert.equal(tail.audio[0].paused,false,'full original spoken tail continues after three-second slide');
   await a.evaluate(()=>p0.specialCancel());assert.ok((await metrics(a)).audio.every(a=>a.paused),'cancellation stops even a sound-only tail');
-  await setup('dominadora');await a.evaluate(()=>p0.special(0));await a.locator('.boss-special-character').waitFor({state:'attached'});
+  await setup('dominadora');await a.evaluate(()=>p0.special());await a.locator('.boss-special-character').waitFor({state:'attached'});
   await a.evaluate(()=>window.dispatchEvent(new Event('resize')));await quiet(a);
   assert.ok((await metrics(a)).audio.every(a=>a.paused),'resize cancels audio and visuals');
   // Reduced motion still grants the real cards immediately, with no movement.
   await setup('nehelenia');for(const page of[a,b])await page.emulateMedia({reducedMotion:'reduce'});
-  await a.evaluate(()=>p0.special(1));await b.evaluate(json=>p0.receive(json),getSnapshot());
+  await a.evaluate(()=>p0.special());await b.evaluate(json=>p0.receive(json),getSnapshot());
   for(const page of[a,b])assert.deepEqual(await metrics(page),{characters:0,flights:0,arrivals:0,audio:[],heroAt:null,gains:[]});
   assert.equal(JSON.parse(getSnapshot()).boss.cooperativeSpecial.points,200);
   console.log('Special undo/reload/session/fallback/reduced-motion/audio failure-mute-cancel-full-tail',width,'PASS');

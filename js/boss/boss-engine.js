@@ -87,10 +87,11 @@ export function getBossCombatPriorities(gameState, playerId) {
 }
 
 export function setBossDamageTarget(gameState, playerId, targetId) {
-  const boss = normalizeBossState(gameState);
-  if (!boss?.combatEntities || boss.result || isBossTurnActive(gameState)) return false;
-  if (gameState.players[gameState.currentPlayer]?.id !== playerId) return false;
+  const boss = gameState?.boss;
+  if (!boss?.combatEntities || boss.result || boss.defeated || gameState.finished) return false;
+  if (!gameState.players.some(player => player.id === playerId && player.teamId === 0)) return false;
   if (targetId !== 'boss' && !boss.combatEntities.some((entry) => entry.id === targetId && isCombatEntityAlive(entry))) return false;
+  boss.combatTargetsByPlayer ||= {};
   boss.combatTargetsByPlayer[playerId] = targetId;
   return true;
 }
@@ -4376,12 +4377,12 @@ export function getBossSpecialUseStatus(gameState, request) {
     || gameState.pause?.paused || gameState.pause?.request || gameState.debugPaused
     || !canBossPerformCommonAction(gameState)) return { allowed: false, message: 'Aguarde a ação atual terminar.' };
   const boss=normalizeBossState(gameState);
-  const actor=gameState.players.find(p=>p.id===request.actorId),recipient=gameState.players.find(p=>p.id===request.recipientId);
-  if (!actor || actor.isBot || actor.name?.toUpperCase().includes('BOT') || actor.teamId!==0 || !recipient || recipient.teamId!==0)
-    return { allowed: false, message: 'Um humano da equipe deve escolher quem recebe as cartas.' };
+  const actor=gameState.players.find(p=>p.id===request.actorId);
+  if (!actor || actor.isBot || actor.name?.toUpperCase().includes('BOT') || actor.teamId!==0 || actor.id!==request.recipientId)
+    return { allowed: false, message: 'O Especial só pode ser usado na sua própria mão.' };
   if (boss.cooperativeSpecial.points<100) return { allowed: false, message: 'Complete 100 pontos para usar.' };
   if ((gameState.discard?.length || 0)<5) return { allowed: false, message: 'O Lixo precisa ter pelo menos 5 cartas.' };
-  if (discardBlockedByBossState(gameState,boss,actor.id) || discardBlockedByBossState(gameState,boss,recipient.id))
+  if (discardBlockedByBossState(gameState,boss,actor.id))
     return { allowed: false, message: 'O chefe bloqueou a retirada do Lixo para este jogador.' };
   return { allowed: true, message: 'Retira 5 cartas. Os efeitos do Lixo continuam valendo.' };
 }
@@ -6271,7 +6272,8 @@ export function resolveCooperativeReinforcement(gameState, { playerId, id, choic
     reinforcement.stockGraceThroughTurn = Math.max(reinforcement.stockGraceThroughTurn ?? graceTurn, graceTurn);
   }
   const event = recordEvent(gameState.boss, { type: 'cooperativeReinforcement', actionId: id,
-    playerId, playerName: player.name, kind: pending.kind, count: status.count, source: 'discard', discardRemaining: status.remaining });
+    playerId, playerName: player.name, kind: pending.kind, count: status.count, cardIds: cards.map(card => card.id),
+    source: 'discard', discardRemaining: status.remaining });
   const reactions = applyAdditionalDiscardWithdrawal(gameState, playerId, cards);
   return { kind: pending.kind, choice, event, reactions };
 }

@@ -32,9 +32,49 @@ test(`DevTools ${mode}: own hand on BOT turn, no permanent auto-pause, frozen ed
 });
 test('unauthorized/finished clients cannot mutate, pause, consume stock or mark history',async()=>{
   const {w,api}=setup('boss_nemesis',false),s=api.state();
-  for(const name of ['debugDraw5','debugDraw30','debugDiscard5','debugMeld','debugTogglePause','debugEndGame'])await w[name]('limpa');
+  for(const name of ['debugDraw5','debugDraw30','debugDiscard5','debugTakeTurn','debugMeld','debugTogglePause','debugEndGame'])await w[name]('limpa');
   assert.equal(s.stock.length,100);assert.equal(api.log().commits.length,0);assert.equal(s.historyTest,undefined);
   api.access(true);s.finished=true;await w.debugDraw5();assert.equal(s.stock.length,100);
+  await w.debugTakeTurn();assert.equal(api.log().commits.length,0);
+});
+
+test('Assumir meu turno aborts the BOT and opens a fresh turn for the local seat without moving cards',async()=>{
+  for (const [mode,seat,paused] of [['1x1',0,false],['1x1_dominacao',1,true],['boss_dimitrescu',0,false]]) {
+    const {w,api,select}=setup(mode);
+    api.seat(seat);select.value='current';
+    const before=api.state();
+    before.players[seat].name='Humano';before.players[1-seat].name='BOT';
+    Object.assign(before,{currentPlayer:1-seat,debugPaused:paused,hasDrawnThisTurn:true,partialDraw:true,
+      pickedDiscardCardId:'b',requiredDiscardCard:'b',boughtCardIds:['b'],powerActiveThisTurn:true});
+    if(mode==='boss_dimitrescu')before.boss={bossFlow:{stage:'players'},playersActedThisRound:[0]};
+    const old=api.controller();
+    const pending=new Promise(()=>{});api.gate(pending);w.activeBotTurn={promise:pending};
+    await w.debugTakeTurn();
+    const after=api.state();
+    assert.equal(after.currentPlayer,seat);assert.equal(after.turnNumber,8);
+    assert.ok(old.signal.aborted);assert.equal(w.activeBotTurn,null);
+    assert.equal(after.historyTest,true);assert.equal(after.debugPaused,paused);
+    assert.equal(after.hasDrawnThisTurn,false);assert.equal(after.partialDraw,false);
+    assert.equal(after.pickedDiscardCardId,null);assert.equal(after.requiredDiscardCard,null);
+    assert.equal(after.boughtCardIds.length,0);assert.equal(after.powerActiveThisTurn,false);
+    for(const field of ['players','stock','discard','deadChunksTaken','boss'])assert.deepEqual(after[field],structuredClone(before[field]));
+    assert.equal(api.log().commits.filter(snapshot=>snapshot.currentPlayer===seat).length,paused?1:2);
+    await w.debugTakeTurn();assert.equal(api.state().turnNumber,8);
+  }
+});
+
+test('Assumir meu turno leaves pending boss choices and rejected writes intact',async()=>{
+  const {w,api}=setup('boss_dimitrescu');
+  for (const boss of [{pendingChoices:[{playerId:1}]},{reinforcement:{pending:{playerId:1}}},{bossFlow:{stage:'result'}}]) {
+    api.state().boss=boss;
+    await w.debugTakeTurn();assert.equal(api.state().currentPlayer,1);assert.equal(api.state().turnNumber,7);
+    assert.deepEqual(api.state().boss,boss);
+  }
+  api.state().boss={bossFlow:{stage:'players'}};
+  api.interceptCommit(()=>api.state().currentPlayer!==0);
+  await w.debugTakeTurn();assert.equal(api.state().currentPlayer,1);assert.equal(api.state().turnNumber,7);
+  assert.equal(api.state().debugPaused,false);assert.match(api.log().messages.at(-1),/não foi possível assumir/);
+  api.seat(-1);await w.debugTakeTurn();assert.match(api.log().messages.at(-1),/entre como jogador/);
 });
 test('two rapid tools serialize without waiting for a stuck gameplay gate or BOT; changed session cancels queued edits',async()=>{
   const {w,api}=setup();api.gate(new Promise(()=>{}));w.activeBotTurn={promise:new Promise(()=>{})};

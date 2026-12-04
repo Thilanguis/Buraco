@@ -16,7 +16,6 @@ const helpSource = source.slice(source.indexOf('function closeBossIntentHelp('),
 const frameSource = source.slice(source.indexOf('function applyBossMeldEffectFrame('), source.indexOf('\nfunction applyBossMeldCardDecoration('));
 const meterSource = source.slice(source.indexOf('function renderBossRangeMeters('), source.indexOf('\nconst BOSS_GUIDE_CORE'));
 const discardRenderSource = source.slice(source.indexOf('  const discardCount = state.discard.length;'), source.indexOf('  // 3. Aplica o 3D nos Mortos'));
-const snapshotGuard = source.match(/if \(localActionGate\.pending\) await localActionGate\.pending;\s*if \(snapshotSequence !== gameSnapshotSequence[^\n]*\) return;/)[0];
 assert.ok(panelSource.endsWith('}\r\n') || panelSource.trimEnd().endsWith('}'));
 // Include the outer section, not the nested hidden battle-log section.
 const hudMarkup = index.match(/<section id="bossHud"[\s\S]*?<\/section>(?=\s*<div id="bossDaughterStrip")/)[0].replace('style="display: none"', 'style="display: grid"');
@@ -37,8 +36,9 @@ state.currentPlayer = 0; state.boss.bossFlow = null;
 let myPlayerIndex = 0; let committing = false;
 const pauseBlocksPlay = () => false;
 const canPerformCommonGameAction = () => !state.finished;
+const isCurrentBossMode = () => state.mode?.startsWith('boss_');
 const localActionGate = createActionGate();
-let commitDelay = null, commits = 0; const commitState = async () => { commits++; if (commitDelay) await commitDelay; };
+let commits = 0; const commitState = async () => { commits++; };
 ${panelSource}
 ${helpSource}
 ${frameSource}
@@ -72,23 +72,19 @@ window.fixture.helpAlignment = () => {
   return Math.abs(label.top + label.height / 2 - button.top - button.height / 2);
 };
 window.fixture.targetRace = async () => {
-  let release; commitDelay = new Promise(resolve => { release = resolve; });
+  let release;
+  const otherAction = localActionGate.run(() => new Promise(resolve => { release = resolve; }));
   const before = commits, oldState = JSON.parse(JSON.stringify(state));
   document.querySelector('[aria-label="Selecionar Agarrador como alvo"]').click();
   const selected = state.boss.combatTargetsByPlayer[0];
-  const savedState = JSON.parse(JSON.stringify(state));
-  let gameSnapshotSequence = 0;
   const snapshot = async (incoming) => {
-    const snapshotSequence = ++gameSnapshotSequence;
-    const snapshotGameplayEpoch = window.devToolsGameplayEpoch || 0;
-    ${snapshotGuard}
+    await localActionGate.pending;
     state = incoming; renderBossCombatPanel(hud, state.boss);
   };
-  const stale = snapshot(oldState);
   document.querySelector('[aria-label="Selecionar Devorador como alvo"]').click();
   const stillSelected = state.boss.combatTargetsByPlayer[0];
-  const latest = snapshot(savedState);
-  release(); await Promise.all([stale, latest, localActionGate.pending]); commitDelay = null;
+  const stale = snapshot(oldState);
+  release(); await Promise.all([stale, otherAction]);
   const afterSnapshot = state.boss.combatTargetsByPlayer[0];
   document.querySelector('[aria-label="Selecionar Devorador como alvo"]').click();
   if (localActionGate.pending) await localActionGate.pending;
@@ -337,26 +333,29 @@ try {
   assert.equal(await page.locator('.boss-combat-portrait').first().evaluate((image) => getComputedStyle(image).objectFit), 'cover');
   await page.getByRole('button', { name: 'Selecionar Infectado como alvo', exact: true }).click();
   assert.equal(await page.evaluate(() => window.fixture.state().boss.combatTargetsByPlayer[0]), 'infected');
-  assert.equal(await page.evaluate(() => window.fixture.commits()), 1);
+  assert.equal(await page.evaluate(() => window.fixture.commits()), 0);
   await page.evaluate(() => { window.originalButton = document.querySelector('.boss-combat-targets button'); window.fixture.render(); });
   assert.equal(await page.evaluate(() => window.originalButton === document.querySelector('.boss-combat-targets button')), true);
   await page.evaluate(() => window.fixture.reload());
   assert.equal(await page.getByRole('button', { name: 'Selecionar Infectado como alvo', exact: true }).getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('[data-entity-id="infected"].is-selected').count(), 1);
+  assert.equal(await page.locator('[data-entity-id="infected"]').evaluate(el => getComputedStyle(el, '::before').pointerEvents), 'none');
+  assert.equal(await page.locator('[data-entity-id="infected"]').evaluate(el => getComputedStyle(el, '::before').content), '""');
+  assert.equal(await page.locator('[data-entity-id="infected"]').evaluate(el => getComputedStyle(el, '::before').getPropertyValue('--target-accent').trim()), '#7ce8da');
   await page.getByLabel('Infectado: INFECÇÃO +2', { exact: true }).focus();
   await page.keyboard.press('Enter');
   assert.match(await page.locator('#bossIntentHelpText').innerText(), /falha.*\+2/i);
-  assert.equal(await page.evaluate(() => window.fixture.commits()), 1, 'chip does not change target');
+  assert.equal(await page.evaluate(() => window.fixture.commits()), 0, 'chip does not change target');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Selecionar Nemesis como alvo', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.fixture.state().boss.combatTargetsByPlayer[0] === 'boss');
-  assert.equal(await page.evaluate(() => window.fixture.commits()), 2);
+  assert.equal(await page.evaluate(() => window.fixture.commits()), 0);
   await page.getByRole('button', { name: 'Selecionar Infectado como alvo', exact: true }).click();
   await page.getByLabel('Passiva de Infectado').click();
   assert.equal(await page.locator('#bossIntentHelpPopover').isVisible(), true);
   assert.match(await page.locator('#bossIntentHelpText').innerText(), /mais 2; Mutado, mais 4[\s\S]*Reforçado acrescenta outros 2/);
-  assert.equal(await page.evaluate(() => window.fixture.commits()), 3, 'help never selects or commits a target');
+  assert.equal(await page.evaluate(() => window.fixture.commits()), 0, 'help never selects or commits a target');
   await page.getByRole('button', { name: 'Fechar ajuda', exact: true }).click();
   assert.equal(await page.getByLabel('Passiva de Infectado').getAttribute('aria-expanded'), 'false');
   await page.getByLabel('Passiva de Infectado').click();
@@ -370,9 +369,15 @@ try {
   assert.match(await page.locator('#bossIntentHelpText').innerText(), /Dano causado aos zumbis não altera o alvo/);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#bossIntentHelpPopover').isVisible(), false);
-  await page.evaluate(() => window.fixture.observer(1));
-  assert.equal(await page.getByLabel('Redirecionar dano para Nemesis', { exact: true }).isDisabled(), true);
-  assert.equal(await page.getByLabel('Selecionar Nemesis como alvo', { exact: true }).isDisabled(), true);
+  await page.evaluate(() => {
+    const state = window.fixture.state();
+    state.players[1].isBot = false;
+    state.currentPlayer = 0;
+    window.fixture.observer(1);
+  });
+  await page.getByRole('button', { name: 'Selecionar Agarrador como alvo', exact: true }).click();
+  assert.deepEqual(await page.evaluate(() => ({ ...window.fixture.state().boss.combatTargetsByPlayer })), { 0:'infected', 1:'grabber' });
+  assert.equal(await page.getByLabel('Selecionar Nemesis como alvo', { exact: true }).isEnabled(), true);
   await page.evaluate(() => window.fixture.observer(0));
   await page.evaluate(() => {
     const boss = window.fixture.state().boss;
@@ -382,7 +387,7 @@ try {
   });
   assert.deepEqual(await page.locator('[data-entity-id="infected"] .boss-daughter-state').allTextContents(), ['ATIVO', 'MUTADO', 'REFORÇADO', 'INFECÇÃO +6']);
   assert.deepEqual(await page.evaluate(() => window.fixture.targetRace()), {
-    selected: 'grabber', stillSelected: 'grabber', afterSnapshot: 'grabber', final: 'devourer', commits: 2, highlighted: ['devourer'],
+    selected: 'grabber', stillSelected: 'devourer', afterSnapshot: 'devourer', final: 'devourer', commits: 0, highlighted: ['devourer'],
   }, 'rapid clicks and stale snapshots must not bounce the target back to Infectado');
   for (const [width, height] of [[1920, 1080], [1024, 768], [844, 390], [390, 844], [3840, 2160]]) {
     await page.setViewportSize({ width, height });

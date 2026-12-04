@@ -73,9 +73,9 @@ test('reduced motion and already aborted/stale effects produce no DOM or image l
   await presentCooperativeSpecial({document,count:5,signal:AbortSignal.abort()});
   await presentCooperativeSpecial({document,count:5,isCurrent:()=>false});
 });
-test('production dispatch is post-render, detached from transaction and cleared on undo/session exit',()=>{
+test('production reserves the cards before rendering, without holding the transaction, and clears on undo/session exit',()=>{
   const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
-  assert.match(app,/if \(specialPresentationAction\) \{\s*void animateCooperativeSpecial/);
+  assert.match(app,/if \(specialPresentationAction\) \{\s*void animateCooperativeSpecial[^\n]*\n\s*}\s*renderAll\(\)/);
   assert.match(app,/a\.type !== 'bossSpecial'/);
   assert.match(app,/function cancelGameAnimations\(\) \{\s*cooperativeSpecialPresenter\.cancel\(\)/);
   assert.match(app,/localUndoStack\.pop\(\);\s*cooperativeSpecialPresenter\.cancel\(\)/);

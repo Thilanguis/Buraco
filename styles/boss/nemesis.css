@@ -225,6 +225,17 @@ body[data-boss-id="nemesis"] .boss-debt-meter #bossDebtBar[style^='width: 0']::a
 }
 
 /* Surto Ômega: aura de fortalecimento, nunca um escudo. Camadas não interativas. */
+body[data-boss-id="nemesis"] .nemesis-stars-overlay.is-stars-handoff {
+  animation: nemesisStarsHandoff 520ms ease-out;
+}
+@keyframes nemesisStarsHandoff {
+  from { box-shadow: 0 0 0 1px #feab71, 0 0 14px #f98355d0; }
+  to { box-shadow: 0 0 0 5px #f9835500; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-boss-id="nemesis"] .nemesis-stars-overlay.is-stars-handoff { animation: none; }
+}
+
 body[data-boss-id="nemesis"] #nemesisOmegaAura {
   position:absolute; inset:0; z-index:2; border-radius:inherit; pointer-events:none;
   --omega-strength:.72; --omega-edge:9px; --omega-speed:3.6s;

@@ -510,6 +510,7 @@
             <button onclick="debugDraw30()" style="flex: 1; font-size: 10px; padding: 6px; background: #3b82f6">+30 Mão</button>
             <button onclick="debugDiscard5()" style="flex: 1; font-size: 10px; padding: 6px; background: #64748b">-5 Lixo</button>
           </div>
+          <button type="button" onclick="debugTakeTurn()" style="font-size: 10px; padding: 6px; background: #4338ca">Assumir meu turno</button>
 
           <div id="debugFriendControls" hidden>
             <div style="display:flex;gap:6px">
@@ -527,7 +528,7 @@
           <button onclick="debugMeld('asas')" style="font-size: 10px; padding: 6px; background: #8b5cf6">Canastra Ás-a-Ás</button>
           <button onclick="debugSetupDead()" style="font-size: 10px; padding: 6px; background: #0f766e">Prep: Pegar Morto</button>
           <button onclick="debugSetupWin()" style="font-size: 10px; padding: 6px; background: #1d4ed8">Prep: Bater</button>
-          <button onclick="debugSetupWin(true)" style="font-size: 10px; padding: 6px; background: #7c5c24">Prep: Reforço</button>
+          <button type="button" onclick="debugSetupReinforcement()" style="font-size: 10px; padding: 6px; background: #7c5c24" title="Monta uma mesa de teste com uma carta na sua mão, uma Canastra Limpa e os dois Mortos já usados.">Prep: Reforço</button>
           <details id="debugVisionLab" hidden>
             <summary style="font-size: 10px; color: #e9d5ff; cursor: pointer">👁️ Testar aviso da Visão</summary>
             <div style="display: flex; gap: 4px; margin-top: 6px">

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { createDeck, dealInitialDeck } from '../js/deck.js';
 import { createBossState, distributeCastleItems, normalizeBossState, startDimitrescuRound, completeBossPlayerTurn,
   applyBossMeldTransition, applyBossFinalStrike, notifyBossDiscardTaken, canUseCastleItem, useCastleItem,
-  getCastleBotItem, getBossDimitrescuPriorities, selectNextBossIntent, applyBossDeadTaken } from '../js/boss/boss-engine.js';
+  getCastleBotItem, getBossDimitrescuPriorities, selectNextBossIntent, applyBossDeadTaken, setBossDamageTarget } from '../js/boss/boss-engine.js';
 import { buildBossDebugScenario } from '../js/boss/boss-debug-scenarios.js';
 import { bloodLinkRemaining, furyLevel, furyBlood, furyHealing, damageDaughter, regenerateDaughters, ITEM_DEFINITIONS } from '../js/boss/dimitrescu-castle.js';
 import { dimitrescuDefinition } from '../js/boss/bosses/dimitrescu.js';
@@ -35,6 +35,24 @@ function game() {
   s.boss.bossFlow = {stage:'players'}; return s;
 }
 const daughter = (s,id='bela') => s.boss.combatEntities.find(d=>d.id===id);
+
+test('cooperadores escolhem alvos independentes e o ataque segue a escolha feita fora do turno', () => {
+  const state = game();
+  state.currentPlayer = 1;
+  assert.equal(setBossDamageTarget(state, 0, 'cassandra'), true);
+  assert.equal(setBossDamageTarget(state, 1, 'daniela'), true);
+  assert.equal(setBossDamageTarget(state, 99, 'bela'), false);
+  assert.deepEqual(state.boss.combatTargetsByPlayer, { 0:'cassandra', 1:'daniela' });
+  assert.equal(state.currentPlayer, 1);
+
+  state.currentPlayer = 0;
+  const cardsAdded = [c('six', '6', '♠')];
+  state.teams[0].melds[0].push(...cardsAdded);
+  const hit = applyBossMeldTransition(state, { teamId:0, playerId:0, meldIndex:0, cardsAdded });
+  assert.equal(hit.targetId, 'cassandra');
+  assert.ok(daughter(state, 'cassandra').hp < 450);
+  assert.equal(daughter(state, 'daniela').hp, 450);
+});
 
 test('filhas 450/50; Lady 2000 e proteção 500 por filha intactas',()=>{
   const s=game();

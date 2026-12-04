@@ -27,7 +27,9 @@ const ensureCardId=()=>{},sortHand=()=>{},stopTurnTimer=()=>{},clearBossBotWatch
 const cancelPendingBotTurns=()=>{debugLog.cancels++;};
 const cancelGameAnimations=()=>{},showMessage=m=>debugLog.messages.push(m);
 const renderAll=()=>{if(document.querySelector('.board')){${debugFreezeVisual}}};
-const commitState=async()=>{debugLog.commits.push(JSON.parse(JSON.stringify(state)));if(debugCommitInterceptor)await debugCommitInterceptor();};
+const commitState=async()=>{debugLog.commits.push(JSON.parse(JSON.stringify(state)));return (await debugCommitInterceptor?.()) ?? true;};
+let prepareBossVaultTurn=()=>{},hasPendingBossChoices=s=>!!s?.boss?.pendingChoices?.length;
+let isBossTurnActive=s=>!!s?.boss?.bossFlow&&s.boss.bossFlow.stage!=='players';
 const takeDeadIfAvailableForPlayer=()=>null,canTeamTakeDeadNow=()=>true,animateDeadToHandLocal=async()=>{},teamHasGoodCanastra=()=>false;
 const finishGame=async teamId=>{state.finished=true;state.winnerTeamId=teamId;await commitState();};
 const replayDebugBossTerminalPresentation=()=>{},isDominationFriendBusy=()=>false;
@@ -52,7 +54,8 @@ const labDiscardStart = app.indexOf('  async executeDiscard(botIndex, cardIndex)
 const labDiscard = app.slice(labDiscardStart, app.indexOf('  async recoverBotTurn(', labDiscardStart));
 const labPassTurn = slice('function passTurn(', '\nasync function autoPlayTimeout()');
 export const devToolsLabFixture = `
-const {beginBossTurn,advanceBossTurn,isBossTurnActive,hasPendingBossChoices,completeBossPlayerTurn,prepareBossVaultTurn,isBossCardBlocked,notifyBossCardDiscarded}=window.labModules.engine;
+const {beginBossTurn,advanceBossTurn,completeBossPlayerTurn,getCooperativeReinforcementStatus,isBossCardBlocked,notifyBossCardDiscarded}=window.labModules.engine;
+({isBossTurnActive,hasPendingBossChoices,prepareBossVaultTurn}=window.labModules.engine);
 const {getBossDefinitionForMode}=window.labModules.registry;
 const {restoreUndoTransaction,createUndoTransaction}=window.labModules.undo;
 const {bossStateRevision}=window.labModules.revisions;

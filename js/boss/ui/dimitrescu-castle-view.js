@@ -280,7 +280,7 @@ export function finishCastleFuryVoice(document,scope,eventId) {
   if(!pulse.pending.size)applyCastleHeartbeat(badge,pulse.level,true);
 }
 
-export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTML, disabled, selectTarget, itemSelection = null, applyItem, viewerId = state.players[state.currentPlayer]?.id, furyScope = "", furyVoiceEvents = [] }) {
+export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTML, disabled, targetDisabled = disabled, selectTarget, itemSelection = null, applyItem, viewerId = state.players[state.currentPlayer]?.id, furyScope = "", furyVoiceEvents = [] }) {
   const boss = state.boss;
   let panel = document.getElementById('dimitrescuCastlePanel');
   let ribbon = document.getElementById('castleItemRibbon');
@@ -343,17 +343,18 @@ export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTM
   const titheTotal=ladyTitheBlood(boss,2*ladyTitheParameters(boss,titheIntent).heavyTithe,titheIntent);
   fury._furyHelp = `Agora: cura da Lady +${level * 10}% e +${level * CASTLE_BALANCE.furyBloodStep} Sede nas punições gerais dela.\nTributo de Sangue: bônus coletivo +${ladyTitheBlood(boss,1,titheIntent)-1}, cobrado uma única vez. Duas mãos com 11+ cartas pagam +${titheTotal} neste estado.\nMarca Carmesim também aumenta sua base conforme a Fúria, sem ultrapassar o teto anterior. As filhas e Sangue Impuro não recebem esse bônus. Cumprir objetivos continua evitando a punição.`;
   if (!panel) { panel = document.createElement('section'); panel.id = 'dimitrescuCastlePanel'; hud.insertAdjacentElement('afterend', panel); }
-  const target = boss.combatTargetsByPlayer[viewerId] || 'boss';
+  const selected = boss.combatTargetsByPlayer[viewerId];
+  const target = boss.combatEntities.some(d => d.id === selected && d.status === 'alive' && d.hp > 0) ? selected : 'boss';
   const mainPortrait = hud.querySelector('.boss-portrait');
   mainPortrait.removeAttribute('aria-hidden');
-  mainPortrait.classList.toggle('is-selected', target === 'boss');
+  mainPortrait.classList.toggle('is-selected', !targetDisabled && target === 'boss');
   let mainTarget = mainPortrait.querySelector('.boss-combat-main-target');
   if (!mainTarget) {
     mainTarget = document.createElement('button'); mainTarget.type = 'button'; mainTarget.className = 'boss-combat-main-target';
     mainPortrait.append(mainTarget);
   }
   mainTarget.setAttribute('aria-label', 'Selecionar Lady Dimitrescu como alvo');
-  mainTarget.disabled = disabled; mainTarget.setAttribute('aria-pressed', String(target === 'boss'));
+  mainTarget.disabled = targetDisabled; mainTarget.setAttribute('aria-pressed', String(target === 'boss'));
   mainTarget.onclick = () => selectTarget('boss');
   let daggerChip = document.getElementById('castleDaggerLink');
   const linked = boss.combatEntities.filter(d => d.hp > 0 && d.daggerLink);
@@ -366,13 +367,13 @@ export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTM
     daggerChip.textContent = `ADAGA · ${castleRules(boss).daggerTransfer * 100}%`;
     daggerChip._help = `${linked.map(d => d.name).join(' e ')}: parte do dano dos ataques também atinge a vida da Lady, ignorando as proteções.\n${castleItemHelp('dagger',boss).split('\n')[0]}`;
   }
-  const signature = JSON.stringify([boss.combatEntities, boss.castleFreeze, boss.roundNumber, boss.castlePassiveRound, boss.castleSelectedDaughterIds, disabled, target, itemSelection, state.players.map(p => p.name)]);
+  const signature = JSON.stringify([boss.combatEntities, boss.castleFreeze, boss.roundNumber, boss.castlePassiveRound, boss.castleSelectedDaughterIds, disabled, targetDisabled, target, itemSelection, state.players.map(p => p.name)]);
   if (panel.dataset.signature === signature) return;
   panel.dataset.signature = signature; panel.replaceChildren();
   for (const d of boss.combatEntities) {
     const card = document.createElement('article'); card.dataset.entityId = d.id;
     card.className = `boss-daughter-card boss-combat-entity castle-daughter ${d.hp ? '' : 'is-dead'}`;
-    card.classList.toggle('is-selected', d.id === target);
+    card.classList.toggle('is-selected', !targetDisabled && d.id === target);
     const itemStatus = itemSelection?.statuses[d.id];
     card.classList.toggle('is-item-eligible', !!itemStatus?.allowed && !disabled);
     card.classList.toggle('is-item-blocked', !!itemSelection && (!itemStatus?.allowed || disabled));
@@ -452,7 +453,7 @@ export function renderCastleHud({ document, hud, state, createHelp, cardFrontHTM
     }
     card.append(content);
     const select = document.createElement('button'); select.type = 'button'; select.className = 'boss-combat-card-target';
-    select.disabled = disabled || !d.hp || (!!itemSelection && !itemStatus?.allowed);
+    select.disabled = !d.hp || (itemSelection ? disabled || !itemStatus?.allowed : targetDisabled);
     select.setAttribute('aria-label', itemSelection ? `Usar ${itemSelection.label} em ${d.name}` : `Atacar ${d.name}`);
     select.setAttribute('aria-pressed', String(!itemSelection && d.id === target));
     select.title = itemSelection ? (itemStatus?.allowed ? `Aplicar ${itemSelection.label}` : itemStatus?.reason || 'Item indisponível') : '';

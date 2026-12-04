@@ -6,6 +6,7 @@ import {
   adjustBossDebugResource,
   applyBossDebugBotOutcome,
   buildBossDebugScenario,
+  buildCooperativeReinforcementDebugScenario,
   canContinueBossDebugScenario,
   compareBossDebugExpectations,
   completeBossDebugBotOutcome,
@@ -18,7 +19,7 @@ import {
   simulateBossDebugReload,
   validateBossDebugScenario,
 } from '../js/boss/boss-debug-scenarios.js';
-import { advanceBossTurn, beginBossTurn, inspectBossAbilityEligibility, resolveBossChoice, selectNextBossIntent } from '../js/boss/boss-engine.js';
+import { advanceBossTurn, beginBossTurn, createBossState, getBossCardBlockFeedback, getCooperativeReinforcementStatus, inspectBossAbilityEligibility, notifyBossCardDiscarded, prepareCooperativeReinforcement, resolveBossChoice, resolveCooperativeReinforcement, selectNextBossIntent } from '../js/boss/boss-engine.js';
 import { listBossDefinitions } from '../js/boss/boss-registry.js';
 
 const [appSource, htmlSource, bossCssSource] = await Promise.all([
@@ -37,6 +38,44 @@ function build(bossId = 'banker', abilityId = 'fixed_interest', overrides = {}) 
     ...overrides,
   });
 }
+
+test('Prep: Reforço deixa uma batida com descarte e oferece três cartas reais do Lixo nos seis chefes', () => {
+  for (const definition of listBossDefinitions()) {
+    const source = { mode: definition.mode, matchStartedAt: 10, currentPlayer: 0, turnNumber: 11,
+      players: [{id:0, teamId:0, name:'Parceiro'}, {id:1, teamId:0, name:'Local', accountUid:'test'}],
+      teams: [{id:0, melds:[]}, {id:1, melds:[]}], boss: createBossState(definition.id, 1) };
+    source.boss.pendingChoices.push({ id:'old-choice', playerId:0 });
+    const before = structuredClone(source);
+    const state = buildCooperativeReinforcementDebugScenario(source, 1);
+    assert.deepEqual(source, before);
+    assert.equal(state.matchStartedAt, source.matchStartedAt);
+    assert.equal(state.players[1].accountUid, 'test');
+    assert.equal(state.currentPlayer, 1);
+    assert.equal(state.hasDrawnThisTurn, true);
+    assert.deepEqual(state.deadChunksTaken, [2, 0]);
+    assert.deepEqual(state.deadPiles, [[], []]);
+    assert.equal(state.teams[0].melds.length, 1);
+    const validation = validateBossDebugScenario(state);
+    assert.equal(validation.valid, true, `${definition.id}: ${validation.errors.join(' ')}`);
+    assert.equal(state.players[1].hand.length, 1);
+    assert.equal(state.discard.length, 9);
+    const expected = state.discard.slice(-3).reverse().map(card=>card.id);
+    const stock = state.stock.map(card=>card.id);
+    const last = state.players[1].hand[0];
+    assert.ok(!getBossCardBlockFeedback(state, 1, last.id, 'discard'));
+    notifyBossCardDiscarded(state, 1, last);
+    state.discard.push(state.players[1].hand.pop());
+    assert.equal(getCooperativeReinforcementStatus(state, 1, 'indirect').count, 3);
+    const pending = prepareCooperativeReinforcement(state, 1, 'indirect');
+    assert.ok(pending, definition.id);
+    const outcome = resolveCooperativeReinforcement(state, {playerId:1, id:pending.id, choice:'reinforcement'});
+    assert.equal(outcome.event.count, 3);
+    assert.deepEqual(state.players[1].hand.map(card=>card.id), expected);
+    assert.deepEqual(state.stock.map(card=>card.id), stock);
+    assert.equal(state.discard.at(-1).id, last.id);
+    assert.equal(validateBossDebugScenario(state).uniqueCardIds, 108);
+  }
+});
 
 test('catalogo do laboratorio nasce do registro oficial e cobre todas as habilidades ativas', () => {
   const definitions = listBossDefinitions();
