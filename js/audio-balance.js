@@ -251,11 +251,11 @@ export const AUDIO_BALANCE = Object.freeze({
   },
   "assets/sfx/canastra-real-resident.mp3": {
     "category": "effect",
-    "gain": 0.269796,
-    "inputRmsDb": -10.621,
-    "peakDb": 0.02,
+    "gain": 0.96737,
+    "inputRmsDb": -21.712,
+    "peakDb": -6.343,
     "targetDb": -22,
-    "sha256": "11fa149b037eaf4400da4d9e1b35276fe3b2987f83a56eccef3ca82271cf0142"
+    "sha256": "7a9d6db0d8e238c023b2fb3666f4030c7574ff6bf47ef3765c0250c19d195c76"
   },
   "assets/sfx/canastra-real-wwe.mp3": {
     "category": "effect",
@@ -536,6 +536,304 @@ export const AUDIO_BALANCE = Object.freeze({
     "peakDb": -3.138,
     "targetDb": -22,
     "sha256": "09fd7ed80887ef2613797cb2bc581ab499752658c0fc232d6c1f6daba57f5066"
+  },
+  // Imersão dos chefes (PCM final decodificado).
+  "assets/sfx/boss-effects/banker/death.mp3": {
+    "category": "effect",
+    "gain": 1.019681,
+    "inputRmsDb": -25.399,
+    "peakDb": -3.169,
+    "targetDb": -22,
+    "sha256": "783e4d63a5a18030fc7e89ceb6b14ec395dbf29e4ea24d6a046440581602318d"
+  },
+  "assets/sfx/boss-effects/banker/audit.mp3": {
+    "category": "effect",
+    "gain": 0.345793,
+    "inputRmsDb": -22.519,
+    "peakDb": -1.776,
+    "targetDb": -22,
+    "sha256": "6758a071e55b4d198075f0900d8e543ba05a60218c750a6ac656f3059d9f178d"
+  },
+  "assets/sfx/boss-effects/banker/tax.mp3": {
+    "category": "effect",
+    "gain": 0.983683,
+    "inputRmsDb": -27.001,
+    "peakDb": -2.857,
+    "targetDb": -22,
+    "sha256": "88b083be62feddd8d4cf7b4d6df7186ccf233e5963e27274982e917b7cc67058"
+  },
+  "assets/sfx/boss-effects/dominadora/death.mp3": {
+    "category": "effect",
+    "gain": 3.981072,
+    "inputRmsDb": -35.729,
+    "peakDb": -15.225,
+    "targetDb": -22,
+    "sha256": "2a48b72eb415508a36255a4150eea42058a6cc33569c52ba1829c6bddc4b987c"
+  },
+  "assets/sfx/boss-effects/dominadora/metal.mp3": {
+    "category": "effect",
+    "gain": 3.735529,
+    "inputRmsDb": -33.447,
+    "peakDb": -16.091,
+    "targetDb": -22,
+    "sha256": "639fc2a3dfd60bab909bef492ef3bbe4dcae98445d3b2fa54a82c171db4ca6b8"
+  },
+  "assets/sfx/boss-effects/matriarca_esmeralda/death.mp3": {
+    "category": "effect",
+    "gain": 1.695083,
+    "inputRmsDb": -34.225,
+    "peakDb": -7.584,
+    "targetDb": -22,
+    "sha256": "241df01f6cdf7956eeb5e9d70b6975f1bb0074d2d14ff5c72dc452bb558c31c8"
+  },
+  "assets/sfx/boss-effects/matriarca_esmeralda/pollen.mp3": {
+    "category": "effect",
+    "gain": 1.72197,
+    "inputRmsDb": -30.557,
+    "peakDb": -7.721,
+    "targetDb": -22,
+    "sha256": "6a93031e5f48704c39f19f86082a4894c251b1617af60119dbe1ce47b29b083c"
+  },
+  "assets/sfx/boss-effects/matriarca_esmeralda/cocoon.mp3": {
+    "category": "effect",
+    "gain": 0.564031,
+    "inputRmsDb": -17.026,
+    "peakDb": -1.981,
+    "targetDb": -22,
+    "sha256": "e3efdc8558628295297aa536c37816aefd9914bf80d347b36889999fbc395d3c"
+  },
+  "assets/sfx/boss-effects/dimitrescu/death.mp3": {
+    "category": "effect",
+    "gain": 0.799049,
+    "inputRmsDb": -20.051,
+    "peakDb": -1.999,
+    "targetDb": -22,
+    "sha256": "c4c10d15784ef77c4c4a1be9080210141ad0c8075282086e44db843d4cccbf5c"
+  },
+  "assets/sfx/boss-effects/dimitrescu/clot.mp3": {
+    "category": "effect",
+    "gain": 0.576419,
+    "inputRmsDb": -17.215,
+    "peakDb": -1.907,
+    "targetDb": -22,
+    "sha256": "84e5fad9701318bef0de78acc8153920bbea6bf502c72fbfcb1316d1e33e89a0"
+  },
+  "assets/sfx/boss-effects/dimitrescu/punish.mp3": {
+    "category": "effect",
+    "gain": 0.340568,
+    "inputRmsDb": -12.644,
+    "peakDb": -2.167,
+    "targetDb": -22,
+    "sha256": "f8bcb4aa452df51d50d822e83670ef886dd747b17edb8948169b9bc52e16f4f2"
+  },
+  "assets/sfx/boss-effects/nehelenia/death.mp3": {
+    "category": "effect",
+    "gain": 0.751467,
+    "inputRmsDb": -19.518,
+    "peakDb": -0.849,
+    "targetDb": -22,
+    "sha256": "d0fc2952674d5c172292eadb6dd277073bda971b878dc03789c6d59bd21b2fb1"
+  },
+  "assets/sfx/boss-effects/nehelenia/glass.mp3": {
+    "category": "effect",
+    "gain": 0.748153,
+    "inputRmsDb": -19.48,
+    "peakDb": -0.849,
+    "targetDb": -22,
+    "sha256": "9f63b7dbdb44df93295692d8989e7f8099da3cdf4a5215d7f43562ff8668efab"
+  },
+  "assets/sfx/boss-effects/nehelenia/prison.mp3": {
+    "category": "effect",
+    "gain": 2.022559,
+    "inputRmsDb": -28.118,
+    "peakDb": -12.715,
+    "targetDb": -22,
+    "sha256": "13a569ed4673481f28ae4d5fa7d8004999a152d321756f29e3f21fa9342fbe73"
+  },
+  "assets/sfx/boss-effects/nemesis/death.mp3": {
+    "category": "effect",
+    "gain": 0.270706,
+    "inputRmsDb": -10.65,
+    "peakDb": -2.056,
+    "targetDb": -22,
+    "sha256": "e55bfca160cc58e7b4ce6b0618c19e9d8802957ba8c129ad37c2dd82a4f93df6"
+  },
+  "assets/sfx/boss-effects/nemesis/enter.mp3": {
+    "category": "effect",
+    "gain": 0.4419,
+    "inputRmsDb": -14.906,
+    "peakDb": -2.15,
+    "targetDb": -22,
+    "sha256": "f025b459d461b60fd238a112b1bba0a94c03e5593ab1bd9db04702b030755900"
+  },
+  "assets/sfx/boss-effects/nemesis/repel.mp3": {
+    "category": "effect",
+    "gain": 0.542237,
+    "inputRmsDb": -16.684,
+    "peakDb": -1.922,
+    "targetDb": -22,
+    "sha256": "9b555d502414838cc5a603b2e4a7ef02a883e98394c5f9deea7a5735770b3bda"
+  },
+  "assets/sfx/boss-effects/nemesis/killed.mp3": {
+    "category": "effect",
+    "gain": 0.450661,
+    "inputRmsDb": -15.077,
+    "peakDb": -2.165,
+    "targetDb": -22,
+    "sha256": "11e9e9f26c4cbf69e654e76e8f2aba8bb69d23d9f686b9ed32820a927f5a7dfb"
+  },
+  "assets/sfx/boss-effects/nemesis/repel-reaction.mp3": {
+    "category": "effect",
+    "gain": 0.755562,
+    "inputRmsDb": -19.565,
+    "peakDb": -4.213,
+    "targetDb": -22,
+    "sha256": "df7dbc49c8225f4ab01dda7f5f26e339008cb84e84b52ed23535c3a6672da3be"
+  },
+  "assets/sfx/boss-effects/nemesis/killed-reaction.mp3": {
+    "category": "effect",
+    "gain": 0.408382,
+    "inputRmsDb": -14.221,
+    "peakDb": -2.171,
+    "targetDb": -22,
+    "sha256": "95d41e000420812dfc28e7d10e8682c1543aaed7e1e01593141225a47480759d"
+  },
+  "assets/sfx/boss-effects/nemesis/revive.mp3": {
+    "category": "effect",
+    "gain": 0.427662,
+    "inputRmsDb": -14.622,
+    "peakDb": -2.016,
+    "targetDb": -22,
+    "sha256": "b660e195f1177746f0031f3b6c168b8faaf7afef81210187a8c696fb70523206"
+  },
+  "assets/sfx/boss-effects/nemesis/omega.mp3": {
+    "category": "effect",
+    "gain": 0.424338,
+    "inputRmsDb": -14.554,
+    "peakDb": -1.915,
+    "targetDb": -22,
+    "sha256": "6449dc02c1cdf394ae3e1ba53574e591312e72d9204ae8b7d4cc1bf5d49d5757"
+  },
+  "assets/sfx/boss-effects/nemesis/strike.mp3": {
+    "category": "effect",
+    "gain": 0.333932,
+    "inputRmsDb": -12.473,
+    "peakDb": -2.158,
+    "targetDb": -22,
+    "sha256": "cc44ef67d6f0e38dba57ed40a173feff878b94e4b288074923534ac6bee4bd1a"
+  },
+  "assets/sfx/boss-effects/nemesis/win.mp3": {
+    "category": "effect",
+    "gain": 0.553623,
+    "inputRmsDb": -16.864,
+    "peakDb": -2.139,
+    "targetDb": -22,
+    "sha256": "e2746c4c17ed092d7113e85c325e8efafdb58aa56cf6082aa77b059bb8c64eb5"
+  },
+  // Reações de dano por canastra.
+  "assets/sfx/boss-effects/banker/hurt-real.mp3": {
+    "category": "effect",
+    "gain": 0.478018,
+    "inputRmsDb": -15.589,
+    "peakDb": -0.918,
+    "targetDb": -22,
+    "sha256": "bb7a13c30dd5221b047901ed231a7227e5ec5efae5f2e383e185568a7a61f9f9"
+  },
+  "assets/sfx/boss-effects/banker/hurt-asas.mp3": {
+    "category": "effect",
+    "gain": 0.490402,
+    "inputRmsDb": -15.811,
+    "peakDb": -4.469,
+    "targetDb": -22,
+    "sha256": "71b52b47381384b6636610b70649f9c643bd83164072f70f4ac4d69835c2c0b7"
+  },
+  "assets/sfx/boss-effects/dominadora/hurt-real.mp3": {
+    "category": "effect",
+    "gain": 0.792032,
+    "inputRmsDb": -19.975,
+    "peakDb": -5.443,
+    "targetDb": -22,
+    "sha256": "94cf8502b66e9c37ece259a9421298513138899c2e04f8130ff4b35dd08755c0"
+  },
+  "assets/sfx/boss-effects/dominadora/hurt-asas.mp3": {
+    "category": "effect",
+    "gain": 1.044751,
+    "inputRmsDb": -22.38,
+    "peakDb": -8.886,
+    "targetDb": -22,
+    "sha256": "b71056b6ee078f4f3253b01e6c9db17afeffceeb03e06efbb29b6dccecaea262"
+  },
+  "assets/sfx/boss-effects/matriarca_esmeralda/hurt-real.mp3": {
+    "category": "effect",
+    "gain": 1.028523,
+    "inputRmsDb": -22.244,
+    "peakDb": -7.328,
+    "targetDb": -22,
+    "sha256": "b5124525debcc8f2297db2c1580a28c269379020ced9e4a8c0d2b768add31017"
+  },
+  "assets/sfx/boss-effects/matriarca_esmeralda/hurt-asas.mp3": {
+    "category": "effect",
+    "gain": 1.028171,
+    "inputRmsDb": -22.241,
+    "peakDb": -9.94,
+    "targetDb": -22,
+    "sha256": "42d27c002efb7abd0b6c51dd8c78a06a584d338a6f9ef0d3ada41e233ee6a7f6"
+  },
+  "assets/sfx/boss-effects/dimitrescu/hurt-real.mp3": {
+    "category": "effect",
+    "gain": 0.501842,
+    "inputRmsDb": -16.011,
+    "peakDb": -6.914,
+    "targetDb": -22,
+    "sha256": "ccee37e1ee7f573a64ee0f102935b564609a93e24ce439f340e700d3bc3a6e7e"
+  },
+  "assets/sfx/boss-effects/dimitrescu/hurt-asas.mp3": {
+    "category": "effect",
+    "gain": 0.965629,
+    "inputRmsDb": -21.696,
+    "peakDb": -8.316,
+    "targetDb": -22,
+    "sha256": "5d8b8bf34b6e97a519e3428bf327083268ce3ad48b8713f5e8248f65f00af262"
+  },
+  "assets/sfx/boss-effects/nehelenia/hurt-real.mp3": {
+    "category": "effect",
+    "gain": 0.785216,
+    "inputRmsDb": -19.9,
+    "peakDb": -3.971,
+    "targetDb": -22,
+    "sha256": "7cb2563e5f83f3e1a1ca4044038d0069e7b6d43fd61fa36fd0340237e1fa8961"
+  },
+  "assets/sfx/boss-effects/nehelenia/hurt-asas.mp3": {
+    "category": "effect",
+    "gain": 0.491705,
+    "inputRmsDb": -15.834,
+    "peakDb": -3.339,
+    "targetDb": -22,
+    "sha256": "149476569465c3b3245b44f5f35efa8a5d0b0f56e4fb6859dd4d99fedce71711"
+  },
+  "assets/sfx/boss-effects/nemesis/hurt-real.mp3": {
+    "category": "effect",
+    "gain": 0.993763,
+    "inputRmsDb": -21.946,
+    "peakDb": -12.07,
+    "targetDb": -22,
+    "sha256": "7fb713c251d4ccad753565969ef817fd67fdc9990a771c665d395f35f9f747e4"
+  },
+  "assets/sfx/boss-effects/nemesis/hurt-asas.mp3": {
+    "category": "effect",
+    "gain": 0.993706,
+    "inputRmsDb": -21.945,
+    "peakDb": -12.023,
+    "targetDb": -22,
+    "sha256": "9ced8b4698135a99b12c236af523d70caf8e494ec4620e2bea67dff9b6962f62"
+  },
+  "assets/sfx/boss-effects/shared/phase-transition.mp3": {
+    "category": "effect",
+    "gain": 0.654443,
+    "inputRmsDb": -18.317,
+    "peakDb": -0.378,
+    "targetDb": -22,
+    "sha256": "4f67d2d47e1e10d4258b8fd8f9e0506261c378fd5f2dbed878438a58bd20a1e3"
   }
 });
 

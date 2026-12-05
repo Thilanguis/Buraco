@@ -3,8 +3,9 @@ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const slice=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start)));
 const debugFreezeVisual=slice('  // --- SISTEMA DE CONGELAMENTO VISUAL (DEBUG) ---', '\n}\n\nfunction activeMatriarchTargetPlayerIds');
 export const devToolsHandlers = slice('function ensureDevToolsAction(', '\nwindow.debugRestartGame')
+  +slice('function syncDebugBossPhaseButton(', '\nfunction renderBossHud(')
   +slice('window.debugRestartGame =', '\nfunction replayDebugBossTerminalPresentation')
-  +slice('window.debugEndGame =', '\nfunction showDebugBossDamageReaction')
+  +slice('window.debugEndGame =', '\nwindow.debugMeld =')
   +slice('window.debugMeld =', '\nwindow.debugSetupVision')
   +slice('window.debugSetupVision =', '\nwindow.debugSetupDead')
   +slice('window.debugSetupDead =', '\n// VALIDAÇÃO E ENVIO')
@@ -26,7 +27,9 @@ const ensureMyTurn=()=>{debugLog.normal++;return false;};
 const ensureCardId=()=>{},sortHand=()=>{},stopTurnTimer=()=>{},clearBossBotWatchdog=()=>{},startTurnTimerIfNeeded=()=>{},scheduleDominationFriend=()=>{};
 const cancelPendingBotTurns=()=>{debugLog.cancels++;};
 const cancelGameAnimations=()=>{},showMessage=m=>debugLog.messages.push(m);
-const renderAll=()=>{if(document.querySelector('.board')){${debugFreezeVisual}}};
+let bossImmersionLastPaint;
+const bossImmersionPaintKey=()=>null,bossImmersionQueue={painted(){}};
+const renderAll=()=>{syncDebugBossPhaseButton(!!state?.boss);if(document.querySelector('.board')){${debugFreezeVisual}}};
 const commitState=async()=>{debugLog.commits.push(JSON.parse(JSON.stringify(state)));return (await debugCommitInterceptor?.()) ?? true;};
 let prepareBossVaultTurn=()=>{},hasPendingBossChoices=s=>!!s?.boss?.pendingChoices?.length;
 let isBossTurnActive=s=>!!s?.boss?.bossFlow&&s.boss.bossFlow.stage!=='players';
@@ -38,7 +41,7 @@ const normalizeDeckTheme=value=>value,normalizeTableTheme=value=>value,normalize
 const recoverFinishedHistory=async()=>{},startGame=async(mode,names)=>{const next=structuredClone(state);next.mode=mode;next.players.forEach((p,i)=>p.name=names[i]);next.matchStartedAt++;next.finished=false;window.gameSessionId++;return next;};
 const createFriendInvitation=()=>({}),setDebugFriends=(_state,count)=>{debugLog.actors.push('friends:'+count);return true;};
 const processDominationReward=async()=>null,processBossMeldChange=async actor=>{debugLog.actors.push(actor.id);return null;};
-const showDebugBossDamageReaction=()=>{},bossHasActiveRebirthVisual=()=>false,triggerMatriarchRebirthVisual=()=>{};
+const bossHasActiveRebirthVisual=()=>false,triggerMatriarchRebirthVisual=()=>{};
 const playDominationFriendSharedDraw=async()=>{},renderHand=()=>{},cardElById=()=>null;
 const friendMeldRules={},debugFriendMeld=()=>true,performDominationDevOperation=async operation=>{debugLog.actors.push('friend');operation(state);await commitState();};
 window.toggleDebugPanel=show=>{const panel=document.getElementById('debugPanel');if(panel?.style)panel.style.display=show?'flex':'none';window.isDevToolsOpen=show;};
@@ -54,9 +57,16 @@ const labDiscardStart = app.indexOf('  async executeDiscard(botIndex, cardIndex)
 const labDiscard = app.slice(labDiscardStart, app.indexOf('  async recoverBotTurn(', labDiscardStart));
 const labPassTurn = slice('function passTurn(', '\nasync function autoPlayTimeout()');
 export const devToolsLabFixture = `
-const {beginBossTurn,advanceBossTurn,completeBossPlayerTurn,getCooperativeReinforcementStatus,isBossCardBlocked,notifyBossCardDiscarded}=window.labModules.engine;
+const {beginBossTurn,advanceBossTurn,advanceBossDebugPhase,completeBossPlayerTurn,getCooperativeReinforcementStatus,isBossCardBlocked,notifyBossCardDiscarded}=window.labModules.engine;
 ({isBossTurnActive,hasPendingBossChoices,prepareBossVaultTurn}=window.labModules.engine);
-const {getBossDefinitionForMode}=window.labModules.registry;
+const {getBossDefinition,getBossDefinitionForMode}=window.labModules.registry;
+const {buildBossActionPresentation,buildBossFinalPresentation}=window.labModules.presentation;
+const {bossImmersionPreviews,bossImmersionVictorySound}=window.labModules.cues;
+const BOSS_SFX={dimitrescu:{},matriarca_esmeralda:{}};
+const isSystemMuted=()=>false;
+const bossImmersionLab=window.labModules.createBossReactionPresenter({document, reducedMotion:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,
+  getDialogue:()=>document.getElementById('debugBossLabImmersionStatus'),
+  playSound:(file,signal)=>{if(!file)return;const audio=new Audio(file);window.immersionAudios.push({file,audio});signal.addEventListener('abort',()=>audio.pause(),{once:true});void audio.play().catch(()=>{});}});
 const {restoreUndoTransaction,createUndoTransaction}=window.labModules.undo;
 const {bossStateRevision}=window.labModules.revisions;
 let renderedBossFeedbackCount=null,renderedBossFeedbackEventIds=null;
@@ -78,7 +88,11 @@ const botEngine={getState:()=>state,isActive:()=>!botTurnController.signal.abort
 ${labSessionEngine}
 const BossBuracoBot=window.labModules.BossBuracoBot;
 window.toggleDebugPanel=show=>{document.getElementById('debugPanel').style.display=show?'flex':'none';window.isDevToolsOpen=show;};
-window.debugInstantStart=async(_mode,_seat,prepared)=>{myPlayerIndex=_seat;window.gameSessionId++;state=prepared;state.matchStartedAt=Date.now();state.historyTest=true;botTurnController=new AbortController();await commitState();};
+window.debugInstantStart=async(mode,seat,prepared)=>{
+  myPlayerIndex=seat;window.gameSessionId++;
+  state=prepared||{...structuredClone(state),mode,debugScenario:null,finished:false,boss:window.labModules.engine.createBossState(getBossDefinitionForMode(mode).id,31)};
+  state.matchStartedAt=Date.now();state.historyTest=true;botTurnController=new AbortController();await commitState();renderAll();return state;
+};
 ${labUi}
 window.devLab={async init(){await initBossDebugLab();},async start(bossId,abilityId=null){
   myPlayerIndex=0;

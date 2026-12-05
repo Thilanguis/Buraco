@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {devToolsFixture} from './devtools-free-control-fixture.mjs';
-import {isBossMode} from '../js/boss/boss-engine.js';
+import {advanceBossDebugPhase,createBossState,isBossMode} from '../js/boss/boss-engine.js';
 import {bossStateRevision,sameBossRevision} from '../js/game/boss-state-transaction.js';
 import {pauseBlocksPlay,createActionGate} from '../js/game/match-control.js';
 import {BossBuracoBot} from '../boss-bot.js';
 function setup(mode='1x1',access=true){
   const select={value:'local'};
-  const context={window:{},document:{body:{dataset:{}},getElementById:()=>select,querySelector:()=>null},crypto:{randomUUID:()=> 'test-friend'},AbortController,console,setTimeout,clearTimeout,structuredClone};
+  const context={window:{},document:{body:{dataset:{}},getElementById:()=>select,querySelector:()=>null},crypto:{randomUUID:()=> 'test-friend'},AbortController,console,setTimeout,clearTimeout,structuredClone,advanceBossDebugPhase};
   vm.createContext(context);vm.runInContext(devToolsFixture,context);
   context.window.devScenario.reset(mode,access);return {w:context.window,select,api:context.window.devScenario};
 }
@@ -76,6 +76,41 @@ test('Assumir meu turno leaves pending boss choices and rejected writes intact',
   assert.equal(api.state().debugPaused,false);assert.match(api.log().messages.at(-1),/não foi possível assumir/);
   api.seat(-1);await w.debugTakeTurn();assert.match(api.log().messages.at(-1),/entre como jogador/);
 });
+test('o comando de fase usa a transição oficial dos seis chefes sem trocar o jogador ou as cartas',async()=>{
+  for(const [mode,id] of [['boss_dimitrescu','dimitrescu'],['boss_nemesis','nemesis'],['boss_banker','banker'],
+    ['boss_dominadora','dominadora'],['boss_matriarca','matriarca_esmeralda'],['boss_nehelenia','nehelenia']]){
+    const {w,api}=setup(mode);
+    const before=api.state();
+    before.boss=createBossState(id,31);
+    before.debugPaused=id==='nemesis';
+    assert.equal(advanceBossDebugPhase(before),null);
+    for(const phase of [2,3]){
+      await w.debugAdvanceBossPhase();
+      const after=api.state();
+      assert.equal(after.boss.phase,phase);
+      assert.equal(after.boss.bossFlow.stage,'phase');
+      assert.equal(after.boss.bossFlow.phase,phase);
+      assert.ok(after.boss.eventLog.some(e=>e.type==='phase'&&e.phase===phase&&e.actionId===after.boss.phaseTransitionId));
+      assert.equal(after.boss.hp,before.boss.hp);
+      assert.equal(after.debugPaused,id==='nemesis');
+      for(const key of ['currentPlayer','turnNumber','stock','players','discard','deadPiles']) assert.deepEqual(after[key],structuredClone(before[key]));
+    }
+    await w.debugAdvanceBossPhase();
+    assert.equal(api.state().boss.eventLog.filter(e=>e.type==='phase').length,2);
+  }
+});
+test('avanço de fase preserva escolhas e desfaz a alteração local se o commit for rejeitado',async()=>{
+  const {w,api}=setup('boss_dimitrescu');
+  api.state().boss=createBossState('dimitrescu',31);
+  api.state().boss.pendingChoices=[{type:'test',playerId:1}];
+  await w.debugAdvanceBossPhase();
+  assert.equal(api.state().boss.phase,1);
+  api.state().boss.pendingChoices=[];
+  api.interceptCommit(()=>api.state().boss.phase===1);
+  await w.debugAdvanceBossPhase();
+  assert.equal(api.state().boss.phase,1);
+  assert.equal(api.state().debugPaused,false);
+});
 test('two rapid tools serialize without waiting for a stuck gameplay gate or BOT; changed session cancels queued edits',async()=>{
   const {w,api}=setup();api.gate(new Promise(()=>{}));w.activeBotTurn={promise:new Promise(()=>{})};
   const a=w.debugDraw5(),b=w.debugDraw30();
@@ -134,7 +169,7 @@ test('canonical commits allow trusted debug edits during pause without bypassing
     const latest={mode:'boss_nemesis',matchStartedAt:1,currentPlayer:1,turnNumber:7,stock:[{}],pause:{paused:true},debugPaused:true,bossStateRevision:revision,boss:{id:'nemesis',seed:9}};
     const writes=[];
     const ctx={state:{...structuredClone(latest),bossStateRevision:3,historyTest:true},window:{isClosingGame:false,devToolsMutationActive:debug},isDebugMode:access,committing:false,pendingCommit:false,
-      isBossMode,bossStateRevision,sameBossRevision,pauseBlocksPlay,structuredClone,db:{},gameRef:{},console,localUndoStack:[],renderAll(){},showMessage(){},
+      isBossMode,bossStateRevision,sameBossRevision,pauseBlocksPlay,structuredClone,db:{},gameRef:{},console,localUndoStack:[],renderAll(){},showMessage(){},confirmBossImmersionState(){},
       prepareMatchHistory:async()=>()=>{},runTransaction:async(_db,fn)=>fn({get:async()=>({exists:()=>true,data:()=>({stateJson:JSON.stringify(latest)})}),update:(_ref,data)=>writes.push(JSON.parse(data.stateJson))})};
     vm.createContext(ctx);vm.runInContext(source,ctx);await ctx.commitState();
     assert.equal(writes.length,expectedWrites);
@@ -153,7 +188,8 @@ test('cancelled gameplay cannot release the next action gate or overwrite a newe
   const latest={mode:'boss_nemesis',matchStartedAt:1,currentPlayer:1,stock:[{}],bossStateRevision:3,boss:{id:'nemesis',seed:9}};
   let releaseRead,reads=0;const writes=[];
   const ctx={state:structuredClone(latest),window:{gameSessionId:1,isClosingGame:false},isDebugMode:true,committing:false,pendingCommit:false,
-    isBossMode,bossStateRevision,sameBossRevision,pauseBlocksPlay,structuredClone,db:{},gameRef:{},console,localUndoStack:[],renderAll(){},showMessage(){},prepareMatchHistory:async()=>()=>{},
+    isBossMode,bossStateRevision,sameBossRevision,pauseBlocksPlay,structuredClone,db:{},gameRef:{},console,localUndoStack:[],renderAll(){},showMessage(){},
+    confirmBossImmersionState(){},prepareMatchHistory:async()=>()=>{},
     runTransaction:async(_db,fn)=>fn({get:async()=>{if(++reads===1)await new Promise(resolve=>releaseRead=resolve);return{exists:()=>true,data:()=>({stateJson:JSON.stringify(latest)})};},update:(_ref,data)=>writes.push(JSON.parse(data.stateJson))})};
   vm.createContext(ctx);vm.runInContext(source,ctx);const oldCommit=ctx.commitState();
   ctx.window.devToolsGameplayEpoch=1;ctx.state={...structuredClone(latest),historyTest:true};ctx.committing=false;ctx.pendingCommit=false;

@@ -10,12 +10,12 @@ const browser=await chromium.launch({channel:'msedge',headless:true});
 try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true});
   const page=await context.newPage();
-  await page.route('http://dev.test/**',async route=>{
+  await page.route('http://localhost/**',async route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/')return route.fulfill({contentType:'text/html',body:html.replace('</body>',`<script>${devToolsFixture}\ndevScenario.reset();document.body.classList.remove('account-pending');document.getElementById('gameSection').style.display='flex';document.body.append(document.getElementById('debugPanel'));window.toggleDebugPanel(true);</script></body>`)});
     try {return route.fulfill({path:resolve(root,'.'+path)});}catch{return route.fulfill({status:404,body:''});}
   });
-  await page.goto('http://dev.test/');await page.waitForFunction(()=>window.devScenario);
+  await page.goto('http://localhost/');await page.waitForFunction(()=>window.devScenario);
   for(const mode of ['1x1','1x1_duploMorto','1x1_dominacao','1x2','2x2','1x3','boss_nemesis','boss_dimitrescu','boss_nehelenia','boss_banker','boss_matriarca','boss_dominadora']){
     await page.evaluate(mode=>devScenario.reset(mode),mode);
     await page.evaluate(()=>{devScenario.gate(new Promise(()=>{}));window.activeBotTurn={promise:new Promise(()=>{})};});
@@ -91,7 +91,11 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
     import * as undo from '/js/game/undo-transaction.js';
     import * as revisions from '/js/game/boss-state-transaction.js';
     import {BossBuracoBot} from '/boss-bot.js';
-    window.labModules={lab,engine,registry,undo,revisions,BossBuracoBot};
+    import * as cues from '/js/boss/ui/boss-immersion-cues.js';
+    import * as presentation from '/js/boss/boss-presentation.js';
+    import {createBossReactionPresenter} from '/js/boss/ui/boss-reaction-presenter.js';
+    window.immersionAudios=[];
+    window.labModules={lab,engine,registry,undo,revisions,BossBuracoBot,cues,presentation,createBossReactionPresenter};
   `});
   await page.waitForFunction(()=>window.labModules);
   await page.addScriptTag({content:devToolsLabFixture});await page.evaluate(()=>devLab.init());
@@ -104,7 +108,121 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
     });
     assert.equal(await page.evaluate(()=>devLab.errors()),'',id);
   };
+  await page.evaluate(()=>devLab.start('dimitrescu'));
+  await page.locator('#debugBossLab').evaluate(el=>el.open=false);
+  const carousel=page.locator('#debugBossCarousel');
+  assert.equal(await carousel.isVisible(),true);
+  assert.equal(await carousel.getByRole('button').count(),6);
+  const carouselBounds=await carousel.boundingBox();
+  const sessionBeforeDrag=await page.evaluate(()=>window.gameSessionId);
+  await page.mouse.move(carouselBounds.x+carouselBounds.width-18,carouselBounds.y+25);
+  await page.mouse.down();
+  await page.mouse.move(carouselBounds.x+15,carouselBounds.y+25,{steps:8});
+  await page.mouse.up();
+  await page.waitForFunction(()=>document.getElementById('debugBossCarousel').scrollLeft>45);
+  assert.equal(await page.evaluate(()=>window.gameSessionId),sessionBeforeDrag);
+  await page.getByRole('button',{name:'Ver chefes à direita'}).tap();
+  await carousel.locator('button[data-boss="nemesis"]').tap();
+  await page.waitForFunction(()=>!window.devToolsMutationActive && devScenario.state().boss?.id==='nemesis');
+  assert.equal(await page.evaluate(()=>devScenario.state().debugScenario),null);
+  assert.equal(await page.locator('#debugBossLabBoss').inputValue(),'nemesis');
+  assert.equal(await carousel.locator('button[data-boss="nemesis"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#debugBossLab').evaluate(el=>el.open),false);
+  await page.locator('#debugBossLab').evaluate(el=>el.open=true);
+  await page.locator('#debugBossLabBoss').selectOption('dimitrescu');
+  assert.equal(await page.evaluate(()=>devScenario.state().boss.id),'nemesis');
+  await carousel.locator('button[data-boss="dimitrescu"]').tap();
+  await page.waitForFunction(()=>!window.devToolsMutationActive && devScenario.state().boss?.id==='dimitrescu');
+  await page.screenshot({path:resolve(evidence,`roleta-chefes-${width}.png`)});
+  const phaseButton=page.locator('#debugAdvanceBossPhase');
+  for(const phase of [2,3]){
+    assert.equal(await phaseButton.textContent(),`Avançar chefe para a fase ${phase}`);
+    await labClick('debugAdvanceBossPhase');
+    assert.equal(await page.evaluate(()=>devScenario.state().boss.phase),phase);
+  }
+  assert.equal(await phaseButton.isDisabled(),true);
   for(const boss of ['banker','dominadora','matriarca_esmeralda','dimitrescu','nehelenia','nemesis']){
+    await page.evaluate(boss=>devLab.start(boss),boss);
+    const immersion=page.locator('#debugBossLabImmersion');
+    await immersion.evaluate(el=>{el.open=true;el.dispatchEvent(new Event('toggle'));});
+    const select=page.locator('#debugBossLabImmersionCue');
+    const firstAbility=await select.locator('option[value^="ability:"]').first().getAttribute('value');
+    const firstTaunt=await select.locator('option[value^="taunt:"]').first().getAttribute('value');
+    const beforeSpeech=await page.evaluate(()=>({state:JSON.stringify(devScenario.state()),commits:devScenario.log().commits.length}));
+    for(const trigger of [firstTaunt,firstAbility]) {
+      await select.selectOption(trigger);
+      await page.locator('#debugBossLabImmersionMode').selectOption('both');
+      await page.locator('#debugBossLabImmersionPlay').tap();
+      assert.match(await page.locator('#debugBossLabImmersionStatus').textContent(),/^“.+”$/);
+    }
+    await page.locator('#debugBossLabImmersionStop').tap();
+    assert.equal(await page.locator('#debugBossLabImmersionStatus').textContent(),'');
+    assert.deepEqual(await page.evaluate(()=>({state:JSON.stringify(devScenario.state()),commits:devScenario.log().commits.length})),beforeSpeech);
+    for(const kind of ['real','asas']){
+      const checkAudio=boss==='nemesis'||(boss==='dimitrescu'&&kind==='real');
+      const audioCount=await page.evaluate(()=>window.immersionAudios.length);
+      await page.locator('#debugBossLabImmersionCue').selectOption('hurt-'+kind);
+      await page.locator('#debugBossLabImmersionMode').selectOption(checkAudio?'both':'visual');
+      await page.locator('#debugBossLabImmersionPlay').tap();
+      await page.locator(`.boss-immersion-reaction[data-cue="hurt-${kind}"]`).waitFor();
+      if(checkAudio){
+        await page.waitForFunction(count=>window.immersionAudios[count]?.audio.currentTime>0,audioCount);
+        const clips=await page.evaluate(count=>window.immersionAudios.slice(count).map(({file,audio})=>({file,duration:audio.duration})),audioCount);
+        assert.equal(clips.length,1);
+        assert.ok(clips[0].file.endsWith(`/${boss}/hurt-${kind}.mp3`));
+        if(boss==='nemesis') assert.ok(Math.abs(clips[0].duration-(kind==='real'?.95:1.861))<.05);
+        console.log('Laboratory native audio',boss,kind,width,clips[0].duration);
+      }
+    }
+    await page.locator('#debugBossLabImmersionMode').selectOption('both');
+    await page.locator('#debugBossLabImmersionCue').selectOption('death');
+    const boardBeforePreview=await page.evaluate(()=>JSON.stringify(devScenario.state()));
+    await page.locator('#debugBossLabImmersionPlay').tap();
+    const scene=page.locator('.boss-immersion-cinematic');
+    await scene.waitFor();
+    assert.equal(await scene.getAttribute('data-boss'),boss);
+    await page.waitForFunction(()=>window.immersionAudios.at(-1)?.audio.readyState>=1);
+    const image=scene.locator('.boss-immersion-portrait');
+    await image.evaluate(el=>el.decode());
+    assert.equal(await image.evaluate(el=>getComputedStyle(el).objectFit),'contain');
+    const frame=await scene.locator('.boss-immersion-frame').boundingBox();
+    assert.ok(frame.x>=0&&frame.x+frame.width<=width&&frame.y>=0&&frame.y+frame.height<=height);
+    if(boss==='nehelenia') assert.equal(await scene.locator('.boss-immersion-shard').count(),6);
+    const choreography=await image.evaluate(el=>getComputedStyle(el).animationName);
+    assert.ok(choreography.includes({banker:'banker',dominadora:'dominadora',matriarca_esmeralda:'matriarch',
+      dimitrescu:'lady-collapse',nehelenia:'lady-base',nemesis:'nemesis'}[boss]));
+    await scene.evaluate(el=>{for(const animation of el.getAnimations({subtree:true})){animation.pause();animation.currentTime=1450;}});
+    await scene.screenshot({path:resolve(evidence,`imersao-${boss}-${width}.png`)});
+    await scene.getByRole('button',{name:'Pular apresentação'}).click();
+    assert.equal(await scene.count(),0);
+    assert.equal(await page.evaluate(()=>JSON.stringify(devScenario.state())),boardBeforePreview);
+    await page.locator('#debugBossLabImmersionCue').selectOption('win');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.locator('#debugBossLabImmersionPlay').tap();
+    assert.equal(await scene.getAttribute('data-static'),'true');
+    await scene.getByRole('button',{name:'Pular apresentação'}).tap();
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    if(boss==='dimitrescu'){
+      await page.locator('#debugBossLabImmersionMode').selectOption('visual');
+      for(const phase of [1,2,3]){
+        await select.selectOption(`death:${phase}`);
+        await page.locator('#debugBossLabImmersionPlay').tap();
+        const portrait=phase===1?'boss-dimitrescu.png':`boss-dimitrescu-fase${phase}.png`;
+        await page.locator(`.boss-immersion-lady-final .boss-immersion-portrait[src$="${portrait}"]`).waitFor();
+        await scene.getByRole('button',{name:'Pular apresentação'}).tap();
+      }
+      await page.screenshot({path:resolve(evidence,`laboratorio-reorganizado-${width}.png`)});
+    }
+    if(boss==='nehelenia'){
+      const voices=page.locator('#debugBossLabVoices');
+      await voices.evaluate(el=>{el.open=true;});
+      await page.waitForFunction(()=>document.getElementById('debugBossVoiceSample').options.length>=19);
+      await page.locator('#debugBossVoiceSample').selectOption('nehelenia_sara-prison');
+      await page.locator('#debugBossVoicePlay').click();
+      await page.waitForFunction(()=>document.getElementById('debugBossVoiceAudio').currentTime>0);
+      await voices.evaluate(el=>{el.open=false;});
+      await page.waitForFunction(()=>document.getElementById('debugBossVoiceAudio').paused);
+    }
     await page.evaluate(async boss=>{
       await devLab.start(boss);
       document.getElementById('debugMeldActor').value='current';
@@ -117,6 +235,7 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
         state.deadChunksTaken[0],state.teams[0].melds.length,state.discard.length,offer.count,state.debugPaused];
     }),[0,1,true,0,2,1,9,3,false]);
     await page.evaluate(boss=>devLab.start(boss),boss);
+    await page.locator('#debugBossLabControls').evaluate(el=>el.open=true);
     await page.evaluate(()=>{devScenario.gate(new Promise(()=>{}));window.activeBotTurn={promise:new Promise(()=>{})};});
     for(const id of ['debugBossLabResourcePlus','debugBossLabResourceMinus','debugBossLabResourceNear','debugBossLabResourceZero'])await labClick(id);
     if(boss==='dimitrescu'||boss==='nemesis'){
@@ -139,6 +258,7 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
       }
     }
     await page.locator('#debugBossLabAdvanced').evaluate(el=>el.open=true);await labClick('debugBossLabReset');
+    await page.locator('#debugBossLabScenario').evaluate(el=>el.open=true);
     await labClick('debugBossLabPrepare');
     for(const id of ['debugBossLabBotSuccess','debugBossLabBotFailure']){
       await page.evaluate(boss=>devLab.start(boss),boss);

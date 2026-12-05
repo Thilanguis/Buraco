@@ -93,15 +93,19 @@ test('real SFX cloning respects mute/music-off, failure, cancellation and delaye
   }finally{h.restore();}
 });
 
-test('first click audio unlock never plays the six Special clips before a confirmed action',async()=>{
+test('first click unlocks audio without playing canastras, Special or other cues',async()=>{
   const h=await audioHarness();try{
     const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
     const source=app.slice(app.indexOf('function unlockAudio()'),app.indexOf('\nfunction isMovableTwoOrJoker'));
     const m=h.module,regular=new h.Audio('regular');
-    const ctx={audioUnlocked:false,audioCtx:null,window:{},isSystemMuted:m.isSystemMuted,BOSS_SFX:m.BOSS_SFX,
+    let resumes=0;
+    const ctx={audioUnlocked:false,audioCtx:null,window:{AudioContext:class {
+      state='suspended';
+      resume(){resumes++;return Promise.resolve();}
+    }},isSystemMuted:m.isSystemMuted,BOSS_SFX:m.BOSS_SFX,
       ALL_CANASTRA_SFX:[],DECK_MOVE_SFX:{},sfxCardMove:regular,sfxMyTurn:regular,sfxSearch:regular,sfxSteal:regular,sfxHeartbeat:regular,syncTableAmbientMusic(){}};
     vm.createContext(ctx);vm.runInContext(source,ctx);ctx.unlockAudio();
-    assert.equal(ctx.audioUnlocked,true);assert.ok(regular.plays>0);
+    assert.equal(ctx.audioUnlocked,true);assert.equal(resumes,1);assert.equal(regular.plays,0);
     for(const sounds of Object.values(m.BOSS_SFX))assert.equal(sounds.special.plays,0);
   }finally{h.restore();}
 });

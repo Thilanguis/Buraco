@@ -52,7 +52,7 @@ function setup() {
       flightStarted.resolve();
       return firstFlight.promise;
     },
-    impactAtRect() {}, playSfxClone() {}, BOSS_SFX: {}, audioCtx: null,
+    impactAtRect() {}, bossImmersion:{legacySound(){}}, BOSS_SFX: {},
     document: { querySelector: () => null, getElementById: () => ({ left: 300 }) },
     getBossCardBlockFeedback, ensureCardId() {},
     stockIsExhausted: () => false, notifyBossCardDiscarded: () => [],

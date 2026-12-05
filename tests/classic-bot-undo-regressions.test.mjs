@@ -109,12 +109,13 @@ function commitFixture(latest) {
     state: structuredClone(latest), window: { gameSessionId: 1 }, localUndoStack: [], myPlayerIndex: 0,
     localActionGate: createActionGate(), isDominationFriendBusy: () => false, friendOperationPending: false,
     dominationFriends: () => [], canRestoreUndoTransaction, restoreUndoTransaction, bossStateRevision, isBossMode,
-    cooperativeSpecialPresenter: { cancel() {} }, bossResourceFeedbackPresenter: null, renderedBossFeedbackEventIds: null,
+    cooperativeSpecialPresenter: { cancel() {} }, clearBossReinforcementFlight() {}, confirmBossImmersionState() {},
+    bossResourceFeedbackPresenter: null, renderedBossFeedbackEventIds: null,
     meldCardsRect: () => null, document: { querySelector: () => null }, newActionId: () => 'undo', ignoreOwnActionId: null,
     restoreUndoUiState() {}, renderAll() {}, resetTurnTimer() {}, startTurnTimerIfNeeded() {}, scheduleDominationFriend() {},
     showMessage: message => messages.push(message), committing: false, pendingCommit: false, db: {}, gameRef: {},
     runTransaction: async (_db, callback) => callback(databaseTransaction()),
-    pauseBlocksPlay, isDebugMode: false, sameBossRevision, console: { error() {} }, structuredClone,
+    pauseBlocksPlay, isDebugMode: false, sameBossRevision, console: { error() {},warn() {} }, structuredClone,
   });
   vm.runInContext(extract('window.executeUndo =', '// --- CONTROLE DO ACORDE') +
     extract('async function commitState()', 'window.bossSpecialOperationPending = false'), context);
@@ -187,6 +188,16 @@ test('undo sem conexão restaura a ação local e pode ser tentado novamente', a
   assert.equal(context.state.lastAction.id, 'meld');
   assert.equal(context.localUndoStack.length, 1);
   assert.match(messages.at(-1), /Não foi possível desfazer/);
+});
+
+test('falha de apresentação após commit do chefe conserva a confirmação e a revisão gravada',async()=>{
+  const state={...previousState('boss_nemesis'),boss:{id:'nemesis'}};
+  const fixture=commitFixture(state);
+  fixture.context.confirmBossImmersionState=()=>{throw Error('fixture: efeito indisponível');};
+  assert.equal(await fixture.context.commitState(),true);
+  assert.equal(fixture.writes.length,1);
+  assert.equal(JSON.parse(fixture.writes[0]).bossStateRevision,3);
+  assert.equal(fixture.context.state.bossStateRevision,3);
 });
 
 test('undo clássico perde a corrida para o turno já confirmado do outro jogador', async () => {

@@ -54,8 +54,8 @@ test('2 + 1 in different initial games accumulate across both players', () => {
   const p = announce(s); add(s, ['7','8']);
   assert.equal(zombie(s).status, 'entering'); assert.equal(p.devourerCardIds.length, 2);
   const hud = nemesisBossPresentation.compactAction({ gameState: s, intent: s.boss.currentIntent });
-  assert.equal(hud.instruction, 'Alimente jogos existentes com 3 cartas nesta rodada.');
-  assert.match(hud.progress, /2\/3 cartas/);
+  assert.equal(hud.instruction, 'O Devorador está invadindo!\nAdicione 3 cartas aos jogos existentes nesta rodada.');
+  assert.equal(hud.progress, '2 de 3 cartas adicionadas.');
   add(s, ['7'], { player: 1, index: 1, suit: '♥' });
   assert.equal(p.devourerCardIds.length, 3); assert.equal(zombie(s).status, 'repelled');
 });

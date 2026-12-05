@@ -55,7 +55,7 @@ for(const [ability,points]of Object.entries(NEHELENIA_FAILURE_POINTS))test(`Nehe
   const built=buildBossDebugScenario(null,{bossId:'nehelenia',abilityId:ability,phase:ability==='eternal_nightmare'?3:2,variant:'interactive',target:'auto'});
   const s=built.state,intent=rules.selectNextBossIntent(s,{debug:true});
   assert.equal(intent.payload.failureMirrorPoints,points);
-  const ui=buildBossActionPresentation(s);assert.match(ui.consequence,new RegExp(`Mundo \\+${points}\\b`));
+  const ui=buildBossActionPresentation(s);assert.match(ui.consequence,new RegExp(`\\+${points} no Mundo do Espelho\\b`));
   assert.match(buildBossAbilityHelp(s).text,new RegExp(`${points} ao Mundo do Espelho`));
   const before=s.boss.danger;
   if(['discard_mirror','eternal_nightmare'].includes(ability)) {

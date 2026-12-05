@@ -52,7 +52,7 @@ function harness(bossId, abilityId) {
     showMessage: message => { element('message').textContent = message; },
     activateGameSession: () => { ctx.window.gameSessionId++; ctx.botTurnController = new AbortController(); },
     refreshBossLabResourceControls() {}, cancelPendingBotTurns() {}, stopBossLabReportTimer() {}, stopTurnTimer() {}, startTurnTimerIfNeeded() {},
-    startBossLabReportTimer() {}, refreshBossLabObserved: async () => {}, renderAll() {},
+    startBossLabReportTimer() {}, refreshBossLabObserved: async () => {}, renderAll() {}, confirmBossImmersionState() {},
     newActionId: (() => { let id = 0; return () => `test-${++id}`; })(),
     pauseBlocksPlay: () => false, BuracoBot, BossBuracoBot,
     runTransaction: async (_db, action) => action({

@@ -133,7 +133,7 @@ export const nemesisBossPresentation = Object.freeze({
       rocket_launcher: `Cada carta nova adicionada à Zona de Impacto custa +${payload.infectionCost || (gameState.boss.phase === 3 ? 12 : 10)} Infecção nesta rodada. Jogar várias juntas soma os custos. Não bloqueia o jogo.`,
       parasite_regeneration: 'Cura 100 HP do zumbi vivo com menor percentual de HP. Não ultrapassa o HP máximo.',
       viral_reanimation: 'Um zumbi derrotado volta com metade da vida; na fase final, volta Mutado. Acontece uma vez por fase, e cada zumbi só pode reviver uma vez na batalha. Zumbis expulsos não são revividos.',
-      omega_outbreak: 'Até o fim da próxima rodada, o Surto aumenta as punições por objetivos incompletos da Caçada S.T.A.R.S., do Tentáculo Infeccioso, da Barragem de Tentáculos e do Extermínio S.T.A.R.S. Falhas parciais que já causam Infecção também contam.\nAbaixo de 50: +2 Infecção.\nDe 50 a 74: +4 Infecção.\nA partir de 75: +6 Infecção.\nNão aumenta a Infecção ao ser anunciado. Falhar na Invasão da Horda ou pagar o custo da Zona Contaminada ou de Impacto não ativa o bônus.',
+      omega_outbreak: 'Até o fim da próxima rodada, falhas totais ou parciais em S.T.A.R.S. e Tentáculos aumentam a Infecção.\nAbaixo de 50: +2. De 50 a 74: +4. A partir de 75: +6.\nO anúncio, a Invasão da Horda e os custos das Zonas Contaminada e de Impacto não ativam o bônus.',
     }[intent.abilityId] || intent.description;
     let composition = '';
     if (offensiveIds.has(intent.abilityId)) {

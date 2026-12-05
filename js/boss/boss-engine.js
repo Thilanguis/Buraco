@@ -4833,6 +4833,16 @@ function activatePendingPhase(gameState) {
   return recordEvent(boss, { type: 'phase', phase: nextPhase, actionId: boss.phaseTransitionId });
 }
 
+export function advanceBossDebugPhase(gameState) {
+  if (!gameState?.historyTest || gameState.finished || !isBossMode(gameState)) return null;
+  const boss = normalizeBossState(gameState);
+  if (!boss || boss.result || boss.defeated || boss.phase >= 3 || boss.pendingChoices.length || boss.reinforcement?.pending) return null;
+  boss.pendingPhase = boss.phase + 1;
+  const event = activatePendingPhase(gameState);
+  beginBossTurn(gameState, { phaseChanged: true });
+  return event;
+}
+
 export function applyBossMeldTransition(gameState, {
   teamId,
   playerId = null,

@@ -77,7 +77,7 @@ test('production reserves the cards before rendering, without holding the transa
   const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
   assert.match(app,/if \(specialPresentationAction\) \{\s*void animateCooperativeSpecial[^\n]*\n\s*}\s*renderAll\(\)/);
   assert.match(app,/a\.type !== 'bossSpecial'/);
-  assert.match(app,/function cancelGameAnimations\(\) \{\s*cooperativeSpecialPresenter\.cancel\(\)/);
+  assert.match(app,/function cancelGameAnimations\(\) \{[^}]*cooperativeSpecialPresenter\.cancel\(\)/);
   assert.match(app,/localUndoStack\.pop\(\);\s*cooperativeSpecialPresenter\.cancel\(\)/);
   assert.doesNotMatch(app,/await animateCooperativeSpecial/);
 });

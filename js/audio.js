@@ -6,6 +6,7 @@ export const CANASTRA_SFX = {
   limpa: createBossSfx('assets/sfx/canastra-limpa.mp3'),
   real: createBossSfx('assets/sfx/canastra-real.mp3'),
   asas: createBossSfx('assets/sfx/canastra-as-a-as.mp3'),
+  fim: createBossSfx('assets/sfx/fim-de-jogo.mp3'),
 };
 
 // Legacy arguments are fallback only; every measured master uses its central profile.
@@ -93,7 +94,7 @@ export const TABLE_CANASTRA_SFX = Object.freeze({
     asas: TABLE_ASAS_SFX.wwe,
   }),
 });
-export const ALL_CANASTRA_SFX = [...Object.values(CANASTRA_SFX), ...Object.values(TABLE_CANASTRA_SFX).flatMap(Object.values)];
+export const ALL_CANASTRA_SFX = [...new Set([...Object.values(CANASTRA_SFX), ...Object.values(TABLE_CANASTRA_SFX).flatMap(Object.values)])];
 sfxCardMove.preload = 'auto';
 
 export const sfxMyTurn = createBossSfx('assets/sfx/seu-turno.mp3');
@@ -249,6 +250,15 @@ const GAME_SFX = [...ALL_CANASTRA_SFX, ...Object.values(DECK_MOVE_SFX), ...BOSS_
 const transientSfx = new Set();
 const transientSfxNodes = new Map();
 const transientSfxReleases = new WeakMap();
+const transientSfxBaseLevels = new WeakMap();
+
+export function setSfxCloneLevel(audio, level) {
+  const base=transientSfxBaseLevels.get(audio);
+  if (!base) return;
+  const gainNode=transientSfxNodes.get(audio)?.gainNode;
+  if (gainNode) gainNode.gain.value=base.gain*clampMediaVolume(level);
+  else audio.volume=clampMediaVolume(base.volume*clampMediaVolume(level));
+}
 
 function disconnectTransientSfx(audio) {
   const nodes = transientSfxNodes.get(audio);
@@ -272,6 +282,7 @@ export function playSfxClone(source, options = {}) {
     ? requestedGain
     : 1;
   const audioContext = options.audioContext || null;
+  const level = options.level ?? 1;
 
   clone.volume = balance ? Math.min(1, balance.gain) : source.volume;
   transientSfx.add(clone);
@@ -292,6 +303,9 @@ export function playSfxClone(source, options = {}) {
   } else if (systemGain !== 1) {
     clone.volume = clampMediaVolume(clone.volume * systemGain);
   }
+  const gainNode = transientSfxNodes.get(clone)?.gainNode;
+  transientSfxBaseLevels.set(clone,{gain:gainNode?.gain.value,volume:clone.volume});
+  setSfxCloneLevel(clone,level);
 
   let stopped = false;
   const release = () => {
@@ -300,6 +314,7 @@ export function playSfxClone(source, options = {}) {
     disconnectTransientSfx(clone);
     options.signal?.removeEventListener('abort', abort);
     transientSfxReleases.delete(clone);
+    transientSfxBaseLevels.delete(clone);
   };
   const abort = () => { stopSfxClone(clone); release(); };
   transientSfxReleases.set(clone, release);

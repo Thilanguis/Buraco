@@ -103,7 +103,7 @@ assert.equal(drawState.players[0].hand.length, 1);
 assert.equal(drawState.stock.length, 1);
 
 const resultStart = app.indexOf('  if (state.finished) {\n    if (!resultPresented');
-const resultBlock = app.slice(resultStart, app.indexOf('\n  syncCanastraSfxFromState();', resultStart));
+const resultBlock = app.slice(resultStart, app.indexOf('\n  // Canastra first', resultStart));
 let scoreOpens = 0;
 const resultContext = { state: { finished: true }, resultPresented: false, isCurrentBossMode: () => false,
   computeScores: () => [], renderScores: () => { scoreOpens++; }, document: { getElementById: () => ({ style: {} }) } };

@@ -901,12 +901,21 @@ body.boss-mode:is([data-boss-id='dimitrescu'], [data-boss-id='nemesis']) .boss-p
   line-height: 1.3;
 }
 
-.boss-damage-reaction {
-  z-index: 10;
-  font-size: 10px;
-  font-weight: 900;
-  font-style: italic;
-  transform: rotate(0.35deg);
+#bossDialoguePresentation:not(:has(#bossDialogueSpeech:not(:empty), #bossDamageReaction:not([hidden]), .boss-immersion-reaction)),
+#bossDialogueReactions:empty,
+#bossDialoguePresentation:has(#bossDamageReaction:not([hidden])) .boss-immersion-reaction[data-boss="matriarca_esmeralda"][data-cue="heal"] {
+  display: none;
+}
+#bossDialogueReactions {
+  display: grid;
+  gap: 3px;
+  font-size: clamp(11px, 1.2vw, 13px);
+  font-weight: 700;
+  line-height: 1.28;
+}
+#bossDialoguePresentation:has(.boss-immersion-reaction[data-static="true"]) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  #bossDialoguePresentation { animation: none; }
 }
 
 .boss-rule {
@@ -2910,6 +2919,91 @@ body.boss-mode #gameSection > svg.boss-graft-links {
   padding: 0 8px 8px;
 }
 
+.debug-boss-carousel {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) 25px;
+  align-items: center;
+  gap: 4px;
+}
+#debugBossCarousel {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  padding: 3px;
+  cursor: grab;
+  user-select: none;
+}
+#debugBossCarousel.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+.debug-boss-carousel > button[id] { padding: 6px 0; font-size: 18px; }
+#debugBossCarousel button {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 84px;
+  height: 57px;
+  padding: 3px;
+  align-content: end;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border: 1px solid #64748b;
+  color: #fff;
+  line-height: 1.12;
+  text-shadow: 0 1px 2px #000;
+  cursor: inherit;
+}
+#debugBossCarousel button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(transparent 32%, #060710f0 90%);
+}
+#debugBossCarousel img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+#debugBossCarousel button[aria-pressed='true'] { border-color: #facc15; color: #fde68a; }
+#debugBossCarousel button:focus-visible { outline: 2px solid #fde68a; outline-offset: 1px; }
+.debug-boss-carousel-help { grid-column: 1 / -1; color: #cbd5e1; font-size: 10px; line-height: 1.3; }
+
+.debug-boss-lab-section {
+  min-width: 0;
+  border: 1px solid #facc1533;
+  border-radius: 6px;
+}
+.debug-boss-lab-section > summary,
+#debugBossLabVoices > summary {
+  padding: 8px;
+  color: #e5e7eb;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.debug-boss-lab-section[open] > summary { color: #fde68a; }
+.debug-boss-lab-group {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 2px 8px 8px;
+}
+#debugBossLabImmersionStatus:not(:empty) {
+  padding: 7px 8px;
+  border-left: 2px solid #c79437;
+  color: #f8fafc;
+  background: #172033;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#debugBossLabCombat { min-inline-size: 0; margin: 0; }
+#debugBossLabZombieActions:not([hidden]) { display: grid; gap: 6px; }
+.debug-boss-lab label:has(> input[type='checkbox']):not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.debug-boss-lab input[type='checkbox'] { width: 16px; height: 16px; margin: 0; }
+.debug-boss-lab [hidden] { display: none !important; }
+
 .debug-boss-lab label {
   display: grid;
   gap: 3px;
@@ -2930,7 +3024,7 @@ body.boss-mode #gameSection > svg.boss-graft-links {
   font-size: 10px;
 }
 
-.debug-boss-lab button {
+.debug-boss-lab button, .debug-boss-carousel button {
   width: 100%;
   margin: 0;
   padding: 7px;
@@ -2960,11 +3054,11 @@ body.boss-mode #gameSection > svg.boss-graft-links {
   font-size: 8px;
 }
 .debug-boss-lab-error {
-  min-height: 13px;
   color: #fca5a5;
   font-size: 9px;
   line-height: 1.35;
 }
+.debug-boss-lab-error:empty { display: none; }
 .debug-boss-lab-report {
   max-height: 150px;
   margin: 0;
@@ -7985,3 +8079,46 @@ body.boss-mode .boss-intent-summary-row.tone-medium strong { color: #f2b56c; }
 body.boss-mode .boss-intent-summary-row.tone-high strong { color: #f28f83; }
 body.boss-mode .boss-intent-summary-row.is-current { background: rgba(219,181,104,.10); box-shadow: inset 2px 0 #d7b568; }
 body.boss-mode #bossIntentProgress.has-summary-rows .boss-intent-consequence { color: #b8d6b8; font-weight: 500; }
+
+/* Phase cinematic - approved preview */
+.boss-phase-cinematic {font-family:Segoe UI,Arial,sans-serif;opacity:1;z-index:1500;--phase-accent:#34d399;--phase-duration:3000ms;color:#fff;pointer-events:none;animation:phaseScene var(--phase-duration) both;}
+.boss-phase-backdrop {position:absolute;inset:0;background:#030608c9;backdrop-filter:blur(4px) brightness(.55);}
+.boss-phase-stage {box-sizing:border-box;position:relative;isolation:isolate;overflow:hidden;width:min(96vw,1600px,250vh);display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);align-items:center;border:1px solid color-mix(in srgb,var(--phase-accent) 45%,#121b18);border-radius:12px;background:radial-gradient(ellipse at 35% 50%,color-mix(in srgb,var(--phase-accent) 24%,#07100b),#070b0d 75%,#040507);box-shadow:0 26px 85px #000b;}
+.boss-phase-glow {position:absolute;inset:-24px;z-index:-1;background-position:center;background-size:cover;filter:blur(24px) brightness(.25);opacity:.55;}
+.boss-phase-art {box-sizing:border-box;position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:2.1%;}
+.boss-phase-portrait {box-sizing:border-box;position:relative;z-index:1;display:block;width:100%;height:auto;aspect-ratio:8/3;object-fit:contain;filter:drop-shadow(0 0 20px color-mix(in srgb,var(--phase-accent) 35%,transparent));animation:phasePortrait var(--phase-duration) both;}
+.boss-phase-aura {position:absolute;inset:5% 8%;border:1px solid color-mix(in srgb,var(--phase-accent) 48%,transparent);border-radius:50%;box-shadow:0 0 60px color-mix(in srgb,var(--phase-accent) 36%,transparent),inset 0 0 60px color-mix(in srgb,var(--phase-accent) 24%,transparent);animation:phaseAura var(--phase-duration) both;}
+.boss-phase-copy {box-sizing:border-box;position:relative;z-index:3;min-width:0;padding:14px 7% 14px 2%;text-align:left;animation:phaseCopy var(--phase-duration) both;text-shadow:0 2px 12px #000;}
+.boss-phase-threat {display:block;color:color-mix(in srgb,var(--phase-accent) 55%,white);font-size:clamp(9px, .85vw, 13px);font-weight:800;letter-spacing:2.4px;}
+.boss-phase-number {display:block;font-size:clamp(24px,3.5vw,56px);line-height:1.12;font-weight:900;letter-spacing:-1px;color:#f5fff8;text-shadow:0 0 18px color-mix(in srgb,var(--phase-accent) 45%,transparent);}
+.boss-phase-rule {display:block;height:1px;margin:clamp(8px,1vw,14px) 0;background:linear-gradient(90deg,var(--phase-accent),transparent);}
+.boss-phase-name {display:block;font-size:clamp(10px,1.35vw,20px);font-weight:800;letter-spacing:.8px;text-transform:uppercase;overflow-wrap:anywhere;}
+.boss-phase-subtitle {display:block;margin-top:6px;font-size:clamp(14px,1.9vw,29px);line-height:1.18;color:color-mix(in srgb,var(--phase-accent) 65%,white);font-weight:800;overflow-wrap:anywhere;}
+.boss-phase-particles,.boss-phase-flash {position:absolute;inset:0;pointer-events:none;z-index:2;}
+.boss-phase-flash {background:radial-gradient(ellipse at 33% 48%,color-mix(in srgb,var(--phase-accent) 36%,white),transparent 66%);animation:phaseFlash var(--phase-duration) both;}
+.boss-phase-particle {position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);background:color-mix(in srgb,var(--phase-accent) 60%,white);border-radius:50%;box-shadow:0 0 8px var(--phase-accent);opacity:0;animation:phaseParticle calc(var(--phase-duration) * .72) var(--delay) both;}
+.boss-phase-cinematic[data-boss="matriarca_esmeralda"] .boss-phase-particle {border-radius:65% 0 65% 0;height:calc(var(--size) * 1.5);}
+.boss-phase-cinematic[data-boss="nehelenia"] .boss-phase-particle {border-radius:0;clip-path:polygon(50% 0,100% 42%,65% 100%,0 65%);}
+.boss-phase-cinematic[data-boss="banker"] .boss-phase-particle {border-radius:50%;height:calc(var(--size) * .65);}
+.boss-phase-cinematic[data-boss="dominadora"] .boss-phase-particle {border:1px solid currentColor;background:transparent;border-radius:2px;height:calc(var(--size) * 1.7);}
+.boss-phase-cinematic[data-phase="3"] .boss-phase-aura {border-width:2px;box-shadow:0 0 85px color-mix(in srgb,var(--phase-accent) 60%,transparent),inset 0 0 75px color-mix(in srgb,var(--phase-accent) 35%,transparent);}
+.boss-phase-cinematic[data-phase="3"] .boss-phase-flash {animation-name:phaseFlashFinal;}
+@keyframes phaseScene {0%{opacity:0}12%,86%{opacity:1}100%{opacity:0}}
+@keyframes phasePortrait {0%{opacity:0;transform:scale(.94);filter:brightness(.55)}18%{opacity:1;transform:scale(1);filter:brightness(1)}35%,88%{opacity:1;transform:scale(1.035)}100%{opacity:.5;transform:scale(1.05)}}
+@keyframes phaseCopy {0%,9%{opacity:0;transform:translateX(20px);filter:blur(6px)}28%,88%{opacity:1;transform:translateX(0);filter:blur(0)}100%{opacity:.4;transform:translateY(-4px)}}
+@keyframes phaseAura {0%{opacity:0;transform:scale(.65)}28%{opacity:1;transform:scale(1.12)}82%{opacity:.65;transform:scale(1.05)}100%{opacity:0;transform:scale(1.2)}}
+@keyframes phaseFlash {0%,10%,100%{opacity:0}19%{opacity:.28}37%{opacity:0}}
+@keyframes phaseFlashFinal {0%,10%,100%{opacity:0}19%{opacity:.43}37%{opacity:0}}
+@keyframes phaseParticle {0%{opacity:0;transform:translateY(20px) rotate(0)}24%{opacity:.65}85%{opacity:.25}100%{opacity:0;transform:translate(25px,-75px) rotate(110deg)}}
+.boss-phase-cinematic[data-static="true"],.boss-phase-cinematic[data-static="true"] * {animation:none!important;transform:none!important;}
+.boss-phase-cinematic[data-static="true"] :is(.boss-phase-particles,.boss-phase-flash){display:none;}
+@media(max-width:620px) {
+ .boss-phase-stage {width:96vw;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;max-height:94vh;}
+ .boss-phase-art {padding:2%;min-height:0;}
+ .boss-phase-copy {padding:8px 5% 18px;text-align:center;align-self:start;}
+ .boss-phase-threat {font-size:10px;letter-spacing:2px;}
+ .boss-phase-number {font-size:clamp(26px,8vw,38px);}
+ .boss-phase-rule {margin:7px 0;background:linear-gradient(90deg,transparent,var(--phase-accent),transparent);}
+ .boss-phase-name {font-size:clamp(11px,3.5vw,16px);}
+ .boss-phase-subtitle {font-size:clamp(15px,4.5vw,23px);margin-top:4px;}
+}

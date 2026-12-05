@@ -298,7 +298,7 @@ export const matriarchBossPresentation = Object.freeze({
     const target = playerName(gameState, payload.targetPlayerId);
     const card = cardLabel(gameState, payload.targetPlayerId, payload.cardId);
     switch (intent.abilityId) {
-      case 'rebirth': return { instruction: 'Se for derrotada, a Matriarca consome 1 Flor e renasce com 300 HP.', progress: '', consequence: 'Uma vez por batalha, na fase final' };
+      case 'rebirth': return { instruction: 'Se morrer, a Matriarca consome 1 Flor e renasce com 300 HP se tiver Flores.', progress: '', consequence: 'Uma vez por batalha, na fase final. Sem Flores, não renasce.' };
       case 'living_seed': return { instruction: `${target}, use ${card || 'a carta marcada'} em um jogo até o fim do seu turno.`, progress: compactNatureProgress(gameState, intent, helpers), consequence: 'Falha: +1 Flor' };
       case 'hungry_root': {
         const threat = natureThreatsForIntent(gameState, intent)[0];

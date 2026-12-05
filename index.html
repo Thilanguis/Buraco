@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="styles/responsive.css" />
     <link rel="stylesheet" href="styles/effects.css" />
     <link rel="stylesheet" href="styles/boss-mode.css" />
+    <link rel="stylesheet" href="styles/boss/immersion.css" />
     <link rel="stylesheet" href="styles/boss/banker.css" />
     <link rel="stylesheet" href="styles/boss/dominatrix.css" />
     <link rel="stylesheet" href="styles/boss/matriarch.css" />
@@ -511,6 +512,136 @@
             <button onclick="debugDiscard5()" style="flex: 1; font-size: 10px; padding: 6px; background: #64748b">-5 Lixo</button>
           </div>
           <button type="button" onclick="debugTakeTurn()" style="font-size: 10px; padding: 6px; background: #4338ca">Assumir meu turno</button>
+          <button type="button" id="debugAdvanceBossPhase" onclick="debugAdvanceBossPhase()" style="font-size: 10px; padding: 6px; background: #9f1239" hidden>Avançar fase do chefe</button>
+
+          <div class="debug-boss-carousel">
+            <button type="button" id="debugBossCarouselPrevious" aria-label="Ver chefes à esquerda">‹</button>
+            <div id="debugBossCarousel" role="group" aria-label="Abrir chefe na mesa"></div>
+            <button type="button" id="debugBossCarouselNext" aria-label="Ver chefes à direita">›</button>
+            <small class="debug-boss-carousel-help">Toque num retrato para abrir uma partida de teste.</small>
+          </div>
+          <details id="debugBossLab" class="debug-boss-lab">
+            <summary>Laboratório de Chefes</summary>
+            <div class="debug-boss-lab-body">
+              <label>
+                Chefe
+                <select id="debugBossLabBoss"></select>
+              </label>
+              <div id="debugBossLabError" class="debug-boss-lab-error" role="status"></div>
+              <details id="debugBossLabImmersion" class="debug-boss-lab-section" open>
+                <summary>Falas, reações e cinemáticas</summary>
+                <div class="debug-boss-lab-group">
+                  <label for="debugBossLabImmersionCue">Atividade</label>
+                  <select id="debugBossLabImmersionCue"></select>
+                  <label for="debugBossLabImmersionMode">Reproduzir</label>
+                  <select id="debugBossLabImmersionMode">
+                    <option value="both">Cena e som</option>
+                    <option value="visual">Só visual</option>
+                    <option value="sound">Só áudio</option>
+                  </select>
+                  <div class="debug-boss-lab-actions">
+                    <button id="debugBossLabImmersionPlay" type="button" class="debug-boss-lab-primary">Disparar prévia</button>
+                    <button id="debugBossLabImmersionStop" type="button">Parar</button>
+                  </div>
+                  <div id="debugBossLabImmersionStatus" role="status"></div>
+                  <details id="debugBossLabVoices">
+                    <summary>Amostras de voz locais</summary>
+                    <div class="debug-boss-lab-group">
+                      <label for="debugBossVoiceSample">Chefe e frase</label>
+                      <select id="debugBossVoiceSample" disabled></select>
+                      <label for="debugBossVoiceVolume">Volume da amostra</label>
+                      <input id="debugBossVoiceVolume" type="range" min="0" max="100" value="100">
+                      <button id="debugBossVoicePlay" type="button" disabled>Ouvir amostra</button>
+                      <audio id="debugBossVoiceAudio" preload="none"></audio>
+                      <p id="debugBossVoiceStatus" role="status"></p>
+                    </div>
+                  </details>
+                </div>
+              </details>
+              <details id="debugBossLabScenario" class="debug-boss-lab-section">
+                <summary>Cenário e BOT</summary>
+                <div class="debug-boss-lab-group">
+                  <label>
+                    Fase da habilidade
+                    <select id="debugBossLabPhase"></select>
+                  </label>
+                  <label>
+                    Habilidade
+                    <select id="debugBossLabAbility"></select>
+                  </label>
+                  <div id="debugBossLabTechnical" class="debug-boss-lab-technical"></div>
+                  <label id="debugBossLabTargetRow">
+                    Alvo
+                    <select id="debugBossLabTarget"></select>
+                  </label>
+                  <button id="debugBossLabPrepare" type="button" class="debug-boss-lab-primary">Preparar habilidade</button>
+                  <div class="debug-boss-lab-actions">
+                    <button id="debugBossLabBotSuccess" type="button">BOT: executar sucesso</button>
+                    <button id="debugBossLabBotFailure" type="button">BOT: executar falha</button>
+                  </div>
+                </div>
+              </details>
+
+              <details id="debugBossLabControls" class="debug-boss-lab-section">
+                <summary>Recursos e auxiliares</summary>
+                <div class="debug-boss-lab-group">
+                  <div id="debugBossLabResource" style="display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(250,204,21,.28);border-radius:8px;background:rgba(15,23,42,.55)">
+                    <strong style="font-size:10px;color:#facc15;text-transform:uppercase">Recurso do chefe</strong>
+                    <span id="debugBossLabResourceValue" style="font-size:10px;color:#e5e7eb">Prepare um chefe para ajustar.</span>
+                    <label id="debugBossLabResourceTargetRow" hidden style="font-size:9px">
+                      Barra de Dominação
+                      <select id="debugBossLabResourceTarget">
+                        <option value="human">Biel</option>
+                        <option value="bot">BOT</option>
+                      </select>
+                    </label>
+                    <div class="debug-boss-lab-actions">
+                      <button id="debugBossLabResourceMinus" type="button">− passo</button>
+                      <button id="debugBossLabResourcePlus" type="button">+ passo</button>
+                      <button id="debugBossLabResourceNear" type="button">Quase cheio</button>
+                      <button id="debugBossLabResourceZero" type="button">Zerar</button>
+                    </div>
+                  </div>
+
+                  <fieldset id="debugBossLabCombat" hidden style="flex-direction:column;gap:6px;padding:8px;border:1px solid #64748b;border-radius:8px">
+                    <legend>Auxiliares</legend>
+                    <span id="debugBossLabCombatInfo" style="font-size:10px">Prepare este chefe para ajustar.</span>
+                    <label>Auxiliar <select id="debugBossLabCombatEntity"></select></label>
+                    <label>Estado <select id="debugBossLabCombatStatus"></select></label>
+                    <label>Vida <input id="debugBossLabCombatHp" type="number" min="1" step="1" /></label>
+                    <div id="debugBossLabCombatModifiers">
+                      <label><input id="debugBossLabCombatMutated" type="checkbox" /> Mutado</label>
+                      <label><input id="debugBossLabCombatReinforced" type="checkbox" /> Reforçado</label>
+                    </div>
+                    <button id="debugBossLabCombatApply" type="button">Aplicar no auxiliar</button>
+                    <div id="debugBossLabZombieActions" hidden>
+                      <label>Jogador <select id="debugBossLabZombiePlayer"></select></label>
+                      <label hidden><input id="debugBossLabZombiePrepareHeal" type="checkbox" checked /> Preparar ferimento para testar cura</label>
+                      <button id="debugBossLabZombiePassive" type="button">Testar passiva</button>
+                      <button id="debugBossLabDaughterPrepare" type="button" hidden>Preparar passiva da filha</button>
+                      <button id="debugBossLabZombieObjective" type="button" hidden>Resolver objetivo atual</button>
+                      <small id="debugBossLabZombieHint">Use os efeitos na partida de teste, sem avançar a rodada.</small>
+                    </div>
+                  </fieldset>
+
+                </div>
+              </details>
+
+              <details id="debugBossLabAdvanced" class="debug-boss-lab-section">
+                <summary>Testes avançados</summary>
+                <div class="debug-boss-lab-group">
+                  <label>
+                    Cenário técnico
+                    <select id="debugBossLabVariant"></select>
+                  </label>
+                  <div class="debug-boss-lab-actions">
+                    <button id="debugBossLabUndo" type="button">Voltar</button>
+                    <button id="debugBossLabReset" type="button">Resetar cenário</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </details>
 
           <div id="debugFriendControls" hidden>
             <div style="display:flex;gap:6px">
@@ -576,90 +707,6 @@
             </select>
           </label>
 
-          <details id="debugBossLab" class="debug-boss-lab">
-            <summary>Laboratorio de Chefes</summary>
-            <div class="debug-boss-lab-body">
-              <label>
-                Chefe
-                <select id="debugBossLabBoss"></select>
-              </label>
-              <label>
-                Fase da habilidade
-                <select id="debugBossLabPhase"></select>
-              </label>
-              <label>
-                Habilidade
-                <select id="debugBossLabAbility"></select>
-              </label>
-              <div id="debugBossLabTechnical" class="debug-boss-lab-technical"></div>
-              <label id="debugBossLabTargetRow">
-                Alvo
-                <select id="debugBossLabTarget"></select>
-              </label>
-              <div id="debugBossLabError" class="debug-boss-lab-error" role="status"></div>
-              <button id="debugBossLabPrepare" type="button" class="debug-boss-lab-primary">Preparar habilidade</button>
-
-              <div id="debugBossLabResource" style="display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(250,204,21,.28);border-radius:8px;background:rgba(15,23,42,.55)">
-                <strong style="font-size:10px;color:#facc15;text-transform:uppercase">Recurso do chefe</strong>
-                <span id="debugBossLabResourceValue" style="font-size:10px;color:#e5e7eb">Prepare um chefe para ajustar.</span>
-                <label id="debugBossLabResourceTargetRow" hidden style="font-size:9px">
-                  Barra de Dominação
-                  <select id="debugBossLabResourceTarget">
-                    <option value="human">Biel</option>
-                    <option value="bot">BOT</option>
-                  </select>
-                </label>
-                <div class="debug-boss-lab-actions">
-                  <button id="debugBossLabResourceMinus" type="button">− passo</button>
-                  <button id="debugBossLabResourcePlus" type="button">+ passo</button>
-                  <button id="debugBossLabResourceNear" type="button">Quase cheio</button>
-                  <button id="debugBossLabResourceZero" type="button">Zerar</button>
-                </div>
-              </div>
-
-              <fieldset id="debugBossLabCombat" hidden style="flex-direction:column;gap:6px;padding:8px;border:1px solid #64748b;border-radius:8px">
-                <legend>Auxiliares — ajuste manual de teste</legend>
-                <span id="debugBossLabCombatInfo" style="font-size:10px">Prepare este chefe para ajustar.</span>
-                <label>Auxiliar <select id="debugBossLabCombatEntity"></select></label>
-                <label>Estado <select id="debugBossLabCombatStatus"></select></label>
-                <label>Vida <input id="debugBossLabCombatHp" type="number" min="1" step="1" /></label>
-                <div id="debugBossLabCombatModifiers">
-                  <label><input id="debugBossLabCombatMutated" type="checkbox" /> Mutado</label>
-                  <label><input id="debugBossLabCombatReinforced" type="checkbox" /> Reforçado</label>
-                </div>
-                <button id="debugBossLabCombatApply" type="button">Aplicar no auxiliar</button>
-                <div id="debugBossLabZombieActions" hidden>
-                  <label>Jogador <select id="debugBossLabZombiePlayer"></select></label>
-                  <label hidden><input id="debugBossLabZombiePrepareHeal" type="checkbox" checked /> Preparar ferimento para testar cura</label>
-                  <button id="debugBossLabZombiePassive" type="button">Testar passiva</button>
-                  <button id="debugBossLabDaughterPrepare" type="button" hidden>Preparar passiva da filha</button>
-                  <button id="debugBossLabZombieObjective" type="button" hidden>Resolver objetivo atual</button>
-                  <small id="debugBossLabZombieHint">Use os efeitos na partida de teste, sem avançar a rodada.</small>
-                </div>
-              </fieldset>
-
-              <div class="debug-boss-lab-actions">
-                <button id="debugBossLabBotSuccess" type="button">BOT: executar sucesso</button>
-                <button id="debugBossLabBotFailure" type="button">BOT: executar falha</button>
-              </div>
-
-              <details id="debugBossLabAdvanced">
-                <summary style="font-size:10px;cursor:pointer;color:#cbd5e1">Testes avancados</summary>
-                <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
-                  <label>
-                    Cenario tecnico
-                    <select id="debugBossLabVariant"></select>
-                  </label>
-                  <div class="debug-boss-lab-actions">
-                    <button id="debugBossLabUndo" type="button">Voltar</button>
-                    <button id="debugBossLabReset" type="button">Resetar cenario</button>
-                  </div>
-                </div>
-              </details>
-              <!-- <pre id="debugBossLabInstructions" class="debug-boss-lab-report">Selecione uma habilidade e prepare o cenario.</pre>
-              <pre id="debugBossLabObserved" class="debug-boss-lab-report debug-boss-lab-observed"></pre> -->
-            </div>
-          </details>
 
           <div style="border-top: 1px dashed rgba(255, 255, 255, 0.2); margin-top: 4px; padding-top: 6px; display: flex; flex-direction: column; gap: 6px">
             <button onclick="debugRestartGame()" style="font-size: 10px; padding: 6px; background: #7c3aed; font-weight: bold">🔄 Reiniciar Partida</button>
@@ -700,6 +747,15 @@
               <button id="ambientMusicToggle" class="ambient-toggle" type="button" onclick="toggleTableAmbientMusic()" title="Som completo. Clique para desligar somente a música." aria-label="Som completo. Clique para desligar somente a música." style="margin-right: 5px">
                 <span id="ambientMusicIcon">&#128266;</span>
               </button>
+              <details id="bossVoiceControl" class="boss-voice-control">
+                <summary class="ambient-toggle" title="Volume das vozes dos chefes" aria-label="Volume das vozes dos chefes">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12v2m4-6v10m5-15v18m5-13v10m4-6v2"/></svg>
+                </summary>
+                <div class="boss-voice-panel">
+                  <label for="bossVoiceVolume">Vozes dos chefes <output id="bossVoiceVolumeValue" for="bossVoiceVolume">100%</output></label>
+                  <input id="bossVoiceVolume" type="range" min="0" max="100" step="1" value="100">
+                </div>
+              </details>
               <div class="morto-area">
                 <div id="mortoSlot0" class="morto-container" title="Morto Time 1">
                   <div class="morto-card-back"></div>
@@ -794,13 +850,12 @@
               </div>
               <em id="bossIntentProgress"></em>
             </div>
-            <div id="bossDialoguePresentation" class="boss-dialogue-presentation" style="display: none" aria-live="assertive">
+            <div id="bossDialoguePresentation" class="boss-dialogue-presentation" aria-live="polite">
               <span id="bossDialogueType">O CHEFE DIZ</span>
-              <strong id="bossDialogueName"></strong>
               <b id="bossDialogueSpeech"></b>
-              <small id="bossDialogueConsequence"></small>
+              <b id="bossDamageReaction" hidden></b>
+              <div id="bossDialogueReactions"></div>
             </div>
-            <div id="bossDamageReaction" class="boss-dialogue-presentation boss-damage-reaction" style="display: none" aria-live="polite"></div>
             <details id="bossBattleDetails" class="boss-battle-details" aria-label="Detalhes da batalha">
               <summary>
                 <span aria-hidden="true">✦</span>

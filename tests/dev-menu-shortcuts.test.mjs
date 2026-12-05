@@ -62,13 +62,17 @@ test('exit DevTools is attached outside menu/game screens and removes debug URL 
 
 test('local development never loads production auth, and X only minimizes the panel', async () => {
   const source = app.slice(app.indexOf('const isLocalDevelopment ='), app.indexOf('window.debugSetTableTheme ='));
-  const elements = { debugPanel: { style: {} }, debugMiniBtn: { style: {} } };
-  const context = { isDebugMode: false, window: { location: { hostname: 'localhost' } }, document: { getElementById: id => elements[id] } };
+  let cancelled = 0, paused = 0;
+  const elements = { debugPanel: { style: {} }, debugMiniBtn: { style: {} }, debugBossVoiceAudio: { pause() { paused++; } } };
+  const context = { isDebugMode: false, window: { location: { hostname: 'localhost' } }, document: { getElementById: id => elements[id] },
+    bossImmersionLab: { cancel() { cancelled++; } } };
   await vm.runInNewContext(`(async () => { ${source} })()`, context);
   assert.equal(context.isDebugMode, true);
   context.window.toggleDebugPanel(false);
   assert.equal(elements.debugPanel.style.display, 'none');
   assert.equal(elements.debugMiniBtn.style.display, 'block');
+  assert.equal(cancelled, 1);
+  assert.equal(paused, 1);
   assert.equal(context.isDebugMode, true);
   context.window.toggleDebugPanel(true);
   assert.equal(elements.debugPanel.style.display, 'flex');

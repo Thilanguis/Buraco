@@ -178,15 +178,18 @@ body[data-boss-id='dimitrescu'] .boss-blood-meter .boss-meter-track {
     inset 0 0 9px rgba(83, 7, 17, 0.42),
     0 0 0 1px rgba(22, 1, 5, 0.66);
 }
-body[data-boss-id='dimitrescu'] .boss-blood-meter .boss-meter-track > span {
-  position: relative;
-  overflow: visible;
-  border-radius: 5px 2px 2px 5px;
-  background:
+:where(.boss-blood-meter, .boss-immersion-lady-final) {
+  --dimitrescu-blood-texture:
     radial-gradient(circle, rgba(255, 226, 228, 0.18) 0 1.4px, transparent 2.2px) 7px 2px / 37px 13px repeat-x,
     radial-gradient(circle, rgba(255, 190, 196, 0.12) 0 1.8px, transparent 2.8px) 21px 7px / 53px 17px repeat-x,
     radial-gradient(ellipse, rgba(255, 238, 239, 0.1) 0 2px, transparent 3.4px) 4px 4px / 71px 19px repeat-x,
     linear-gradient(180deg, #ff5a66 0%, #f2263d 22%, #d80d2a 55%, #8f0018 100%);
+}
+body[data-boss-id='dimitrescu'] .boss-blood-meter .boss-meter-track > span {
+  position: relative;
+  overflow: visible;
+  border-radius: 5px 2px 2px 5px;
+  background: var(--dimitrescu-blood-texture);
   box-shadow:
     inset 0 2px 0 rgba(255, 245, 246, 0.42),
     inset 0 -5px 6px rgba(74, 0, 12, 0.46),

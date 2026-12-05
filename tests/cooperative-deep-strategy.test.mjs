@@ -1,6 +1,7 @@
 import test from'node:test';import assert from'node:assert/strict';
 import{scenario,card}from'./boss-cooperative-fixture.mjs';
 import{fixtureEngine}from'./boss-cooperative-fixture.mjs';import{BossBuracoBot}from'../boss-bot.js';import{readFileSync}from'node:fs';
+import{activateBossSpecial,getBossSpecialUseStatus}from'../js/boss/boss-engine.js';
 import{bossSupplementalMoves,bossFinalNaturalMoves,planBossTurn,knownNaturalDevelopment,inspectCooperativeSpecial,auditCooperativeDecision,rankBossDiscards}from'../js/boss/boss-bot-strategy.js';
 const run=(p,rs,suit='♣')=>rs.map((r,i)=>card(p+i,r,suit)),ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 test('Existing boards cannot consume the reserved new-sequence checks',()=>{
@@ -25,8 +26,22 @@ test('Persistent dead reflection is not valued as a usable Joker',()=>{
  assert.equal(rankBossDiscards(s,0)[0].cardId,'dead');
 });
 for(const bossId of ['banker','dominadora','matriarca_esmeralda','nehelenia','nemesis','dimitrescu'])test(`Special ${bossId}: canonical human-only requirement is not bypassed`,()=>{
- const s=scenario({bossId});s.boss.cooperativeSpecial.points=200;s.discard=run('pile',['3','4','5','6','7']);const before=JSON.stringify(s);
- const d=inspectCooperativeSpecial(s,0);assert.equal(d.automaticAllowed,false);assert.ok(d.choices.every(c=>c.message.includes('humano')));assert.equal(JSON.stringify(s),before);
+ const s=scenario({bossId});s.boss.cooperativeSpecial.points=100;s.discard=run('pile',['3','4','5','6','7']);
+ const actor=s.players[0], partner=s.players[1];
+ actor.isBot=true;actor.name='BOT de teste';partner.isBot=false;partner.name='Pessoa de teste';
+ const before=JSON.stringify(s);
+ const d=inspectCooperativeSpecial(s,0);
+ assert.equal(d.automaticAllowed,false);assert.equal(d.choices.length,2);
+ assert.equal(JSON.stringify(s),before);
+ for(const {recipientId,allowed} of d.choices){
+  assert.equal(allowed,false);
+  const simulation=structuredClone(s);
+  assert.equal(activateBossSpecial(simulation,{actorId:actor.id,recipientId}),null);
+  assert.equal(simulation.boss.cooperativeSpecial.points,100);
+  assert.deepEqual(simulation.discard,s.discard);
+ }
+ assert.equal(getBossSpecialUseStatus(structuredClone(s),{actorId:partner.id,recipientId:partner.id}).allowed,true);
+ assert.equal(getBossSpecialUseStatus(structuredClone(s),{actorId:partner.id,recipientId:actor.id}).allowed,false);
 });
 test('Bounded auditor distinguishes missed positive extension from illegal action',async()=>{
  const s=scenario();s.teams[0].melds=[run('base',ranks.slice(0,8))];s.players[0].hand=[card('nine','9','♣'),card('keep'),card('spare','J','♥')];

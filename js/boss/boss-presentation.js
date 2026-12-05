@@ -336,10 +336,11 @@ export function buildBossFinalPresentation(gameState) {
   const playersWon = Boolean(result?.victory);
   const finalDanger = getBossFinalDangerPresentation(boss?.id, gameState);
   const finalStrike = [...(boss?.eventLog || [])].reverse().find((entry) => entry.type === 'finalStrike');
+  const phase = Math.max(1, Number(boss?.phase) || 1);
   return {
     outcome: playersWon ? 'VITÓRIA' : 'DERROTA',
     bossName: definition?.name || 'Chefe da Mesa',
-    portrait: definition?.phasePortraits?.[Math.max(1, Number(boss?.phase) || 1)] || definition?.portrait || '',
+    portrait: definition?.phasePortraits?.[phase] || definition?.portrait || '',
     reason: result?.detail || (playersWon ? 'O chefe foi derrotado.' : 'A equipe foi derrotada.'),
     speech: definition?.finalSpeeches?.[playersWon ? 'victory' : 'defeat'] || '',
     hp: `${Math.max(0, boss?.hp || 0)} / ${boss?.maxHp || 0}`,

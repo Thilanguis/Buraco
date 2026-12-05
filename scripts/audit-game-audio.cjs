@@ -16,6 +16,12 @@ const root = path.join(__dirname, '..');
   }
   for (const [theme, audio] of Object.entries(config.DECK_MOVE_SFX)) add(`movimento/${theme}`, audio);
   for (const [boss, sounds] of Object.entries(config.BOSS_SFX)) for (const [kind, audio] of Object.entries(sounds)) add(`${boss}/${kind}`, audio);
+  const { AUDIO_BALANCE } = await import(pathToFileURL(path.join(root, 'js/audio-balance.js')));
+  for (const [src, balance] of Object.entries(AUDIO_BALANCE)) {
+    if (src.startsWith('assets/sfx/boss-effects/') || src.startsWith('assets/sfx/boss-voices/')) {
+      entries.push({ label: `imersao/${src.split('/').slice(-2).join('/')}`, src, gain: balance.gain });
+    }
+  }
   for (const key of ['sfxCardMove', 'sfxMyTurn', 'sfxSearch', 'sfxSteal', 'sfxHeartbeat']) add(key, config[key]);
   for (const name of ['entrada', 'saida', 'turno-extra']) add(`amiga/${name}`, { src: `assets/sfx/amiga-${name}.mp3`, volume: .9 });
   const { FRIEND_EXTRA_TURN_MP3 } = await import(pathToFileURL(path.join(root, 'js/game/domination-friend-sound.js')));

@@ -1,0 +1,425 @@
+.boss-immersion-cinematic { --scene-color: #e2b675; }
+.boss-immersion-cinematic[data-boss="dominadora"] { --scene-color: #e49bbe; }
+.boss-immersion-cinematic[data-boss="matriarca_esmeralda"] { --scene-color: #a4d298; }
+.boss-immersion-cinematic[data-boss="dimitrescu"] { --scene-color: #de9e90; }
+.boss-immersion-cinematic[data-boss="nehelenia"] { --scene-color: #beadff; }
+.boss-immersion-cinematic[data-boss="nemesis"] { --scene-color: #bbcf87; }
+
+.boss-immersion-cinematic {
+  position: fixed;
+  z-index: 2147483647;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  isolation: isolate;
+  background: #08060ad4;
+  color: #fff6e9;
+  pointer-events: none;
+  animation: boss-immersion-stage 2.9s ease-out both;
+}
+.boss-immersion-frame {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(89vw, 52rem);
+  min-height: min(52vh, 18rem);
+  max-height: 82vh;
+  padding: clamp(1rem, 3vw, 2rem);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--scene-color) 23%, #171119), #100c13 75%);
+  border: 1px solid var(--scene-color);
+  border-radius: 12px;
+  box-shadow: 0 18px 70px #000d, 0 0 32px color-mix(in srgb, var(--scene-color) 18%, transparent);
+}
+.boss-immersion-art {
+  grid-area: 1 / 1;
+  position: relative;
+  align-self: center;
+  width: 100%;
+}
+.boss-immersion-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(48vh, 31rem);
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 8px 22px #0008);
+  animation: boss-immersion-frame-in .82s cubic-bezier(.23,.68,.31,1) both;
+}
+.boss-immersion-title, .boss-immersion-caption, .boss-immersion-skip { position: relative; z-index: 2; }
+.boss-immersion-title {
+  margin-top: .65rem;
+  font-size: clamp(1.07rem, 3vw, 1.9rem);
+  color: var(--scene-color);
+}
+.boss-immersion-caption { margin: .4rem 0 .7rem; line-height: 1.35; font-size: clamp(.85rem, 1.8vw, 1.16rem); }
+.boss-immersion-skip {
+  pointer-events: auto;
+  min-height: 40px;
+  padding: .4rem .8rem;
+  background: #18121c;
+  color: #fff3e0;
+  border: 1px solid var(--scene-color);
+  border-radius: 6px;
+}
+.boss-immersion-skip:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.boss-immersion-no-art .boss-immersion-art { visibility: hidden; }
+.boss-immersion-motif { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.boss-immersion-fragment {
+  position: absolute;
+  left: calc(16% + var(--i) * 9%);
+  top: calc(32% + mod(var(--i), 3) * 11%);
+  display: block;
+  width: clamp(.55rem, 2.2vw, 1.7rem);
+  height: clamp(.62rem, 2.6vw, 1.8rem);
+  background: color-mix(in srgb, var(--scene-color) 70%, transparent);
+  opacity: 0;
+  --drop: clamp(5rem, 22vh, 12rem);
+  animation: boss-immersion-fragment 1.33s calc(1.08s + var(--i) * 45ms) ease-in both;
+}
+[data-boss="banker"] .boss-immersion-fragment { border-radius: 50%; border: 2px double #ffe0a1; }
+[data-boss="banker"] .boss-immersion-fragment:nth-child(odd) { border-radius: 0; border: 0; background: #efe0c3; clip-path: polygon(0 6%, 98% 0, 83% 90%, 7% 100%, 15% 58%); }
+[data-boss="dominadora"] .boss-immersion-fragment { border: 3px double #f0b9d4; border-radius: 55%; background: transparent; }
+[data-boss="matriarca_esmeralda"] .boss-immersion-fragment { border-radius: 100% 0 100% 10%; --drop: -13vh; }
+[data-boss="dimitrescu"] .boss-immersion-fragment { background: #b7afa1; clip-path: polygon(35% 0, 80% 19%, 100% 81%, 11% 92%, 0 40%); }
+[data-boss="nehelenia"] .boss-immersion-fragment { width: clamp(1.1rem, 5vw, 3.5rem); height: 3rem; clip-path: polygon(0 0, 100% 28%, 37% 100%); }
+[data-boss="nemesis"] .boss-immersion-fragment { width: 18%; height: 20%; border-radius: 50%; background: #242222; filter: blur(16px); --drop: -8vh; }
+.boss-immersion-cinematic[data-outcome="victory"] .boss-immersion-fragment { --drop: -5vh; animation-direction: reverse; }
+.boss-immersion-cinematic[data-static="true"] { animation: boss-immersion-notice .22s ease-out both; }
+.boss-immersion-cinematic[data-static="true"] :is(.boss-immersion-portrait,.boss-immersion-motif)::before,
+.boss-immersion-cinematic[data-static="true"] .boss-immersion-portrait { animation: none; }
+@keyframes boss-immersion-stage {
+  0%, 100% { opacity: 0; }
+  13%, 86% { opacity: 1; }
+}
+@keyframes boss-immersion-frame-in {
+  from { transform: scale(.89); opacity: .4; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes boss-immersion-fragment {
+  16% { opacity: .78; }
+  to { opacity: 0; transform: translate(calc((var(--i) - 3.5) * 28px), var(--drop)) rotate(calc((var(--i) - 3.5) * 56deg)); }
+}
+@keyframes boss-immersion-crack {
+  from { opacity: 0; transform: scale(.65); }
+  30% { opacity: .7; transform: none; }
+  to { opacity: .06; }
+}
+@media (max-height: 480px) {
+  .boss-immersion-frame { padding: .5rem; }
+  .boss-immersion-portrait { max-height: 45vh; }
+}
+@media (max-width: 600px) { .boss-immersion-frame { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .boss-immersion-cinematic, .boss-immersion-cinematic * { animation: none !important; }
+}
+.boss-immersion-hit {
+  position: fixed;
+  z-index: 10036;
+  pointer-events: none;
+  border-radius: 7px;
+  border: 2px solid var(--scene-color, #e2b675);
+  box-shadow: inset 0 0 16px var(--scene-color, #e2b675);
+  animation: boss-immersion-hit .75s ease-out both;
+}
+.boss-immersion-hit[data-boss="dominadora"] { --scene-color: #d997b8; border-style: double; border-width: 4px; }
+.boss-immersion-hit[data-boss="matriarca_esmeralda"] { --scene-color: #a5ce7e; border-radius: 32% 28% 23% 27%; }
+.boss-immersion-hit[data-boss="dimitrescu"] { --scene-color: #c86a69; }
+.boss-immersion-hit[data-boss="nehelenia"] { --scene-color: #9d91e7; border-style: dashed; }
+.boss-immersion-hit[data-boss="nemesis"] { --scene-color: #b6c776; }
+.boss-immersion-hit[data-cue="killed"] { --scene-color: #a6a493; }
+.boss-immersion-hit[data-cue="revive"] { animation: boss-immersion-rise .9s ease-out both; }
+.boss-immersion-hit[data-cue="repel"] { animation: boss-immersion-retreat .62s ease-out both; }
+.boss-immersion-hit[data-cue="killed"] { animation: boss-immersion-extinguish .9s ease-out both; }
+.boss-immersion-hit[data-cue="release"] { animation: boss-immersion-unbind .85s ease-out both; }
+.boss-immersion-hit[data-cue="hurt-real"] { animation: boss-immersion-pain .48s ease-out both; }
+.boss-immersion-hit[data-cue="hurt-asas"] {
+  border-width: 3px;
+  animation: boss-immersion-pain .72s ease-out both;
+}
+@keyframes boss-immersion-pain {
+  0% { opacity: .93; transform: translateX(-1%) scale(1.01); }
+  24% { transform: translateX(.8%); }
+  56% { opacity: .42; transform: none; }
+  to { opacity: 0; }
+}
+.boss-immersion-hit:is([data-cue="nemesis-repel"],[data-cue="nemesis-killed"]) {
+  box-shadow: inset 0 0 34px #a6b772, 0 0 18px #74903975;
+  background: radial-gradient(ellipse, #acbe6a11 20%, #40531855 100%);
+  animation: boss-immersion-growl .45s .23s ease-out forwards;
+  opacity: 0;
+}
+.boss-immersion-hit[data-cue="nemesis-killed"] {
+  --scene-color: #cf8a55;
+  box-shadow: inset 0 0 48px #ba6e43, 0 0 25px #ae634f80;
+  animation-duration: .65s;
+  animation-delay: .48s;
+}
+@keyframes boss-immersion-hit { from { opacity: .85; } to { opacity: 0; transform: scale(1.035); } }
+@keyframes boss-immersion-rise {
+  0% { opacity: .85; clip-path: inset(90% 0 0); }
+  65% { opacity: .6; clip-path: inset(0); }
+  100% { opacity: 0; }
+}
+@keyframes boss-immersion-retreat {
+  0% { opacity: .8; }
+  to { opacity: 0; transform: translateX(12%) scale(.84); }
+}
+@keyframes boss-immersion-extinguish {
+  0% { opacity: .92; background: #b6a99c40; }
+  25% { transform: translateY(4%) scale(.98); }
+  to { opacity: 0; transform: translateY(11%) scale(.94); }
+}
+@keyframes boss-immersion-unbind {
+  from { opacity: .8; clip-path: inset(0); }
+  to { opacity: 0; clip-path: inset(0 48%); transform: scale(1.1); }
+}
+@keyframes boss-immersion-growl {
+  0% { opacity: .85; transform: translateX(-2%); }
+  20% { transform: translateX(2%) scale(1.015); }
+  45% { transform: translateX(-.7%); }
+  to { opacity: 0; transform: none; }
+}
+
+/* Terminal choreography. Each sound starts at the corresponding cut, impact or fracture. */
+.boss-immersion-cinematic[data-static="true"] .boss-immersion-art::after { display: none; }
+.boss-immersion-cinematic[data-boss="banker"][data-outcome="fall"][data-static="false"] .boss-immersion-portrait {
+  animation: boss-immersion-frame-in .62s ease-out both, boss-immersion-banker 1.58s var(--scene-impact) both;
+}
+.boss-immersion-contract {
+  position: absolute;
+  inset: auto auto 13% 50%;
+  translate: -50% 0;
+  width: clamp(7rem, 19vw, 13rem);
+  height: clamp(4rem, 11vw, 7rem);
+  rotate: -9deg;
+}
+.boss-immersion-contract i {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#0000 0 11%,#79604644 11% 13%,#0000 13% 15%) #e6ca96;
+  clip-path: polygon(0 0, 61% 0, 54% 29%, 59% 48%, 46% 71%, 49% 100%, 0 100%);
+  animation: boss-immersion-paper 1.25s var(--scene-impact) both;
+}
+.boss-immersion-contract i:nth-child(2) {
+  --tear-x: 39%; --tear-rotate: 18deg;
+  clip-path: polygon(61% 0, 100% 0, 100% 100%, 49% 100%, 46% 71%, 59% 48%, 54% 29%);
+}
+.boss-immersion-contract b {
+  position: absolute;
+  inset: 25% auto auto 50%;
+  translate: -50% 0;
+  padding: .2em .4em;
+  background: #f2dbaf;
+  border: .16em double #742516;
+  border-radius: .16em;
+  color: #742516;
+  font-size: clamp(.85rem,2.7vw,1.55rem);
+  rotate: -11deg;
+  animation: boss-immersion-stamp .92s calc(var(--scene-impact) + 470ms) both;
+}
+.boss-immersion-cinematic[data-boss="banker"][data-outcome="fall"] .boss-immersion-fragment {
+  border-radius: 50%; border: 2px double #ffe0a1; background: #a27635;
+  clip-path: none; animation-delay: calc(var(--scene-impact) + 110ms + var(--i) * 40ms);
+}
+@keyframes boss-immersion-banker {
+  22% { transform: translateX(-1%) rotate(-1deg); filter: brightness(1.22); }
+  42% { transform: skewX(-3deg) scale(.94); }
+  to { transform: translateY(12%) scale(.82); filter: brightness(.39) saturate(.45); opacity: 0; }
+}
+@keyframes boss-immersion-paper {
+  0% { opacity: 0; transform: translateY(-30%); }
+  18% { opacity: 1; transform: none; }
+  62% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tear-x,-40%),67%) rotate(var(--tear-rotate,-21deg)); }
+}
+@keyframes boss-immersion-stamp {
+  0% { opacity: 0; transform: scale(1.6); }
+  12%, 77% { opacity: 1; transform: scale(1); }
+  to { opacity: 0; }
+}
+.boss-immersion-cinematic[data-boss="dominadora"][data-outcome="fall"][data-static="false"] .boss-immersion-portrait {
+  animation: boss-immersion-frame-in .7s ease-out both, boss-immersion-dominadora 1.42s var(--scene-impact) both;
+}
+.boss-immersion-chain {
+  position: absolute;
+  inset: 35% 50% auto 3%;
+  height: clamp(.65rem, 2vw, 1.3rem);
+  transform-origin: left;
+  background: radial-gradient(ellipse at center,#0000 40%,#e4b7c7 43% 53%,#553047 57% 68%,#0000 71%) 0 / 1.25em 100% repeat-x;
+  rotate: 9deg;
+  animation: boss-immersion-chain 1.56s calc(var(--scene-impact) - 470ms) both;
+}
+.boss-immersion-chain:last-child {
+  inset: 35% 3% auto 50%; transform-origin: right; rotate: -9deg; --recoil-x: 29%; --recoil-angle: 24deg;
+}
+@keyframes boss-immersion-chain {
+  0% { opacity: 0; transform: scaleX(.87) translateY(28%); }
+  28% { opacity: 1; transform: scaleX(1.04); }
+  35% { filter: brightness(1.8); }
+  to { opacity: 0; transform: translate(var(--recoil-x,-29%),48%) rotate(var(--recoil-angle,-24deg)); }
+}
+@keyframes boss-immersion-dominadora {
+  20% { transform: translateY(-6%) scale(1.05); filter: saturate(1.3) brightness(1.13); }
+  52% { transform: translateX(-3%) rotate(-4deg) scale(.99); }
+  to { transform: translateX(-10%) rotate(-8deg) scale(.93); filter: brightness(.42); opacity: 0; }
+}
+.boss-immersion-cinematic[data-boss="matriarca_esmeralda"][data-outcome="fall"][data-static="false"] .boss-immersion-portrait {
+  transform-origin: 50% 96%;
+  animation: boss-immersion-frame-in .66s ease-out both, boss-immersion-matriarch 1.95s calc(var(--scene-impact) - 470ms) both;
+}
+.boss-immersion-cinematic[data-boss="matriarca_esmeralda"][data-outcome="fall"] .boss-immersion-fragment {
+  background: #927149; animation-delay: calc(var(--scene-impact) + var(--i) * 58ms);
+}
+@keyframes boss-immersion-matriarch {
+  25% { filter: saturate(.64) sepia(.28); }
+  58% { transform: skewX(-2deg) scaleY(.98); filter: sepia(.67) saturate(.57) brightness(.7); }
+  to { opacity: 0; transform: skewX(4deg) scale(.97,.91); filter: sepia(.82) brightness(.49); }
+}
+.boss-immersion-shard {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@keyframes boss-immersion-lady-base { to { opacity: 0; } }
+
+.boss-immersion-lady-final .boss-immersion-frame {
+  background: radial-gradient(ellipse at 50% 30%, #3e131d 0%, #1d0b14 53%, #100c13 85%);
+}
+.boss-immersion-cinematic.boss-immersion-lady-final[data-static="false"] .boss-immersion-portrait {
+  animation: boss-immersion-frame-in .6s ease-out both, boss-immersion-lady-collapse .56s var(--scene-impact) linear both;
+}
+.boss-immersion-cinematic.boss-immersion-lady-final[data-static="false"] .boss-immersion-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(116deg, #665f57, #ddd0bc 47%, #9b8c7c 64%, #544b45);
+  clip-path: polygon(55% 0, 52% 20%, 54% 31%, 50% 43%, 53% 50%, 66% 45%, 70% 37%, 83% 29%, 71% 38%, 67% 46%, 54% 51%, 58% 63%, 55% 74%, 59% 88%, 58% 100%, 58% 88%, 54% 74%, 57% 63%, 53% 52%, 44% 56%, 37% 68%, 25% 69%, 17% 83%, 24% 68%, 36% 67%, 43% 55%, 52% 51%, 49% 43%, 53% 31%, 51% 20%);
+  animation: boss-immersion-crack 1.6s calc(var(--scene-impact) + 235ms) ease-out both;
+}
+.boss-immersion-lady-final .boss-immersion-fragment {
+  --drop: 10vh;
+  background: #b8a99c;
+  width: clamp(.2rem, 1vw, .7rem);
+  height: clamp(.25rem, 1.3vw, .8rem);
+  animation-delay: calc(var(--scene-impact) + 470ms + var(--i) * 26ms);
+}
+.boss-immersion-lady-debris {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: grayscale(1) contrast(1.23) brightness(.82);
+  opacity: 0;
+  animation: boss-immersion-lady-debris .98s calc(var(--scene-impact) + 550ms) ease-in forwards;
+}
+.boss-immersion-lady-debris[data-part="left"] {
+  clip-path: polygon(0 0, 45% 0, 35% 35%, 44% 57%, 31% 100%, 0 100%);
+  --fall-x: -8%; --fall-angle: -8deg; --fall-y: 26%;
+}
+.boss-immersion-lady-debris[data-part="right"] {
+  clip-path: polygon(59% 0, 100% 0, 100% 100%, 68% 100%, 58% 66%, 66% 42%);
+  --fall-x: 9%; --fall-angle: 9deg; --fall-y: 22%;
+}
+.boss-immersion-lady-debris[data-part="center"] {
+  clip-path: polygon(45% 0, 59% 0, 66% 42%, 58% 66%, 68% 100%, 31% 100%, 44% 57%, 35% 35%);
+  --fall-x: -1%; --fall-angle: -3deg; --fall-y: 34%;
+}
+.boss-immersion-lady-blood {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 7% 15% at 48% 53%, #36030de8, #780d29d4 55%, transparent 100%),
+    radial-gradient(ellipse 5% 20% at 53% 52%, #66071edb, #8e14324d 67%, transparent 100%),
+    radial-gradient(ellipse 13% 22% at 50% 54%, #59051be6, #680c226b 44%, transparent 100%);
+  animation: boss-immersion-lady-blood .75s var(--scene-impact) ease-out both;
+}
+.boss-immersion-lady-blood::before {
+  content: '';
+  position: absolute;
+  inset: 34% 38% 23%;
+  background: var(--dimitrescu-blood-texture);
+  filter: brightness(.65) saturate(.86);
+  mask-image: radial-gradient(ellipse at 45% 52%, #000 12%, #000a 36%, transparent 69%);
+}
+.boss-immersion-lady-drop {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: clamp(3px, .78vw, 12px);
+  height: clamp(6px, 1.5vw, 22px);
+  background: radial-gradient(ellipse at 33% 27%, #d47d88 0%, #8d1934 17%, #59091f 52%, #210610 100%);
+  border-radius: 65% 35% 57% 43% / 72% 65% 35% 28%;
+  --drop-x: calc((var(--i) - 3.5) * clamp(13px, 3.5vw, 48px));
+  --drop-y: -65px;
+  animation: boss-immersion-lady-drop .72s calc(var(--scene-impact) + var(--i) * 8ms) ease-out both;
+}
+.boss-immersion-lady-drop:nth-child(even) { --drop-y: -30px; }
+@keyframes boss-immersion-lady-collapse {
+  0% { filter: grayscale(0) brightness(1) contrast(1); }
+  15% { transform: translateY(-2%) rotate(-1deg) scale(1.035); filter: grayscale(0) brightness(.82) contrast(1.18); }
+  40% { transform: translateY(1%) rotate(.6deg); filter: grayscale(.3) brightness(.96) contrast(1.17); }
+  90% { opacity: 1; transform: none; filter: grayscale(1) brightness(.82) contrast(1.23); }
+  to { opacity: 0; transform: none; filter: grayscale(1) brightness(.82) contrast(1.23); }
+}
+@keyframes boss-immersion-lady-debris {
+  0% { opacity: 1; transform: none; }
+  36% { opacity: .93; }
+  to { opacity: 0; transform: translate(var(--fall-x), var(--fall-y)) rotate(var(--fall-angle)); filter: grayscale(1) brightness(.42) blur(2px); }
+}
+@keyframes boss-immersion-lady-blood {
+  0% { opacity: 0; transform: scale(.35); }
+  24% { opacity: .95; }
+  62% { opacity: .6; }
+  to { opacity: 0; transform: scale(1.16); }
+}
+@keyframes boss-immersion-lady-drop {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-40deg) scale(.45); }
+  20% { opacity: .96; }
+  57% { transform: translate(var(--drop-x), var(--drop-y)) rotate(42deg); }
+  to { opacity: 0; transform: translate(calc(var(--drop-x) * 1.18), 35px) rotate(95deg) scale(.65); }
+}
+
+.boss-immersion-shard {
+  opacity: 0;
+  animation: boss-immersion-shatter 1.33s var(--scene-impact) forwards;
+}
+.boss-immersion-shard:nth-child(2) { clip-path: polygon(0 0,46% 0,36% 25%,52% 48%,0 38%); --shard-x: -12%; --shard-y: -8%; --shard-r: -13deg; }
+.boss-immersion-shard:nth-child(3) { clip-path: polygon(46% 0,100% 0,100% 30%,76% 27%,52% 48%,36% 25%); --shard-x: 12%; --shard-y: -13%; --shard-r: 12deg; }
+.boss-immersion-shard:nth-child(4) { clip-path: polygon(0 38%,52% 48%,27% 66%,0 76%); --shard-x: -16%; --shard-y: 1%; --shard-r: -6deg; }
+.boss-immersion-shard:nth-child(5) { clip-path: polygon(52% 48%,76% 27%,100% 30%,100% 75%,63% 67%); --shard-x: 17%; --shard-y: 5%; --shard-r: 15deg; }
+.boss-immersion-shard:nth-child(6) { clip-path: polygon(0 76%,27% 66%,52% 48%,63% 67%,36% 100%,0 100%); --shard-x: -8%; --shard-y: 19%; --shard-r: 8deg; }
+.boss-immersion-shard:nth-child(7) { clip-path: polygon(63% 67%,100% 75%,100% 100%,36% 100%); --shard-x: 11%; --shard-y: 22%; --shard-r: 7deg; }
+.boss-immersion-cinematic[data-boss="nehelenia"][data-outcome="fall"][data-static="false"] .boss-immersion-portrait {
+  animation: boss-immersion-frame-in .68s ease-out both, boss-immersion-lady-base 1ms var(--scene-impact) forwards;
+}
+@keyframes boss-immersion-shatter {
+  0% { opacity: 1; }
+  13% { filter: brightness(1.3); }
+  58% { opacity: .75; }
+  to { opacity: 0; transform: translate(var(--shard-x),var(--shard-y)) rotate(var(--shard-r)); filter: brightness(.64) saturate(.6); }
+}
+.boss-immersion-cinematic[data-boss="nemesis"][data-outcome="fall"][data-static="false"] .boss-immersion-portrait {
+  transform-origin: 50% 92%;
+  animation: boss-immersion-frame-in .53s ease-out both, boss-immersion-nemesis 1.98s var(--scene-impact) both;
+}
+.boss-immersion-cinematic[data-boss="nemesis"][data-outcome="fall"] .boss-immersion-fragment {
+  animation-delay: calc(var(--scene-impact) + 510ms + var(--i) * 45ms);
+}
+@keyframes boss-immersion-nemesis {
+  10% { transform: translateY(-3%) rotate(-2deg) scale(1.06); filter: brightness(1.35) contrast(1.16); }
+  25% { transform: translateY(1%) rotate(3deg) scale(.99); }
+  44% { transform: rotate(-3deg) scale(.96); filter: grayscale(.35) brightness(.82); }
+  66% { opacity: .89; }
+  to { opacity: 0; transform: translateY(28%) rotate(10deg) scale(.78,.64); filter: grayscale(.74) brightness(.42); }
+}

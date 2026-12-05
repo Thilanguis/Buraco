@@ -121,7 +121,7 @@ export const nemesisBossUi = Object.freeze({
     return !gameState.finished && !gameState.boss?.result && intent?.abilityId === 'contaminated_zone'
       && !intent.payload?.resolved && intent.payload?.targetPlayerId === gameState.players?.[gameState.currentPlayer]?.id;
   },
-  combatHud({ gameState, playerId }) {
+  combatHud({ gameState, playerId, confirmedWithdrawals }) {
     const boss = gameState.boss;
     const selected = boss.combatTargetsByPlayer[playerId];
     const target = boss.combatEntities.some((entity) => entity.id === selected && entity.status === 'persistent' && entity.hp > 0) ? selected : 'boss';
@@ -132,7 +132,9 @@ export const nemesisBossUi = Object.freeze({
     return {
       target, stars, starsPlayerId: boss.starsPlayerId, omega, sessionKey: boss.seed, integratedTargets: true,
       choices: boss.combatEntities.some((entity) => entity.status === 'persistent' && entity.hp > 0) ? [{ id: 'boss', name: 'Nemesis', hp: boss.hp, maxHp: boss.maxHp }] : [],
-      entities: boss.combatEntities.filter((entity) => ['entering', 'persistent', 'corpse'].includes(entity.status) || (entity.status === 'repelled' && Date.now() - entity.transitionAt < 900)).map((entity) => {
+      entities: boss.combatEntities.filter((entity) => ['entering', 'persistent', 'corpse'].includes(entity.status)
+        || (entity.status === 'repelled' && (Date.now() - entity.transitionAt < 900
+          || (entity.transitionEventId && confirmedWithdrawals?.get(entity.id) === entity.transitionEventId)))).map((entity) => {
         const reinforced = entity.status === 'persistent' && boss.hordeBuff?.entityId === entity.id && boss.roundNumber <= boss.hordeBuff.expiresRound;
         return { ...entity, selectable: entity.status === 'persistent' && entity.hp > 0, reinforced,
           stateLabel: entity.status === 'persistent' ? reinforced ? 'DEBUFF REFORÇADO' : 'DEBUFF ATIVO' : entity.status === 'entering' ? 'INVADINDO' : entity.status === 'corpse' ? 'CADÁVER' : 'REPELIDO',

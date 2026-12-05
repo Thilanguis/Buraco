@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v326';
+const CACHE_NAME = 'buraco-v344';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',
@@ -77,6 +77,18 @@ const ASSETS = [
   './assets/sfx/what-have-you-done-to-my-daughter.mp3',
   './js/boss/ui/dimitrescu-castle-view.js',
   './js/boss/ui/resource-feedback.js',
+  './js/boss/ui/boss-immersion-cues.js',
+  './js/boss/ui/boss-reaction-presenter.js',
+  './assets/sfx/fim-de-jogo.mp3',
+  './assets/sfx/boss-effects/shared/phase-transition.mp3',
+  ...Object.entries({
+    banker: ['death', 'audit', 'tax'],
+    dominadora: ['death', 'metal'],
+    matriarca_esmeralda: ['death', 'pollen', 'cocoon'],
+    dimitrescu: ['death', 'clot', 'punish'],
+    nehelenia: ['death', 'glass', 'prison'],
+    nemesis: ['death', 'enter', 'repel', 'killed', 'repel-reaction', 'killed-reaction', 'revive', 'omega', 'strike', 'win'],
+  }).flatMap(([boss, cues]) => [...cues, 'hurt-real', 'hurt-asas'].map((cue) => './assets/sfx/boss-effects/' + boss + '/' + cue + '.mp3')),
   './assets/images/items/adaga.png',
   './assets/images/items/frasco-frio.png',
   './assets/images/items/anticoagulante.png',
@@ -127,6 +139,7 @@ const ASSETS = [
   './styles/responsive.css',
   './styles/effects.css',
   './styles/boss-mode.css',
+  './styles/boss/immersion.css',
   './styles/boss/banker.css',
   './styles/boss/dominatrix.css',
   './styles/boss/matriarch.css',

@@ -51,7 +51,7 @@ try {
         get: ref => tx.get(ref), update: (ref, data) => tx.update(ref, { ...data }),
       })),
       pendingCommit:false, committing:false, structuredClone, sameBossRevision, bossStateRevision, pauseBlocksPlay, isBossMode,
-      prepareMatchHistory:async () => () => {}, localUndoStack:[], renderAll() {}, showMessage() {}, console,
+      prepareMatchHistory:async () => () => {}, localUndoStack:[], renderAll() {}, showMessage() {}, confirmBossImmersionState() {}, console,
     });
   };
 

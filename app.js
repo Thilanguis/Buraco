@@ -15,6 +15,7 @@ import {
   setSystemAudioMode,
   clampMediaVolume,
   playSfxClone,
+  setSfxCloneLevel,
   stopSfxClone,
   sfxCardMove,
   sfxHeartbeat,
@@ -51,6 +52,7 @@ import {
   applyBossMeldTransition,
   applyBossResourceDefeat,
   advanceBossTurn,
+  advanceBossDebugPhase,
   beginBossTurn,
   completeBossPlayerTurn,
   consumeBossDiscardSurcharge,
@@ -147,6 +149,8 @@ import { renderCastleHud, finishCastleFuryVoice, castleItemHelp, castleItemChip,
 import { matriarchBloomFlowersHTML } from './js/boss/ui/matriarch-bloom-view.js';
 import { canBossBotEmptyHandAfterMove, chooseBossBotFinish, selectBossRecoveryDiscardIndex } from './js/boss/boss-bot-strategy.js';
 import { createResourceFeedbackPresenter } from './js/boss/ui/resource-feedback.js';
+import { bossImmersionPreviews, bossImmersionVictorySound } from './js/boss/ui/boss-immersion-cues.js';
+import { CANASTRA_AUDIO_WAIT_LIMIT, createBossImmersionTracker, createBossImmersionRenderQueue, createBossReactionPresenter, isConfirmedBossSnapshot, resolveBossImmersionAnchors, waitForCanastraAudio } from './js/boss/ui/boss-reaction-presenter.js';
 import { createVisionHintEvaluator } from './js/game/domination-vision-hint.js';
 import { createVisionAlert } from './js/game/domination-vision-alert.js';
 import { createVisionFocus } from './js/game/domination-vision-focus.js';
@@ -270,7 +274,7 @@ document.addEventListener(
   () => {
     unlockAudio();
   },
-  { once: true },
+  { once: true, capture: true },
 );
 
 let pendingServiceWorkerVersion = null;
@@ -669,7 +673,7 @@ function playNeheleniaWrongMirrorLaugh(choice, selectedOption) {
   if (state?.boss?.id !== 'nehelenia' || !choice?.correctOption) return false;
   if (!NEHELENIA_WRONG_MIRROR_CHOICE_TYPES.has(choice.type)) return false;
   if (String(selectedOption) === String(choice.correctOption)) return false;
-  playSfxClone(BOSS_SFX.nehelenia?.laugh, { audioContext: audioCtx });
+  bossImmersion.legacySound(BOSS_SFX.nehelenia?.laugh?.src,{voice:true,group:'mirror-laugh',maxWait:1200});
   return true;
 }
 
@@ -688,6 +692,180 @@ function playBossSfxSequence(firstSource, secondSource) {
   };
   firstAudio.addEventListener('ended', playSecond, { once: true });
   firstAudio.addEventListener('error', playSecond, { once: true });
+}
+
+const bossImmersionTracker = createBossImmersionTracker();
+const bossImmersionSources = new Map();
+let bossImmersionMatch = null;
+let bossImmersionLastPaint = null;
+const bossImmersionWithdrawals = new Map();
+const bossImmersionConfirmedRebirths = new Set();
+let bossVoiceDucking = false;
+let activeBossVoice = null;
+const bossVoiceVolumeKey='buraco_boss_voice_volume';
+const bossVoiceVolumeControl=document.getElementById('bossVoiceVolume');
+let bossVoiceVolume=1;
+try {
+  const preference=localStorage.getItem(bossVoiceVolumeKey);
+  if (preference!=null && Number.isFinite(Number(preference))) bossVoiceVolume=clampMediaVolume(Number(preference));
+} catch {}
+const getBossVoiceVolume=()=>bossVoiceVolume;
+if (bossVoiceVolumeControl) {
+  bossVoiceVolumeControl.value=String(Math.round(getBossVoiceVolume()*100));
+  const update=()=>{
+    const value=bossVoiceVolumeControl.value;
+    const text=value==='0'?'Silenciadas':value+'%';
+    document.getElementById('bossVoiceVolumeValue').textContent=text;
+    bossVoiceVolumeControl.setAttribute('aria-valuetext',text);
+    document.querySelector?.('#bossVoiceControl > summary')?.classList.toggle('muted',value==='0');
+  };
+  update();
+  bossVoiceVolumeControl.addEventListener('input',()=>{
+    const volume=Number(bossVoiceVolumeControl.value)/100;
+    bossVoiceVolume=volume;
+    try { localStorage.setItem(bossVoiceVolumeKey,String(volume)); } catch {}
+    update();
+    if (!volume) bossImmersion.cancelAudio({voicesOnly:true});
+    else if (activeBossVoice) setSfxCloneLevel(activeBossVoice,volume);
+  });
+}
+const bossVoiceControl=document.getElementById('bossVoiceControl');
+if (bossVoiceControl) {
+  document.addEventListener('pointerdown',event=>{
+    if (bossVoiceControl.open && !bossVoiceControl.contains(event.target)) bossVoiceControl.open=false;
+  });
+  document.addEventListener('keydown',event=>{
+    if (event.key==='Escape' && bossVoiceControl.open) {
+      bossVoiceControl.open=false;
+      bossVoiceControl.querySelector('summary')?.focus();
+    }
+  });
+}
+const bossImmersionKey = (s) => s?.boss && s.matchStartedAt != null ? `${gameId}:${s.mode}:${s.matchStartedAt}:${s.boss.id}` : null;
+const bossImmersionPaintKey = s => {
+  const boss=s?.boss;
+  if (!boss) return null;
+  const entities=(boss.combatEntities || []).map(entity=>[entity.status,entity.transitionEventId,entity.diedAt,entity.revivals]);
+  return JSON.stringify([bossImmersionKey(s),boss.lastEvent?.actionId,boss.currentIntent?.id,boss.roundNumber,entities]);
+};
+const bossImmersionReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('game-performance-lite');
+
+function playBossImmersionSound(path, signal, { voice=false, onStart, onFinish } = {}) {
+  const level=voice?getBossVoiceVolume():1;
+  if (!path || !audioUnlocked || isSystemMuted() || !level || navigator.onLine===false) { onFinish?.();return; }
+  if (!bossImmersionSources.has(path)) bossImmersionSources.set(path, new Audio(path));
+  const source=bossImmersionSources.get(path);
+  let audio;
+  const releaseVoice=()=>{
+    if (activeBossVoice!==audio || !voice) return;
+    activeBossVoice=null;
+    setBossVoiceDucking(false);
+  };
+  const finish=()=>{releaseVoice();onFinish?.();};
+  audio=playSfxClone(source,{ signal,audioContext:audioCtx,level,onPlaybackFailure:finish });
+  if (!audio) { onFinish?.();return; }
+  if (voice) activeBossVoice=audio;
+  audio.addEventListener('playing',()=>{if(voice) setBossVoiceDucking(true);onStart?.();},{once:true,signal});
+  if (voice) signal.addEventListener('abort',releaseVoice,{once:true});
+  for (const event of ['ended','error','pause']) audio.addEventListener(event,finish,{once:true,signal});
+}
+
+const getBossCanastraSounds=()=>ALL_CANASTRA_SFX.filter(audio=>!audio.paused && !audio.ended);
+const bossImmersionOptions={document,playSound:playBossImmersionSound,reducedMotion:bossImmersionReducedMotion,
+  waitForCanastra:signal=>waitForCanastraAudio(getBossCanastraSounds(),signal),
+  onDialogueShown:()=>positionBossDialogueOverlay(document.getElementById('bossHud')),
+  getAnchors:cue=>resolveBossImmersionAnchors(document,cue,{localPlayerId:state?.players?.[myPlayerIndex]?.id,
+    getMeld:index=>meldElByKey(`0:${index}`)}),
+};
+const bossImmersion=createBossReactionPresenter(bossImmersionOptions);
+const bossImmersionLab=createBossReactionPresenter({...bossImmersionOptions,
+  getDialogue:()=>document.getElementById('debugBossLabImmersionStatus'),
+  onDialogueShown:null,
+  getAnchors:cue=>{
+    const anchors=bossImmersionOptions.getAnchors(cue);
+    return anchors.length ? anchors : [document.getElementById('debugBossLabImmersion')].filter(Boolean);
+  },
+  playSound:(path,signal,{onStart,onFinish}={})=>{
+    if (!path || isSystemMuted()) { onFinish?.();return; }
+    const audio=playSfxClone(new Audio(path),{signal,audioContext:audioCtx,onPlaybackFailure:onFinish});
+    if (onStart) audio?.addEventListener('playing',onStart,{once:true,signal});
+    for (const event of ['ended','error']) if (onFinish) audio?.addEventListener(event,onFinish,{once:true,signal});
+  },
+});
+function queueDimitrescuImmersionVoices(cues,round,boss) {
+  const furyScope=`${gameId}:${boss.id}:${boss.seed || 0}`;
+  const daughters=cues.filter(cue=>cue.id==='daughter');
+  if (daughters.length) bossImmersion.legacySound(BOSS_SFX.dimitrescu?.daughterDeath?.src,{voice:true,group:'daughter:'+round,
+    onSettled:()=>daughters.forEach(cue=>finishCastleFuryVoice(document,furyScope,cue.eventId))});
+  const phase=cues.find(cue=>cue.id==='phase')?.phase;
+  if (phase) bossImmersion.legacySound(BOSS_SFX.dimitrescu?.[`phase${phase}`]?.src,{group:'phase:'+phase});
+}
+
+const bossImmersionQueue=createBossImmersionRenderQueue({
+  requestFrame: callback=>requestAnimationFrame(callback),
+  cancelFrame: id=>cancelAnimationFrame(id),
+  currentMatch:()=>bossImmersionKey(state),
+  present:({bossId,cues,match,round})=>{
+    if (bossId==='dimitrescu') queueDimitrescuImmersionVoices(cues,round,state.boss);
+    bossImmersion.reactions(bossId,cues,{match,round});
+    for (const cue of cues) if (cue.id==='repel') bossImmersionWithdrawals.delete(cue.entityId);
+  },
+});
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) {
+    bossImmersionQueue.cancel();
+    bossImmersionWithdrawals.clear();
+    bossImmersionConfirmedRebirths.clear();
+    bossImmersion.disconnect();
+  }
+});
+window.addEventListener('offline',()=>{
+  bossImmersionQueue.cancel();
+  bossImmersionWithdrawals.clear();
+  bossImmersionConfirmedRebirths.clear();
+  bossImmersion.disconnect();
+});
+
+function primeBossImmersion(gameState) {
+  const match=bossImmersionKey(gameState);
+  if (bossImmersionMatch===match) return;
+  bossImmersionMatch=match;
+  bossImmersionQueue.cancel();
+  bossImmersionWithdrawals.clear();
+  bossImmersionConfirmedRebirths.clear();
+  bossImmersion.resetMatch(match);
+  bossImmersionTracker.reset();
+  bossImmersionTracker.observe(gameState);
+}
+
+function confirmBossImmersionState(gameState, showResult = false) {
+  if (!gameState?.boss?.id || gameState.matchStartedAt == null) return;
+  primeBossImmersion(gameState);
+  const batch=bossImmersionTracker.observe(gameState);
+  if (batch.undo) {
+    bossImmersionQueue.cancel();
+    bossImmersionWithdrawals.clear();
+    bossImmersionConfirmedRebirths.clear();
+    bossImmersion.cancel();
+  }
+  if (batch.terminal) bossImmersion.clearBattleAudio();
+  const hasVisibleCues=batch.cues.length && !document.hidden;
+  if (hasVisibleCues) {
+    for (const cue of batch.cues) {
+      if (cue.id==='rebirth') bossImmersionConfirmedRebirths.add(cue.eventId);
+      if (cue.id!=='repel') continue;
+      const entity=gameState.boss.combatEntities?.find(entry=>entry.id===cue.entityId);
+      if (entity?.transitionEventId) bossImmersionWithdrawals.set(entity.id,entity.transitionEventId);
+    }
+    bossImmersionQueue.enqueue({bossId:gameState.boss.id,cues:batch.cues,match:bossImmersionMatch,round:gameState.boss.roundNumber});
+  }
+  // A local commit may confirm after the optimistic render. Snapshot callers
+  // render their newly adopted state themselves.
+  if (showResult && batch.terminal && !resultPresented) renderAll();
+  else if (showResult && hasVisibleCues) {
+    if (!bossImmersionWithdrawals.size && bossImmersionLastPaint===bossImmersionPaintKey(gameState)) bossImmersionQueue.painted();
+    else renderAll();
+  }
 }
 
 function syncBossResourceSounds(boss) {
@@ -726,27 +904,6 @@ function syncBossResourceSounds(boss) {
   const sequencedHealIds = new Set([...pairedHealByKey].filter(([key]) => pairedResourceKeys.has(key)).map(([, event]) => event.actionId));
 
   for (const event of newEvents) {
-    if (event.type === 'daughterDeath' && boss.id === 'dimitrescu') {
-      // The level and mechanics change immediately. Only the heartbeat waits for the line.
-      let settled = false, timer = null;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        if (timer != null) clearTimeout(timer);
-        finishCastleFuryVoice(document, scope, event.actionId);
-      };
-      const audio = playSfxClone(BOSS_SFX.dimitrescu?.daughterDeath, { audioContext: audioCtx, onPlaybackFailure: finish });
-      if (audio?.addEventListener) {
-        audio.addEventListener('ended', finish, { once:true });
-        audio.addEventListener('error', finish, { once:true });
-        audio.addEventListener('pause', finish, { once:true });
-        if (!settled) timer = setTimeout(finish, 15000);
-      } else finish();
-    }
-    if (bossEventIsDimitrescuPhaseChange(boss, event)) {
-      const phaseSound = Number(event.phase) === 2 ? BOSS_SFX.dimitrescu?.phase2 : BOSS_SFX.dimitrescu?.phase3;
-      playSfxClone(phaseSound, { audioContext: audioCtx });
-    }
     if (boss.id === 'banker' && event.vaultSound === 'close') {
       if (!locallyAnimatedBossVaultSoundEventIds.has(event.actionId)) {
         playSfxClone(BOSS_SFX.banker.vaultClose, { audioContext: audioCtx });
@@ -791,7 +948,15 @@ let localUndoStack = []; // Pilha para o botão voltar
 window.isStealModeActive = false; // Controle da visão da mesa
 
 function cancelGameAnimations() {
+  document.getElementById('bossVoiceControl')?.removeAttribute('open');
   cooperativeSpecialPresenter.cancel();
+  bossImmersionQueue.cancel();
+  bossImmersionWithdrawals.clear();
+  bossImmersionConfirmedRebirths.clear();
+  bossImmersionLastPaint=null;
+  bossImmersion.cancel();
+  bossImmersionLab.cancel();
+  document.getElementById('debugBossVoiceAudio')?.pause();
   clearBossReinforcementFlight();
   clearTimeout(bossFinalResultTimer);
   bossFinalResultTimer = null;
@@ -805,6 +970,7 @@ function cancelGameAnimations() {
   if (bossDamageReactionTimer) {
     clearTimeout(bossDamageReactionTimer);
     bossDamageReactionTimer = null;
+    document.getElementById('bossDamageReaction').hidden = true;
   }
   if (dimitrescuPhasePortraitTimer) {
     clearTimeout(dimitrescuPhasePortraitTimer);
@@ -813,11 +979,7 @@ function cancelGameAnimations() {
   }
   bossPresentationKey = '';
   bossArtSpotlightKey = '';
-  if (bossArtSpotlightTimer) {
-    clearTimeout(bossArtSpotlightTimer);
-    bossArtSpotlightTimer = null;
-  }
-  document.getElementById('bossArtSpotlight')?.remove();
+  closeBossArtSpotlight();
   const gameSection = document.getElementById('gameSection');
   (document.getAnimations?.() || []).forEach((animation) => {
     const target = animation.effect?.target;
@@ -1375,6 +1537,9 @@ function changeSystemAudioMode(mode, persist = true) {
     // Cancel queued voices and already-running effects immediately. No stale
     // Web Audio tones should resume after unmuting.
     friendSoundQueue.cancel();
+    bossImmersion.cancelAudio();
+    setBossVoiceDucking(false);
+    document.getElementById('debugBossVoiceAudio')?.pause();
     stopTableAmbientMusic(true);
     if (audioCtx) {
       const previousContext = audioCtx;
@@ -1410,10 +1575,17 @@ function toggleTableAmbientMusic() {
 function getSafeAmbientVolume(theme) {
   const cfg = TABLE_AMBIENT_MUSIC[normalizeTableTheme(theme)] || TABLE_AMBIENT_MUSIC.feltro;
   const calibrated = getAudioBalance(tableAmbientAudio?.src || cfg.src);
-  if (calibrated) return Math.min(1, calibrated.gain);
   const requested = tableAmbientAudio?.dataset.intro === 'true' ? 0.35 : Number(cfg.volume) || 0.1;
   // Mantém a música sempre bem abaixo dos efeitos mais baixos da mesa.
-  return Math.min(requested, TABLE_AMBIENT_MAX_VOLUME, sfxCardMove.volume * 0.7);
+  const volume=calibrated ? Math.min(1,calibrated.gain) : Math.min(requested,TABLE_AMBIENT_MAX_VOLUME,sfxCardMove.volume * 0.7);
+  return bossVoiceDucking ? volume*.56 : volume;
+}
+
+function setBossVoiceDucking(active) {
+  if (bossVoiceDucking===active) return;
+  bossVoiceDucking=active;
+  if (!tableAmbientAudio || tableAmbientAudio.paused || !tableAmbientEnabled || isSystemMuted() || dominationAudioHasPriority()) return;
+  fadeTableAmbientTo(getSafeAmbientVolume(tableAmbientTheme),active?150:330);
 }
 
 function dominationAudioHasPriority() {
@@ -1622,22 +1794,8 @@ function unlockAudio() {
     if (AudioContext) audioCtx = new AudioContext();
   } catch (e) {}
 
-  // Injeta o novo som de coração na lista global para garantir que o navegador libere o autoplay
-  // Special speech plays only on a confirmed cue, never on the first page click.
-  const bossAudios = Object.values(BOSS_SFX).flatMap((sounds) => Object.entries(sounds).filter(([name]) => name !== 'special').map(([, sound]) => sound));
-  const allAudios = [...ALL_CANASTRA_SFX, ...Object.values(DECK_MOVE_SFX), ...bossAudios, sfxCardMove, sfxMyTurn, sfxSearch, sfxSteal, sfxHeartbeat];
-  for (const a of allAudios) {
-    try {
-      a.pause();
-      a.currentTime = 0;
-      a.play()
-        .then(() => {
-          a.pause();
-          a.currentTime = 0;
-        })
-        .catch(() => {});
-    } catch (e) {}
-  }
+  // The gesture unlocks Web Audio. Preloading media never starts a cue.
+  if (audioCtx?.state === 'suspended') void audioCtx.resume().catch(() => {});
 
   syncTableAmbientMusic();
 }
@@ -1886,6 +2044,7 @@ async function movePickedWildToSelectedMeld() {
 
 function playCanastraSfx(kind) {
   if (!audioUnlocked || isSystemMuted()) return;
+  if (kind === 'fim' && state?.boss) return;
   if (kind === 'asas') {
     // Do not let the preceding card-movement jingle cover the celebration.
     for (const sound of Object.values(DECK_MOVE_SFX)) {
@@ -1894,7 +2053,9 @@ function playCanastraSfx(kind) {
     }
   }
   const tableTheme = normalizeTableTheme(state?.tableTheme || document.body.dataset.tableTheme);
-  const a = TABLE_CANASTRA_SFX[tableTheme]?.[kind] || CANASTRA_SFX[kind] || CANASTRA_SFX.suja;
+  const a = TABLE_CANASTRA_SFX[tableTheme]?.[kind] || CANASTRA_SFX[kind];
+  if (!a) return;
+  if (state?.boss) bossImmersion.interruptDamage();
   if (state?.mode === '1x1_dominacao') {
     if (kind === 'fim') friendSoundQueue.cancel();
     else if (activeDominationFriends(state).length > 0 || friendSoundQueue.busy) {
@@ -1929,9 +2090,23 @@ function playTone(freq, t0, dur, vol = 0.12, type = 'sine') {
 
 let canastraMemPrimed = false;
 const canastraKindMem = new Map();
+const canastraPlayed = new Set();
+let canastraAudioScope = null;
+let classicFinishSoundPlayed = false;
+const canastraMatchKey = s => s?.matchStartedAt == null ? null : `${s.mode}:${s.matchStartedAt}`;
+
+function playConfirmedClassicFinish(gameState) {
+  if (!gameState?.finished || gameState.boss || !canastraMemPrimed || classicFinishSoundPlayed ||
+    canastraMatchKey(gameState)!==canastraAudioScope) return;
+  classicFinishSoundPlayed=true;
+  playCanastraSfx('fim');
+}
 
 function resetCanastraSfxMemory() {
   canastraKindMem.clear();
+  canastraPlayed.clear();
+  canastraAudioScope=null;
+  classicFinishSoundPlayed=false;
   canastraMemPrimed = false;
   friendNoticeTracker.reset();
 }
@@ -1941,7 +2116,9 @@ function computeMeldKindMap() {
   if (!state?.teams) return m;
   for (const t of state.teams) {
     (t.melds || []).forEach((meld, idx) => {
-      m.set(`${t.id}:${idx}`, classifyMeldForUi(meld).kind);
+      const kind=classifyMeldForUi(meld).kind;
+      const signature=kind+':'+meld.filter(Boolean).map(card=>card.id ?? `${card.rank}${card.suit}`).sort().join(',');
+      m.set(`${t.id}:${idx}`, {kind,signature});
     });
   }
   return m;
@@ -1951,21 +2128,30 @@ function syncCanastraSfxFromState() {
   if (!state?.teams) return;
   const curr = computeMeldKindMap();
 
-  if (!canastraMemPrimed) {
+  const scope=canastraMatchKey(state);
+  if (!canastraMemPrimed || canastraAudioScope!==scope) {
+    canastraAudioScope=scope;
+    classicFinishSoundPlayed=!!state.finished;
     canastraKindMem.clear();
-    for (const [k, v] of curr) canastraKindMem.set(k, v);
+    canastraPlayed.clear();
+    for (const [k, {kind,signature}] of curr) {
+      canastraKindMem.set(k,kind);
+      canastraPlayed.add(signature);
+    }
     canastraMemPrimed = true;
     return;
   }
 
-  for (const [k, kind] of curr) {
+  for (const [k, {kind,signature}] of curr) {
     const prev = canastraKindMem.get(k);
     const isCanastra = kind !== 'simple';
     const wasSimple = prev === 'simple';
     const wasMissing = prev == null;
     const changedKind = prev != null && prev !== kind;
 
-    if ((wasSimple && isCanastra) || (wasMissing && isCanastra) || (changedKind && isCanastra)) {
+    if (((wasSimple && isCanastra) || (wasMissing && isCanastra) || (changedKind && isCanastra)) &&
+      state.lastAction?.type!=='undoMove' && !canastraPlayed.has(signature)) {
+      canastraPlayed.add(signature);
       playCanastraSfx(kind);
     }
     canastraKindMem.set(k, kind);
@@ -3238,11 +3424,22 @@ async function commitState() {
         }
       }
     }
+    try {
+      if (state?.boss?.id && state.matchStartedAt != null) {
+        confirmBossImmersionState(state, true);
+      } else if (state?.finished) playConfirmedClassicFinish(state);
+    } catch (error) {
+      // The cosmetic layer cannot invalidate the authoritative write.
+      console.warn('Falha ao apresentar evento confirmado:',error);
+    }
     return true;
   } catch (err) {
     if (!currentCommit()) return false;
     console.error('commitState failed:', err);
-    if (state?.finished) showMessage('Não foi possível salvar o resultado. Confira a conexão antes de sair ou pedir revanche.');
+    if (state?.finished) {
+      if (state.boss?.result && !resultPresented) { resultPresented = true; renderBossResult(); }
+      showMessage('Não foi possível salvar o resultado. Confira a conexão antes de sair ou pedir revanche.');
+    }
     return false;
   } finally {
     if (currentCommit()) committing = false;
@@ -3282,6 +3479,7 @@ async function useCooperativeSpecial() {
         ignoreOwnActionId = saved.action.id;
         // Reserve the confirmed card slots before the hand is painted, without waiting for the flight.
         void animateCooperativeSpecial(saved.action).catch(error => console.warn('Animação do Especial:', error));
+        confirmBossImmersionState(state);
       }
       renderAll();
       showMessage(saved.accepted ? `Você recebeu ${saved.action.count} cartas do Lixo.`
@@ -5704,9 +5902,6 @@ async function finishGame(winnerTeamId, options = {}) {
   };
   ignoreOwnActionId = state.lastAction.id;
 
-  // Força o áudio a rodar na máquina de quem executou a batida/botão de teste
-  playCanastraSfx('fim');
-
   renderAll();
   return commitState();
 }
@@ -6024,94 +6219,106 @@ function renderBossAbilityGuide(definition, boss) {
 
 function bossArtSpotlightModel(definition, boss) {
   const flow = boss?.bossFlow;
-  // O spotlight grande fica reservado apenas para mudança de fase.
-  // Habilidades normais já são apresentadas no HUD/balão e não devem
-  // interromper a mesa com um overlay de retrato a cada rodada.
-  if (!definition || !boss || !flow || flow.stage !== 'phase') return null;
-
+  if (!definition || !boss || !flow || flow.stage !== 'phase' || state?.finished || boss.result) return null;
   const phase = Math.max(1, Number(boss.phase) || 1);
-  const bossPortrait = definition.phasePortraits?.[phase] || definition.portrait || '';
   return {
-    key: `${flow.id}:phase:${phase}`,
-    kicker: `FASE ${phase}`,
-    title: definition.name || 'Chefe da Mesa',
-    subtitle: getBossPhaseName(state),
-    artworks: bossPortrait ? [{ id: definition.id, name: definition.name || 'Chefe da Mesa', portrait: bossPortrait }] : [],
+    key: (bossImmersionKey(state) || '') + ':' + (boss.phaseTransitionId || flow.id) + ':phase:' + phase,
+    phase, bossId: definition.id, accent: ({banker:'#e6bd68',dominadora:'#e55b86',matriarca_esmeralda:'#34d399',dimitrescu:'#bd4054',nehelenia:'#a78bfa',nemesis:'#a9cb55'})[definition.id] || definition.accent || '#e2b675',
+    kicker: phase >= 3 ? 'AMEA\u00c7A CR\u00cdTICA' : 'AMEA\u00c7A ELEVADA',
+    title: definition.name || 'Chefe da Mesa', subtitle: getBossPhaseName(state),
+    portrait: definition.phasePortraits?.[phase] || definition.portrait || '',
+    endsAt: Number(flow.endsAt) || 0,
   };
 }
 
-function showBossArtSpotlight(model) {
-  if (!model?.artworks?.length) return;
-  document.getElementById('bossArtSpotlight')?.remove();
-  if (bossArtSpotlightTimer) clearTimeout(bossArtSpotlightTimer);
+let bossPhaseSpotlightScope = null;
+const bossPhaseSpotlightSeen = new Set();
+let bossPhaseSpotlightAudio = null;
 
+function closeBossArtSpotlight() {
+  clearTimeout(bossArtSpotlightTimer);
+  bossArtSpotlightTimer = null;
+  bossPhaseSpotlightAudio?.abort();
+  bossPhaseSpotlightAudio = null;
+  document.getElementById('bossArtSpotlight')?.remove();
+}
+
+function showBossArtSpotlight(model) {
+  if (!model?.portrait || document.hidden) return;
+  const duration = Math.min(3000, model.endsAt ? model.endsAt - Date.now() : 3000);
+  if (duration < 350) return;
+  closeBossArtSpotlight();
   const overlay = document.createElement('div');
   overlay.id = 'bossArtSpotlight';
-  overlay.className = 'boss-art-spotlight';
-  overlay.dataset.count = String(Math.min(3, model.artworks.length));
-  overlay.dataset.layout = model.layout || 'boss';
-  overlay.setAttribute('aria-hidden', 'true');
-
-  const backdrop = document.createElement('span');
-  backdrop.className = 'boss-art-spotlight-backdrop';
-
-  const stage = document.createElement('div');
-  stage.className = 'boss-art-spotlight-stage';
-
-  const gallery = document.createElement('div');
-  gallery.className = 'boss-art-spotlight-gallery';
-
-  model.artworks.slice(0, 3).forEach((artwork) => {
-    const frame = document.createElement('figure');
-    frame.className = 'boss-art-spotlight-frame';
-    frame.dataset.artId = artwork.id || '';
-
-    const glow = document.createElement('span');
-    glow.className = 'boss-art-spotlight-blur';
-    glow.style.backgroundImage = `url("${artwork.portrait}")`;
-
-    const image = document.createElement('img');
-    image.src = artwork.portrait;
-    image.alt = '';
-    image.decoding = 'async';
-    image.addEventListener('error', () => frame.classList.add('is-missing-art'), { once: true });
-
-    const caption = document.createElement('figcaption');
-    caption.textContent = artwork.name || model.title;
-    frame.append(glow, image, caption);
-    gallery.appendChild(frame);
-  });
-
-  const copy = document.createElement('div');
-  copy.className = 'boss-art-spotlight-copy';
-  const title = document.createElement('strong');
-  title.textContent = model.title;
-  const subtitle = document.createElement('b');
-  subtitle.textContent = model.subtitle || '';
-  if (model.kicker) {
-    const kicker = document.createElement('span');
-    kicker.textContent = model.kicker;
-    copy.appendChild(kicker);
+  overlay.className = 'boss-art-spotlight boss-phase-cinematic';
+  overlay.dataset.boss = model.bossId;
+  overlay.dataset.phase = String(model.phase);
+  overlay.dataset.static = String(bossImmersionReducedMotion());
+  overlay.style.setProperty('--phase-accent', model.accent);
+  overlay.style.setProperty('--phase-duration', duration + 'ms');
+  overlay.setAttribute('role', 'status');
+  overlay.setAttribute('aria-label', model.kicker + ': ' + model.title + ', fase ' + model.phase + ', ' + model.subtitle);
+  const make = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const backdrop = make('span','boss-phase-backdrop');
+  const stage = make('div','boss-phase-stage');
+  const glow = make('span','boss-phase-glow');
+  glow.style.backgroundImage = 'url("' + model.portrait + '")';
+  const aura = make('span','boss-phase-aura');
+  const image = make('img','boss-phase-portrait');
+  image.src = model.portrait; image.alt = '';
+  image.addEventListener('error',()=>image.hidden=true,{once:true});
+  const art = make('div','boss-phase-art');
+  art.append(aura,image);
+  const particles = make('div','boss-phase-particles');
+  for (let i=0;i<36;i++) {
+    const particle = make('i','boss-phase-particle');
+    particle.style.setProperty('--x', (8+i*37%85)+'%');
+    particle.style.setProperty('--y', (15+i*19%76)+'%');
+    particle.style.setProperty('--size', (2+i%5)+'px');
+    particle.style.setProperty('--delay', (i%8)*.09+'s');
+    particles.append(particle);
   }
-  copy.append(title, subtitle);
-
-  stage.append(gallery, copy);
-  overlay.append(backdrop, stage);
-  document.body.appendChild(overlay);
-
-  requestAnimationFrame(() => overlay.classList.add('is-visible'));
-  bossArtSpotlightTimer = setTimeout(() => {
-    bossArtSpotlightTimer = null;
-    overlay.classList.add('is-leaving');
-    setTimeout(() => overlay.remove(), 260);
-  }, 1450);
+  const flash=make('span','boss-phase-flash');
+  const copy=make('div','boss-phase-copy');
+  copy.append(make('span','boss-phase-threat',model.kicker),
+    make('strong','boss-phase-number','FASE '+(model.phase>=3?'III':model.phase===2?'II':'I')),
+    make('span','boss-phase-rule'),
+    make('span','boss-phase-name',model.title),
+    make('b','boss-phase-subtitle',model.subtitle));
+  stage.append(glow,art,particles,flash,copy);
+  overlay.append(backdrop,stage);
+  document.body.append(overlay);
+  const controller = new AbortController();
+  bossPhaseSpotlightAudio = controller;
+  if (audioUnlocked && !isSystemMuted()) {
+    bossImmersion.legacySound('assets/sfx/boss-effects/shared/phase-transition.mp3',{
+      group:model.key,priority:150,maxWait:Math.min(700,duration-250),signal:controller.signal,
+    });
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)closeBossArtSpotlight();},{signal:controller.signal});
+  bossArtSpotlightTimer=setTimeout(()=>{if(document.getElementById('bossArtSpotlight')===overlay)closeBossArtSpotlight();},duration);
 }
 
 function syncBossArtSpotlight(definition, boss) {
-  const model = bossArtSpotlightModel(definition, boss);
-  if (!model) return;
-  if (model.key === bossArtSpotlightKey) return;
-  bossArtSpotlightKey = model.key;
+  const scope=bossImmersionKey(state);
+  if (bossPhaseSpotlightScope!==scope) {
+    closeBossArtSpotlight();
+    bossPhaseSpotlightScope=scope;
+    bossPhaseSpotlightSeen.clear();
+  }
+  const model=bossArtSpotlightModel(definition,boss);
+  if (!model) {
+    if (document.getElementById('bossArtSpotlight')) closeBossArtSpotlight();
+    return;
+  }
+  if (bossPhaseSpotlightSeen.has(model.key)) return;
+  bossPhaseSpotlightSeen.add(model.key);
+  bossArtSpotlightKey=model.key;
   showBossArtSpotlight(model);
 }
 
@@ -6707,7 +6914,9 @@ function triggerMatriarchRebirthVisual(eventActionId = '') {
     portrait.classList.add('boss-rebirth-burst');
 
     // O áudio entra junto do estouro verde, não durante a "morte".
-    playSfxClone(BOSS_SFX.matriarca_esmeralda.rebirth, { audioContext: audioCtx });
+    if (bossImmersionConfirmedRebirths.delete(eventActionId)) {
+      bossImmersion.legacySound(BOSS_SFX.matriarca_esmeralda.rebirth?.src,{group:'rebirth',maxWait:950});
+    }
   }, 1800);
 
   matriarchRebirthEndTimer = setTimeout(() => {
@@ -7273,6 +7482,41 @@ function positionBossDialogueOverlay(hud) {
   dialoguePanel.style.setProperty('width', widthPx, 'important');
 }
 
+function renderBossDialogue(hud, name, speech, healReaction) {
+  const dialogueType = document.getElementById('bossDialogueType');
+  const heading = (name || 'Chefe da Mesa').toUpperCase();
+  if (dialogueType.textContent !== heading) dialogueType.textContent = heading;
+  const dialogueSpeech = document.getElementById('bossDialogueSpeech');
+  const quote = speech ? `“${speech}”` : '';
+  if (dialogueSpeech.textContent !== quote) dialogueSpeech.textContent = quote;
+
+  const heal = document.getElementById('bossDamageReaction');
+  const healRemaining = Number(healReaction?.until || 0) - Date.now();
+  clearTimeout(bossDamageReactionTimer);
+  bossDamageReactionTimer = null;
+  heal.hidden = !(healReaction?.text && healRemaining > 0);
+  if (!heal.hidden) {
+    const healQuote = `“${healReaction.text}”`;
+    if (heal.textContent !== healQuote) heal.textContent = healQuote;
+    bossDamageReactionTimer = setTimeout(() => {
+      heal.hidden = true;
+      bossDamageReactionTimer = null;
+    }, healRemaining);
+  }
+
+  const panel = document.getElementById('bossDialoguePresentation');
+  if (!panel.offsetWidth) return;
+  // A mesa pode recalcular fontes, quebras e escala depois do primeiro layout.
+  const syncPosition = () => {
+    if (panel.offsetWidth) positionBossDialogueOverlay(hud);
+  };
+  syncPosition();
+  requestAnimationFrame(() => {
+    syncPosition();
+    requestAnimationFrame(syncPosition);
+  });
+}
+
 function closeBossIntentHelp() {
   const button = document.getElementById('bossIntentHelpButton');
   const popover = document.getElementById('bossIntentHelpPopover');
@@ -7722,7 +7966,9 @@ function renderBossCombatPanel(hud, boss) {
     targetDisabled, selectTarget,
   });
   let panel = document.getElementById('bossCombatPanel');
-  const model = getBossUiAdapter(boss.id)?.combatHud?.({ gameState: state, playerId: state.players[myPlayerIndex]?.id });
+  const confirmedWithdrawals=typeof bossImmersionWithdrawals === 'undefined' ? null : bossImmersionWithdrawals;
+  const model = getBossUiAdapter(boss.id)?.combatHud?.({ gameState: state, playerId: state.players[myPlayerIndex]?.id,
+    confirmedWithdrawals });
   renderNemesisOmegaAura(hud, model?.omega);
   if (!model) {
     if (panel) panel.hidden = true;
@@ -7744,7 +7990,8 @@ function renderBossCombatPanel(hud, boss) {
   panel.hidden = false;
   const disabled = targetDisabled;
   const fingerprint = JSON.stringify([model, disabled, state.players[myPlayerIndex]?.id]);
-  if (panel.dataset.fingerprint === fingerprint) return;
+  if (panel.dataset.fingerprint === fingerprint && !model.entities.some(entity=>entity.status==='repelled'
+    && confirmedWithdrawals?.has(entity.id) && !panel.querySelector(`[data-entity-id="${CSS.escape(entity.id)}"]`))) return;
   panel.dataset.fingerprint = fingerprint;
   const sessionChanged = panel.dataset.combatSession !== String(model.sessionKey);
   const initialRender = !panel._combatSeenEvents || sessionChanged;
@@ -7950,11 +8197,33 @@ function presentBossFinalImpact(hud, event) {
   hud._finalImpact = { actionId:event.actionId, match:state.matchStartedAt, until:performance.now() + duration };
 }
 
+function syncDebugBossPhaseButton(bossMode) {
+  const phaseButton = document.getElementById('debugAdvanceBossPhase');
+  if (!phaseButton) return;
+  const phase = Number(state?.boss?.phase) || 1;
+  phaseButton.hidden = !isDebugMode || !bossMode || !state?.boss || !state.players?.[myPlayerIndex] || !!state.finished || !!state.boss.result;
+  phaseButton.disabled = phase >= 3;
+  const label = phaseButton.disabled ? 'Chefe na fase final' : `Avançar chefe para a fase ${phase + 1}`;
+  if (phaseButton.textContent !== label) phaseButton.textContent = label;
+}
+
+function syncDebugBossCarousel() {
+  if (!isDebugMode || !window.isDevToolsOpen) return;
+  for (const button of document.querySelectorAll('#debugBossCarousel button')) {
+    const pressed = String(button.dataset.boss === state?.boss?.id && !state?.finished);
+    if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+  }
+}
+
 function renderBossHud() {
+  primeBossImmersion(state);
   const hud = document.getElementById('bossHud');
   const resultSection = document.getElementById('bossResultSection');
   const bossMode = isCurrentBossMode();
+  syncDebugBossPhaseButton(bossMode);
+  syncDebugBossCarousel();
   document.body.classList.toggle('boss-mode', bossMode);
+  if (!bossMode) document.getElementById('bossVoiceControl')?.removeAttribute('open');
   syncBossDiscardHelp(bossMode);
   if (!bossMode) {
     bossResourceFeedbackPresenter?.clear();
@@ -8165,28 +8434,8 @@ function renderBossHud() {
 
   renderBossDetailFields(document.getElementById('bossActionDetails'), actionPresentation.details);
 
-  const dialoguePanel = document.getElementById('bossDialoguePresentation');
   const dialogueVisible = ['ability', 'taunt'].includes(flow?.stage) && !hasPendingBossChoices(state) && Boolean(actionPresentation.speech);
-  dialoguePanel.style.display = dialogueVisible ? 'grid' : 'none';
-  if (dialogueVisible) {
-    // O HUD da direita já explica regra, objetivo, progresso e consequência.
-    // Este balão existe só para dar voz/personagem ao chefe.
-    document.getElementById('bossDialogueType').textContent = (definition?.name || 'Chefe da Mesa').toUpperCase();
-    document.getElementById('bossDialogueName').textContent = '';
-    document.getElementById('bossDialogueSpeech').textContent = `“${actionPresentation.speech}”`;
-    document.getElementById('bossDialogueConsequence').textContent = '';
-
-    // Posiciona já e confirma por mais dois frames: tablet/DevTools pode
-    // recalcular fontes, quebras e escala depois do primeiro layout.
-    const syncDialoguePosition = () => {
-      if (dialoguePanel.style.display !== 'none' && hud.style.display !== 'none') positionBossDialogueOverlay(hud);
-    };
-    syncDialoguePosition();
-    requestAnimationFrame(() => {
-      syncDialoguePosition();
-      requestAnimationFrame(syncDialoguePosition);
-    });
-  }
+  renderBossDialogue(hud, definition?.name, dialogueVisible ? actionPresentation.speech : '', boss.healReaction);
   document.querySelectorAll('#bossPhaseTrack [data-phase]').forEach((phaseNode) => {
     const phaseNumber = Number(phaseNode.dataset.phase);
     phaseNode.classList.toggle('complete', phaseNumber < boss.phase);
@@ -8480,25 +8729,6 @@ function renderBossHud() {
   }
 
   document.getElementById('bossTotalDamage').textContent = `${boss.stats.totalDamage || 0} de dano total`;
-
-  const reactionPanel = document.getElementById('bossDamageReaction');
-  const activeDamageReaction = Number(boss.damageReaction?.until || 0) > Date.now() ? boss.damageReaction : null;
-  const activeHealReaction = Number(boss.healReaction?.until || 0) > Date.now() ? boss.healReaction : null;
-  const reaction = activeDamageReaction || activeHealReaction;
-  const reactionRemaining = Number(reaction?.until || 0) - Date.now();
-  if (bossDamageReactionTimer) {
-    clearTimeout(bossDamageReactionTimer);
-    bossDamageReactionTimer = null;
-  }
-  if (reaction?.text && reactionRemaining > 0) {
-    reactionPanel.textContent = `“${reaction.text}”`;
-    reactionPanel.style.display = 'block';
-    reactionPanel.dataset.reactionId = reaction.id || '';
-    bossDamageReactionTimer = setTimeout(() => {
-      reactionPanel.style.display = 'none';
-      bossDamageReactionTimer = null;
-    }, reactionRemaining);
-  } else reactionPanel.style.display = 'none';
 
   const playersInRound = state.players.length || 2;
   const turnsCompleted = boss.playersActedThisRound?.length || 0;
@@ -8801,24 +9031,48 @@ function renderBossHud() {
   scheduleBossTurnAdvance();
 }
 
-function presentBossResultAfterDeathFade() {
+function presentBossResultAfterDeathFade(audioDeadline=performance.now()+CANASTRA_AUDIO_WAIT_LIMIT) {
   const boss = state?.boss;
   const impact = document.getElementById('bossHud')?._finalImpact;
   const wait = impact && impact.match === state?.matchStartedAt && boss?.lastEvent?.actionId === impact.actionId ? impact.until - performance.now() : 0;
-  if (wait > 0) {
+  const celebration= getBossCanastraSounds();
+  const audioWait=celebration.length ? audioDeadline-performance.now():0;
+  if (wait > 0 || audioWait > 0) {
     const session = window.gameSessionId, match = state.matchStartedAt;
     bossFinalResultTimer = setTimeout(() => {
       bossFinalResultTimer = null;
-      if (window.gameSessionId === session && state?.matchStartedAt === match && state.finished) presentBossResultAfterDeathFade();
-    }, wait + 1);
+      if (window.gameSessionId === session && state?.matchStartedAt === match && state.finished) presentBossResultAfterDeathFade(audioDeadline);
+    }, Math.max(wait+1,Math.min(160,audioWait)));
     return;
   }
-  if (!boss?.result?.victory) {
+  if (!bossImmersionTracker.takeTerminal(state)) {
     renderBossResult();
     return;
   }
+  for (const audio of celebration) audio.pause();
 
   const portrait = document.querySelector('#bossHud .boss-portrait');
+  const match = bossImmersionKey(state);
+  const victory = !!boss?.result?.victory;
+  if (victory || bossImmersion.specialDefeat(boss.id,boss.result.reason)) {
+    bossImmersionLab.cancel();
+    document.getElementById('debugBossVoiceAudio')?.pause();
+    const onFinish = () => {
+      if (match === bossImmersionKey(state) && state.finished) renderBossResult();
+    };
+    clearBossPortraitTerminalVisuals();
+    if (bossImmersion.showResult(boss.id,victory,buildBossFinalPresentation(state),
+      { match,onFinish,sound:victory?null:bossImmersionVictorySound(boss.id) })) {
+      if (victory && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('game-performance-lite')) {
+        portrait?.classList.add('boss-death-fade');
+      }
+      return;
+    }
+  }
+  if (!victory) {
+    renderBossResult();
+    return;
+  }
   if (!portrait) {
     renderBossResult();
     return;
@@ -8851,7 +9105,7 @@ function renderBossResult() {
   if (!boss.result.victory && bossVictoryKey !== lastBossVictorySoundKey && bossVictoryKey !== persistedVictoryKey) {
     lastBossVictorySoundKey = bossVictoryKey;
     sessionStorage.setItem('buraco_boss_victory_sound', bossVictoryKey);
-    playSfxClone(BOSS_SFX[boss.id]?.victory, { audioContext: audioCtx });
+    bossImmersion.legacySound(BOSS_SFX[boss.id]?.victory?.src,{voice:true,group:'result'});
   }
   if (!boss.result.victory && specialDefeatReasons.has(boss.result.reason)) {
     section.dataset.specialDefeat = boss.id;
@@ -9322,8 +9576,9 @@ function renderAll() {
   }
   specBadge.style.display = isSpec && !isFin ? 'block' : 'none';
 
+  syncCanastraSfxFromState();
   if (state.finished) {
-    if (!resultPresented && !state.surrender?.active) {
+    if (!resultPresented && !state.surrender?.active && (!isCurrentBossMode() || bossImmersionTracker.ready(state))) {
       resultPresented = true;
       if (isCurrentBossMode()) presentBossResultAfterDeathFade();
       else renderScores(computeScores(), state.winnerTeamId);
@@ -9334,7 +9589,6 @@ function renderAll() {
     document.getElementById('bossResultSection').style.display = 'none';
   }
 
-  syncCanastraSfxFromState();
   // Canastra first, then its extra-turn announcement/MP3, on every client.
   syncDominationFriendNotices();
 
@@ -9387,6 +9641,8 @@ function renderAll() {
       pauseBtn.style.background = '#f97316';
     }
   }
+  bossImmersionLastPaint=bossImmersionPaintKey(state);
+  bossImmersionQueue.painted();
 }
 
 function activeMatriarchTargetPlayerIds() {
@@ -9966,7 +10222,7 @@ async function resolveNeheleniaMirrorVisualChoice(slot, teamId, meldIndex, mirro
   if (!presentation?.isCurrent()) return;
   const { card, fromRect, mirrorRect, stockRect, isCurrent } = presentation;
   showMessage(`💥 Reflexo falso! ${card.rank}${card.suit} foi para o fundo do monte. Você ficou Desorientado: apenas descarte para encerrar.`);
-  playSfxClone(BOSS_SFX.nehelenia?.laugh, { audioContext: audioCtx });
+  bossImmersion.legacySound(BOSS_SFX.nehelenia?.laugh?.src,{voice:true,group:'mirror-laugh',maxWait:1200});
   if (!fromRect || !mirrorRect || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   await flyRectToRect(card, fromRect, mirrorRect, 'front').catch(() => {});
   if (!isCurrent()) return;
@@ -12758,6 +13014,10 @@ onSnapshot(gameRef, async (snap) => {
     window.botPlayTimeoutId = null;
     if (pauseBlocksPlay(newState)) {
       state = newState;
+      if (isConfirmedBossSnapshot(snap)) {
+        confirmBossImmersionState(state);
+        playConfirmedClassicFinish(state);
+      }
       renderAll();
       return;
     }
@@ -12780,7 +13040,6 @@ onSnapshot(gameRef, async (snap) => {
     if (snapshotSessionId !== window.gameSessionId || window.isClosingGame) return;
     if ((newState.friendRevision || 0) < (state?.friendRevision || 0)) return;
   }
-  if (state && !state.finished && newState.finished) playCanastraSfx('fim');
   const arrivingFriends =
     state && state.friendGameId === newState.friendGameId && !friendOperationPending
       ? activeDominationFriends(newState).filter((friend) => friend.presentationUntil > Date.now() && !dominationFriends(state).some((previous) => previous.id === friend.id))
@@ -12828,6 +13087,10 @@ onSnapshot(gameRef, async (snap) => {
   toggleMenuVideos(false);
   syncTableAmbientMusic();
 
+  if (isConfirmedBossSnapshot(snap)) {
+    confirmBossImmersionState(state);
+    playConfirmedClassicFinish(state);
+  }
   if (specialPresentationAction) {
     void animateCooperativeSpecial(specialPresentationAction).catch(error => console.warn('Animação do Especial:', error));
   }
@@ -13501,7 +13764,11 @@ window.isDevToolsOpen = true; // Começa aberto por padrão
 
 window.toggleDebugPanel = (show) => {
   window.isDevToolsOpen = show;
-  if (!show) window.stopBossLabReportTimer?.();
+  if (!show) {
+    window.stopBossLabReportTimer?.();
+    bossImmersionLab.cancel();
+    document.getElementById('debugBossVoiceAudio')?.pause();
+  }
   if (isDebugMode) {
     document.getElementById('debugPanel').style.display = show ? 'flex' : 'none';
     document.getElementById('debugMiniBtn').style.display = show ? 'none' : 'block';
@@ -13698,13 +13965,12 @@ if (isDebugMode) {
     return null;
   }
 
-  function syncBossLabToCurrentBoss() {
+  function syncBossLabToCurrentBoss(currentBossId = currentBossLabBossId()) {
     const bossSelect = bossLabElement('debugBossLabBoss');
-    const currentBossId = currentBossLabBossId();
     if (!bossSelect || !currentBossId || bossSelect.value === currentBossId) return false;
 
     bossSelect.value = currentBossId;
-    syncBossLabBossControls();
+    bossSelect.dispatchEvent(new Event('change'));
     return true;
   }
 
@@ -14141,6 +14407,219 @@ if (isDebugMode) {
     );
     syncBossLabBossControls();
     bossLabElement('debugBossLabBoss')?.addEventListener('change', syncBossLabBossControls);
+    const carousel=bossLabElement('debugBossCarousel');
+    for (const boss of bossDebugLabCatalog) {
+      const button=document.createElement('button');
+      const portrait=document.createElement('img');
+      button.type='button';
+      button.dataset.boss=boss.id;
+      button.setAttribute('aria-label',`Abrir ${boss.name} em uma partida de teste`);
+      portrait.src=getBossDefinition(boss.id).portrait;
+      portrait.alt='';
+      portrait.draggable=false;
+      button.append(portrait,boss.name);
+      button.addEventListener('click',()=>{
+        if (!isDebugMode || (state?.boss?.id===boss.id && !state.finished)) return;
+        void queueDevToolsMutation(async function switchBossFromCarousel() {
+          setBossLabError('');
+          stopBossLabReportTimer();
+          const started=await window.debugInstantStart(boss.mode,0);
+          if (!started) {
+            showMessage('Não foi possível abrir este chefe.');
+            return;
+          }
+          bossDebugLabBaseSnapshot=null;
+          bossDebugLabObservedBaseline=null;
+          bossDebugLabLastConfig=null;
+          window.toggleDebugPanel(true);
+          syncBossLabToCurrentBoss(boss.id);
+          syncDebugBossCarousel();
+          await refreshBossLabResourceControls();
+        },[],{replaceMatch:true});
+      });
+      carousel.append(button);
+    }
+    syncDebugBossCarousel();
+    const scrollCarousel=direction=>{
+      const max=carousel.scrollWidth-carousel.clientWidth;
+      const left=carousel.scrollLeft;
+      const step=carousel.firstElementChild.offsetWidth+5;
+      const next=direction>0 && left>=max-2 ? 0 : direction<0 && left<=2 ? max : left+direction*step;
+      carousel.scrollTo({left:next,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    };
+    bossLabElement('debugBossCarouselPrevious').addEventListener('click',()=>scrollCarousel(-1));
+    bossLabElement('debugBossCarouselNext').addEventListener('click',()=>scrollCarousel(1));
+    let mouseDrag=null;
+    let dragged=false;
+    carousel.addEventListener('pointerdown',event=>{
+      dragged=false;
+      if (event.pointerType!=='mouse' || event.button!==0) return;
+      mouseDrag={id:event.pointerId,x:event.clientX,left:carousel.scrollLeft};
+    });
+    carousel.addEventListener('pointermove',event=>{
+      if (event.pointerId!==mouseDrag?.id || !event.buttons) return;
+      const delta=event.clientX-mouseDrag.x;
+      if (!dragged && Math.abs(delta)<6) return;
+      if (!dragged) {
+        dragged=true;
+        carousel.setPointerCapture(event.pointerId);
+        carousel.classList.add('is-dragging');
+      }
+      carousel.scrollLeft=mouseDrag.left-delta;
+    });
+    const stopDragging=()=>{mouseDrag=null;carousel.classList.remove('is-dragging');};
+    carousel.addEventListener('pointerup',stopDragging);
+    carousel.addEventListener('pointercancel',stopDragging);
+    carousel.addEventListener('lostpointercapture',stopDragging);
+    carousel.addEventListener('click',event=>{
+      if (!dragged || event.detail===0) return;
+      dragged=false;
+      event.stopImmediatePropagation();
+    },true);
+    const immersionDetails=bossLabElement('debugBossLabImmersion');
+    const immersionSelect=bossLabElement('debugBossLabImmersionCue');
+    const voiceDetails=bossLabElement('debugBossLabVoices');
+    const voiceAudio=bossLabElement('debugBossVoiceAudio');
+    const voiceSelect=bossLabElement('debugBossVoiceSample');
+    const voicePlay=bossLabElement('debugBossVoicePlay');
+    const voiceVolume=bossLabElement('debugBossVoiceVolume');
+    const voiceStatus=bossLabElement('debugBossVoiceStatus');
+    let voiceSamples=[];
+    let catalogueRequest;
+    const syncVoiceVolume=()=>{
+      const sample=voiceSamples.find(entry=>entry.cue===voiceSelect.value);
+      voiceAudio.volume=Math.min(1,(sample?.gain || 1)*Number(voiceVolume.value)/100);
+    };
+    voiceDetails?.addEventListener('toggle',()=>{
+      if (!voiceDetails.open) { voiceAudio.pause();return; }
+      if (catalogueRequest) return;
+      if (!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+        voiceStatus.textContent='As amostras estão disponíveis no laboratório local.';
+        return;
+      }
+      voiceStatus.textContent='Carregando amostras…';
+      catalogueRequest=fetch('./docs/manifesto-audio-imersao-chefes.json',{cache:'no-store'})
+        .then(response=>{if(!response.ok) throw new Error();return response.json();})
+        .then(({candidates})=>{
+          const labels={banker:'Banqueiro',dominadora:'Dominadora',matriarca_siwis:'Matriarca Esmeralda',nehelenia_sara:'Nehelenia'};
+          voiceSamples=candidates.filter(sample=>/^\.cache\/boss-audio-sources\/candidatas\/[a-z0-9_-]+\.mp3$/.test(sample.path));
+          setBossLabOptions(voiceSelect,voiceSamples.map(sample=>{
+            const boss=labels[sample.cue.split('-')[0]] || (sample.cue.startsWith('sample-banker')?'Banqueiro':'Dominadora');
+            return {id:sample.cue,label:`${boss} · ${sample.transcript} (${sample.voice})`};
+          }));
+          voicePlay.disabled=voiceSelect.disabled=!voiceSamples.length;
+          voiceStatus.textContent=voiceSamples.length?`${voiceSamples.length} amostras para escuta.`:'Amostras indisponíveis.';
+        }).catch(()=>{
+          catalogueRequest=null;
+          voiceStatus.textContent='O catálogo de áudio local está indisponível.';
+        });
+    });
+    voiceVolume?.addEventListener('input',syncVoiceVolume);
+    voiceSelect?.addEventListener('change',()=>{
+      voiceAudio.pause();
+      voicePlay.textContent='Ouvir amostra';
+      voiceStatus.textContent='';
+    });
+    voiceAudio?.addEventListener('pause',()=>{voicePlay.textContent='Ouvir amostra';});
+    voiceAudio?.addEventListener('ended',()=>{voicePlay.textContent='Ouvir amostra';});
+    voicePlay?.addEventListener('click',()=>{
+      if (!voiceAudio.paused) { voiceAudio.pause();return; }
+      const sample=voiceSamples.find(entry=>entry.cue===voiceSelect.value);
+      if (!sample || isSystemMuted()) return;
+      bossImmersionLab.cancel();
+      voiceAudio.src=sample.path;
+      syncVoiceVolume();
+      voiceStatus.textContent=sample.transcript;
+      voicePlay.textContent='Pausar amostra';
+      void voiceAudio.play().catch(()=>{
+        voicePlay.textContent='Ouvir amostra';
+        voiceStatus.textContent='O arquivo de áudio desta amostra está indisponível.';
+      });
+    });
+    const status=bossLabElement('debugBossLabImmersionStatus');
+    const stopImmersionPreview=()=>{
+      bossImmersionLab.cancel();
+      voiceAudio?.pause();
+      status.textContent='';
+    };
+    const refreshImmersionPreview=()=>{
+      stopImmersionPreview();
+      if (!immersionDetails?.open) return;
+      const bossId=bossLabElement('debugBossLabBoss').value;
+      const definition=getBossDefinition(bossId);
+      const boss=bossDebugLabCatalog.find(entry=>entry.id===bossId);
+      const previous=immersionSelect.value;
+      const groups={
+        'Reações a eventos':[
+          ...bossImmersionPreviews(bossId).map(cue=>({id:cue.id,label:cue.id==='hurt-real'?'Dano de Canastra Real':
+            cue.id==='hurt-asas'?'Dano de Canastra Ás-a-Ás':cue.text})),
+          ...(bossId==='dimitrescu'?[{id:'phase3',label:'Transformação da Lady · fase 3'}]:[]),
+        ],
+        'Falas de entrada de fase':Object.keys(definition?.phaseTaunts || {}).map(phase=>({
+          id:`taunt:${phase}`,label:`Fase ${phase} · ${definition.phaseNames?.[phase] || 'Provocação'}`,
+        })),
+        'Falas ao anunciar habilidades':(boss?.abilities || []).map(ability=>({id:`ability:${ability.id}`,label:ability.name})),
+        'Cinemáticas':[{id:'death',label:'Derrota definitiva do chefe'}, {id:'win',label:'Vitória do chefe'},
+          ...(bossId==='dimitrescu'?[1,2,3].map(phase=>({id:`death:${phase}`,label:`Derrota da Lady · fase ${phase}`})):[])],
+      };
+      immersionSelect.replaceChildren();
+      for (const [label,options] of Object.entries(groups)) {
+        if (!options.length) continue;
+        const group=document.createElement('optgroup');
+        group.label=label;
+        setBossLabOptions(group,options);
+        immersionSelect.append(group);
+      }
+      if ([...immersionSelect.options].some(option=>option.value===previous)) immersionSelect.value=previous;
+    };
+    immersionDetails?.addEventListener('toggle',refreshImmersionPreview);
+    bossLabElement('debugBossLabBoss')?.addEventListener('change',refreshImmersionPreview);
+    bossLabElement('debugBossLabImmersionStop')?.addEventListener('click',stopImmersionPreview);
+    bossLabElement('debugBossLabImmersionPlay')?.addEventListener('click',()=>{
+      const bossId=bossLabElement('debugBossLabBoss').value;
+      const definition=getBossDefinition(bossId);
+      if (!isDebugMode || !definition) return;
+      const id=immersionSelect.value;
+      const [kind,value]=id.split(':');
+      const match='lab:'+bossId;
+      const mode=bossLabElement('debugBossLabImmersionMode')?.value || 'both';
+      stopImmersionPreview();
+      if (kind==='taunt' || kind==='ability') {
+        if (mode==='sound') { status.textContent='Esta fala aparece como texto no jogo.';return; }
+        try {
+          const previewState=kind==='taunt'
+            ? {boss:{id:bossId,bossFlow:{stage:'taunt',phase:Number(value)}}}
+            : module.buildBossDebugScenario(null,{bossId,abilityId:value,phase:'auto',variant:'interactive',target:'auto'}).state;
+          if (kind==='ability') beginBossTurn(previewState,{first:true,debug:true});
+          const {speech}=buildBossActionPresentation(previewState);
+          status.textContent=speech ? `“${speech}”` : 'Este gatilho não tem fala própria.';
+        } catch (error) {
+          status.textContent=error.message;
+        }
+      } else if (kind==='death' || kind==='win') {
+        const victory=kind==='death';
+        const phase=Number(value) || (state?.boss?.id===bossId?state.boss.phase:1);
+        const sound=victory?null:bossImmersionVictorySound(bossId) || BOSS_SFX[bossId]?.victory?.src;
+        if (mode==='sound' && !victory && !sound) {
+          status.textContent='Esta cena usa a legenda e o efeito visual.';
+          return;
+        }
+        bossImmersionLab.showResult(bossId,victory,buildBossFinalPresentation({boss:{id:bossId,phase,result:{victory}}}),
+          {match,mode,preview:true,sound});
+      } else {
+        const cue=bossImmersionPreviews(bossId).find(cue=>cue.id===(id==='phase3'?'phase':id));
+        const legacy={daughter:BOSS_SFX.dimitrescu?.daughterDeath,phase:BOSS_SFX.dimitrescu?.phase2,
+          phase3:BOSS_SFX.dimitrescu?.phase3,rebirth:BOSS_SFX.matriarca_esmeralda?.rebirth,
+          control:BOSS_SFX.dominadora?.resource}[id];
+        const entityId=bossLabElement('debugBossLabCombatEntity')?.value || (bossId==='nehelenia'?'tiger':null);
+        const player=state?.players?.[myPlayerIndex];
+        const audio=legacy?.src || cue?.audio;
+        if (mode==='sound' && !audio) { status.textContent='Esta reação usa a legenda e o efeito visual.';return; }
+        if (cue) bossImmersionLab.reaction(bossId,{...cue,audio,
+          entityId,playerId:player?.id,cardIds:player?.hand?.length?[player.hand[0].id]:[],meldIndex:0},{match,mode,preview:true});
+      }
+    });
+    refreshImmersionPreview();
     bossLabElement('debugBossLabAbility')?.addEventListener('change', () => syncBossLabAbilityControls({ preservePhase: false }));
     bossLabElement('debugBossLabPhase')?.addEventListener('change', validateBossLabSelection);
     bossLabElement('debugBossLabPrepare')?.addEventListener('click', () => queueDevToolsMutation(prepareBossLab, [], { replaceMatch: true }));
@@ -14164,9 +14643,11 @@ if (isDebugMode) {
     bossLabElement('debugBossLab')?.addEventListener('toggle', () => {
       if (bossLabElement('debugBossLab')?.open) {
         syncBossLabToCurrentBoss();
+        syncDebugBossCarousel();
         refreshBossLabResourceControls().catch(console.error);
         startBossLabReportTimer();
       } else {
+        stopImmersionPreview();
         stopBossLabReportTimer();
       }
     });
@@ -14228,6 +14709,28 @@ window.debugTakeTurn = async () => {
   movingWild = null;
   window.isStealModeActive = false;
   showMessage('Você assumiu o turno.');
+};
+
+window.debugAdvanceBossPhase = async () => {
+  if (!ensureDevToolsAction() || !state.boss) return;
+  const player = state.players[myPlayerIndex];
+  if (!player) return;
+  const previous = state;
+  const next = structuredClone(previous);
+  const event = advanceBossDebugPhase(next);
+  if (!event) {
+    showMessage(previous.boss.phase >= 3 ? 'O chefe já está na fase final.' : 'Resolva a escolha pendente do chefe ou do Reforço antes de avançar.');
+    return;
+  }
+  next.lastAction = { id: newActionId(), type: 'debugAdvanceBossPhase', playerId: player.id, ts: Date.now() };
+  state = next;
+  if (!(await commitState())) {
+    if (state === next) state = previous;
+    showMessage('DevTools: não foi possível avançar a fase. Tente novamente.');
+    return;
+  }
+  localUndoStack = [];
+  showMessage(`Chefe na fase ${event.phase}.`);
 };
 
 window.debugDraw5 = async () => {
@@ -14347,6 +14850,7 @@ window.debugRestartGame = async (fromRematch = false) => {
 
 function replayDebugBossTerminalPresentation() {
   if (!isDebugMode || !isCurrentBossMode() || !state?.finished || !state.boss?.result) return false;
+  if (bossFinalResultTimer || document.querySelector('.boss-immersion-cinematic')) return true;
   resultPresented = false;
   const resultSection = document.getElementById('bossResultSection');
   if (resultSection) resultSection.style.display = 'none';
@@ -14370,22 +14874,6 @@ window.debugTogglePause = async () => {
   renderAll();
   await commitState(); // Salva no Firebase para paralisar a sala inteira
 };
-
-function showDebugBossDamageReaction() {
-  if (!isCurrentBossMode() || !state?.boss) return;
-  const lines = getBossDefinition(state.boss.id)?.damageReactions || [];
-  if (!lines.length) return;
-  const now = Date.now();
-  const index = Math.abs((state.boss.actionSequence || 0) + now) % lines.length;
-  state.boss.damageReaction = {
-    id: `debug_reaction_${now}_${state.boss.actionSequence || 0}`,
-    round: state.boss.roundNumber,
-    text: lines[index],
-    at: now,
-    until: now + 2500,
-    debugPreview: true,
-  };
-}
 
 window.debugMeld = async (type) => {
   if (!ensureDevToolsAction()) return;
@@ -14415,19 +14903,13 @@ window.debugMeld = async (type) => {
   }
   team.melds.push(meld);
   const meldIdx = team.melds.length - 1;
+  state.lastAction={id:newActionId(),type:'debugMeld',playerId:actor.id,ts:Date.now()};
+  ignoreOwnActionId=state.lastAction.id;
 
   // Passando o meldIdx corretamente no lugar do array "meld"
   let domReward = await processDominationReward(actor, 'simple', classifyMeldForUi(meld).kind, meldIdx);
-  const bossEvent = await processBossMeldChange(actor, 'simple', classifyMeldForUi(meld).kind, meldIdx, meld, true);
-  showDebugBossDamageReaction();
-  if (bossEvent?.reborn && state?.boss?.id === 'matriarca_esmeralda' && !bossHasActiveRebirthVisual(state.boss)) {
-    renderAll();
-    triggerMatriarchRebirthVisual(bossEvent.actionId || 'debug_rebirth');
-  }
-  if (state.finished) {
-    replayDebugBossTerminalPresentation();
-    return;
-  }
+  await processBossMeldChange(actor, 'simple', classifyMeldForUi(meld).kind, meldIdx, meld, true);
+  if (state.finished) return;
 
   const friendDraw = domReward?.friendBonus ? playDominationFriendSharedDraw(domReward.friendBonus) : Promise.resolve();
   if (domReward && domReward.drawnCards && domReward.drawnCards.length > 0) {
@@ -15307,7 +15789,7 @@ function queueDevToolsMutation(action, args = [], options = {}) {
 }
 
 // Usar uma ferramenta que altera a partida torna seu resultado um teste, não uma vitória válida.
-for (const name of ['debugDraw5', 'debugDraw30', 'debugDiscard5', 'debugTakeTurn', 'debugMeld', 'debugSetupDead', 'debugSetupWin', 'debugSetupReinforcement', 'debugEndGame', 'debugSetFriends', 'debugSetupVision', 'debugTogglePause', 'debugSetTableTheme', 'debugSetDeckTheme', 'debugRestartGame']) {
+for (const name of ['debugDraw5', 'debugDraw30', 'debugDiscard5', 'debugTakeTurn', 'debugAdvanceBossPhase', 'debugMeld', 'debugSetupDead', 'debugSetupWin', 'debugSetupReinforcement', 'debugEndGame', 'debugSetFriends', 'debugSetupVision', 'debugTogglePause', 'debugSetTableTheme', 'debugSetDeckTheme', 'debugRestartGame']) {
   const action = window[name];
   if (typeof action !== 'function') continue;
   debugRawActions[name] = action;
