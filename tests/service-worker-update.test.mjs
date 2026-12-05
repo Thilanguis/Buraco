@@ -49,6 +49,7 @@ test('falha de cache nunca descarta uma resposta válida e offline mantém fallb
   let offline = false;
   let storageError = false;
   let cacheEntry;
+  let writesNeverFinish = false;
   runInNewContext(worker, {
     self: { location: { origin: 'https://buraco.test' }, addEventListener: (name, handler) => handlers.set(name, handler) },
     fetch: async () => {
@@ -61,7 +62,10 @@ test('falha de cache nunca descarta uma resposta válida e offline mantém fallb
         return cacheEntry?.clone();
       },
       open: async () => ({
-        put: async () => { throw new Error('QuotaExceededError'); },
+        put: async () => {
+          if (writesNeverFinish) return new Promise(() => {});
+          throw new Error('QuotaExceededError');
+        },
       }),
     },
     URL, Request, Response, Headers, console: { warn() {} },
@@ -71,6 +75,7 @@ test('falha de cache nunca descarta uma resposta válida e offline mantém fallb
     handlers.get('fetch')({
       request: { url: 'https://buraco.test/' + path, method: 'GET', mode, headers: new Headers() },
       respondWith(value) { response = value; },
+      waitUntil() {},
     });
     return response;
   };
@@ -78,6 +83,10 @@ test('falha de cache nunca descarta uma resposta válida e offline mantém fallb
     assert.equal(await (await request(path)).text(), 'Resposta da rede');
   }
   assert.equal(await (await request('?game=local', 'navigate')).text(), 'Resposta da rede');
+  writesNeverFinish = true;
+  for (const [path, mode] of [['', 'navigate'], ['app.js', 'cors'], ['styles/game.css', 'cors']]) {
+    assert.equal(await (await request(path, mode)).text(), 'Resposta da rede');
+  }
   storageError = true;
   assert.equal((await request('assets/pic.png')).status, 200);
   offline = true;

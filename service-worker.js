@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v344';
+const CACHE_NAME = 'buraco-v345';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',
@@ -226,17 +226,13 @@ async function readCached(key) {
   }
 }
 
-async function fetchAndCache(request, key) {
-  const response = await fetch(request);
-  if (response.ok) {
-    try {
-      const cache = await caches.open(CACHE_NAME);
-      await cache.put(key, response.clone());
-    } catch (error) {
-      console.warn('[SW] Resposta online disponível, mas não armazenada:', error);
-    }
+async function storeResponse(key, copy) {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(key, copy);
+  } catch (error) {
+    console.warn('[SW] Resposta online disponível, mas não armazenada:', error);
   }
-  return response;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -253,17 +249,23 @@ self.addEventListener('fetch', (event) => {
 
   const isNavigation = request.mode === 'navigate';
   const isAppCode = /\.(?:css|html|js|json|webmanifest)$/i.test(url.pathname);
-
-  if (isNavigation || isAppCode) {
-    const key = isNavigation ? './index.html' : request;
-    event.respondWith(fetchAndCache(request, key).catch(async () => (await readCached(key)) || unavailableResponse()));
-    return;
-  }
-
-  event.respondWith(
-    readCached(request).then((cached) => {
+  const networkFirst = isNavigation || isAppCode;
+  const key = isNavigation ? './index.html' : request;
+  let cacheWrite;
+  const response = (async () => {
+    if (!networkFirst) {
+      const cached = await readCached(key);
       if (cached) return cached;
-      return fetchAndCache(request, request).catch(() => unavailableResponse());
-    }),
-  );
+    }
+    try {
+      const online = await fetch(request);
+      if (online.ok && online.status !== 206) cacheWrite = storeResponse(key, online.clone());
+      return online;
+    } catch (error) {
+      return (networkFirst && await readCached(key)) || unavailableResponse();
+    }
+  })();
+  // A resposta da navegação e dos módulos não depende da gravação no disco.
+  event.respondWith(response);
+  event.waitUntil(response.then(() => cacheWrite));
 });
