@@ -749,19 +749,19 @@ export const AUDIO_BALANCE = Object.freeze({
   },
   "assets/sfx/boss-effects/dominadora/hurt-real.mp3": {
     "category": "effect",
-    "gain": 0.792032,
-    "inputRmsDb": -19.975,
-    "peakDb": -5.443,
+    "gain": 1.028593,
+    "inputRmsDb": -22.245,
+    "peakDb": -10.803,
     "targetDb": -22,
-    "sha256": "94cf8502b66e9c37ece259a9421298513138899c2e04f8130ff4b35dd08755c0"
+    "sha256": "ed294c4402cd500488752acc1e382be8afd77fe9ca64f9048c85ee269b51b254"
   },
   "assets/sfx/boss-effects/dominadora/hurt-asas.mp3": {
     "category": "effect",
-    "gain": 1.044751,
-    "inputRmsDb": -22.38,
-    "peakDb": -8.886,
+    "gain": 1.028748,
+    "inputRmsDb": -22.246,
+    "peakDb": -7.173,
     "targetDb": -22,
-    "sha256": "b71056b6ee078f4f3253b01e6c9db17afeffceeb03e06efbb29b6dccecaea262"
+    "sha256": "2944159f7b1df021e16255ba8459edb3b681a04781eb1d4912d796ca5258736d"
   },
   "assets/sfx/boss-effects/matriarca_esmeralda/hurt-real.mp3": {
     "category": "effect",
