@@ -73,7 +73,7 @@ Ver [relatório e reproduções](ARQUIVO_HISTORICO/HISTORICO_CHEFES_2026-10.md#a
 
 ## A Matriarca Esmeralda
 
-**Teto de burst:** uma ativação aplica no máximo +1 Flor, mesmo com falhas múltiplas. Trepadeiras: uma/duas falhas = +1; Enxerto: um lado = cura até 50 HP sem Flor/propagação comum, zero lados = +1 Flor e propagação; Florescimento Real: qualquer número de falhas = +1. Propagações independentes existentes permanecem. HP 2300, derrota em 10 Flores (limite atualizado em 12/10/2026), alívio incremental por canastras, limites de cura e Renascimento F3 (1 Flor, 300 HP, 1x) preservados. Orvalho e Casulo não mudam.
+Cada ativação aplica no máximo +1 Flor, mesmo com falhas múltiplas. Em batalhas novas, a primeira Limpa de cada jogo remove 2 Flores, e cada evolução para Real e Ás-a-Ás remove mais 1. Ao nascer uma Raiz propagada, a rodada seguinte fica livre de outra propagação comum. A Raiz Fortalecida da Coroa segue sua regra própria. Jogos marcados por Raiz, Trepadeiras, Enxerto ou pela Raiz do Florescimento Real precisam ter contribuição e descarte legal no sorteio. Partidas existentes conservam as regras da sua versão.
 
 
 **HP:** 2300. **Limite total de cura por rodada:** F1 100 / F2 150 / F3 200.
@@ -85,7 +85,7 @@ Ver [relatório e reproduções](ARQUIVO_HISTORICO/HISTORICO_CHEFES_2026-10.md#a
 | Raiz Faminta | 1, 2 e 3 | 5 | Marca um jogo que precisa receber uma carta legal antes do prazo. Se falhar, pode gerar uma única nova Raiz na rodada seguinte; a Raiz propagada não se propaga novamente. |
 | Orvalho Restaurador | 1, 2 e 3 | 3 | Cura por faixas: F1 = 100/65/30/0; F2 = 120/80/40/0; F3 = 150/100/50/0 para 0–1 / 2–3 / 4–5 / 6+ cartas novas. |
 | Trepadeiras Gêmeas | 2 e 3 | 4 | Marca mais de um jogo; cada objetivo precisa receber uma carta legal na rodada. |
-| Enxerto | 2 e 3 | 3 | Dois jogos ligados: alimentar ambos neutraliza; um custa cura de até 50 HP; nenhum dá +1 Flor e propagação. |
+| Enxerto | 2 e 3 | 3 | Dois jogos ligados. Alimentar ambos neutraliza, alimentar um cura até 20 HP e alimentar nenhum acrescenta 1 Flor e pode propagar uma Raiz. Partidas anteriores com cura parcial registrada preservam até 50 HP. |
 | Pólen do Lixo | 2 e 3 | 3 | Contamina o topo do lixo. Se ele for retirado, a Matriarca recebe +1 Flor e cura até 30 HP. |
 | Colheita | 2 e 3 | 2 | Avalia a mão do alvo no fim do turno: 0–7 sem efeito; 8–10 cura 50 HP; 11+ gera +1 Flor e cura 80 HP. |
 | Florescimento Real | 3 | 4 | Combina objetivos naturais independentes; cada um precisa ser cumprido separadamente. |

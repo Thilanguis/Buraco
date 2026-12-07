@@ -72,6 +72,17 @@ test('transacao cobre os tipos de acao e varios ciclos de fazer e desfazer', () 
   assert.equal(canRestoreUndoTransaction(createUndoTransaction(current, {}, { actorPlayerId: 0 }), current, 1), false);
 });
 
+test('Voltar no Especial exige a ação confirmada e não atravessa turnos nem uma alteração posterior do chefe', () => {
+  const before = gameState();
+  const undo = createUndoTransaction(before, {}, { actorPlayerId: 0, actionType: 'bossSpecial', appliedActionId: 'special', appliedBossRevision: 8 });
+  const current = { ...before, bossStateRevision: 8, lastAction: { id: 'special', playerId: 0, type: 'bossSpecial' } };
+  assert.equal(canRestoreUndoTransaction(undo, current, 0), true);
+  assert.equal(canRestoreUndoTransaction(undo, { ...current, bossStateRevision: 9 }, 0), false);
+  assert.equal(canRestoreUndoTransaction(undo, { ...current, turnNumber: 6 }, 0), false);
+  assert.equal(canRestoreUndoTransaction(undo, { ...current, boss: { result: { victory: false } } }, 0), false);
+  assert.equal(canRestoreUndoTransaction(undo, { ...current, lastAction: { id: 'undo', type: 'undoMove', playerId: 0, restoredActionId: 'before' } }, 0), false);
+});
+
 test('coringa com duas interpretacoes exige escolha e aplica somente a opcao selecionada', () => {
   const cards = [
     { id: '3c', rank: '3', suit: 'clubs' },

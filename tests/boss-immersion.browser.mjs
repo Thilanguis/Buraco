@@ -8,6 +8,7 @@ const [app,markup]=await Promise.all([readFile('app.js','utf8'),readFile('index.
 const html=markup.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('class="account-pending"','');
 const extract=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start)));
 const integrations=extract('function primeBossImmersion(', '\nfunction syncBossResourceSounds(')
+  +extract('let bossResultFinishScheduled =', '\nlet bossPresentationKey =')
   +extract('function positionBossDialogueOverlay(', '\nfunction closeBossIntentHelp(')
   +extract('function renderBossCombatPanel(', '\nfunction presentBossDamageFeedback(')
   +extract('function presentBossResultAfterDeathFade(', '\nfunction renderBossResult(');
@@ -49,6 +50,13 @@ try {
       const createBossCombatHelp=()=>document.createElement('button');
       const clearBossPortraitTerminalVisuals=()=>hud.querySelector('.boss-portrait').classList.remove('boss-death-fade');
       const renderBossResult=()=>{results++;};
+      const isCurrentBossMode=()=>!!state?.boss;
+      async function finishGame(winnerTeamId,{skipFinalStrike}={}){
+        if (!skipFinalStrike) throw Error('A derrota pelo recurso não deve executar Ataque Final');
+        Object.assign(state,{finished:true,winnerTeamId});
+        confirmBossImmersionState(state);
+        renderAll();
+      }
       const bossImmersionTracker=createBossImmersionTracker();
       const audio=[], received=[];
       const settings={document,now:()=>1000,reducedMotion:()=>document.body.classList.contains('game-performance-lite'),
@@ -68,8 +76,10 @@ try {
         }});
       ${integrations}
       function renderAll(){
+        if (state.boss.id==='nehelenia') engine.normalizeBossState(state);
         document.body.dataset.bossId=state.boss.id;
         renderBossCombatPanel(hud,state.boss);
+        schedulePendingBossResultFinish();
         if (!state.finished) resultPresented=false;
         else if (!resultPresented && bossImmersionTracker.ready(state)) {
           resultPresented=true;
@@ -92,7 +102,7 @@ try {
           if(!pending) confirmBossImmersionState(state);
           if(paint)renderAll();
         },
-        renderAll,make,advance,engine,executeBossDebugScenarioVariant,audio,received,results:()=>results,
+        renderAll,make,advance,engine,executeBossDebugScenarioVariant,audio,received,results:()=>results,state:()=>state,
         dialogue:(name,speech,heal)=>renderBossDialogue(hud,name,speech,heal),
         cue:(id,type,data)=>bossReactionCue(id,type,data),
         react:(id,cues)=>bossImmersion.reactions(id,cues,{match:bossImmersionKey(state),round:7}),
@@ -272,6 +282,19 @@ try {
     await page.evaluate(()=>live.accept(terminalGame));
     assert.equal(await death.count(),0);
     assert.equal(await page.evaluate(()=>live.results()),terminalBefore+1);
+    await page.evaluate(()=>{
+      const game=live.make('nehelenia','mirrored_meld',3,'interactive','auto',24);
+      game.players[1].name='BOT Beatriz';
+      game.boss.dreamMirrorMarksMigrated=true;
+      game.boss.dreamMirrorMarksByPlayer={0:2.5,1:2.499999999999999};
+      game.boss.hp=185;
+      live.accept(game);
+    });
+    const mirrorEnd=page.locator('.boss-immersion-cinematic[data-boss="nehelenia"][data-outcome="victory"]');
+    await mirrorEnd.waitFor();
+    assert.deepEqual(await page.evaluate(()=>{const game=live.state();return [game.boss.hp,game.finished,game.winnerTeamId,game.boss.result.reason];}),[185,true,1,'five_dream_mirrors']);
+    await mirrorEnd.getByRole('button',{name:'Pular apresentação'}).click();
+    assert.equal(await mirrorEnd.count(),0);
     assert.deepEqual(errors,[]);
     console.log(`Motor + HUD + confirmação, prioridades, prévia, modo leve e undo — ${width}×${height}`);
     await page.close();

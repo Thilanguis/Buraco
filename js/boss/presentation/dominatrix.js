@@ -1,3 +1,5 @@
+import { getBossDiscardSuitOptions } from '../boss-engine.js';
+
 const SPEECHES = Object.freeze({
   collar: 'Suas escolhas ficaram menores. As minhas, não.',
   forced_choice: 'Escolha. Quero ver qual arrependimento você prefere.',
@@ -143,6 +145,9 @@ export const dominatrixBossPresentation = Object.freeze({
       }
       case 'iron_etiquette': {
         const pressure = dominatrixPressureText(intent.announcedPhase, intent.payload).etiquette;
+        if (!getBossDiscardSuitOptions(gameState, payload.targetPlayerId, payload.suit).length) {
+          return { instruction: `${target} está sem cartas do naipe disponíveis para descarte.`, progress: '', consequence: '' };
+        }
         return { instruction: `${target}: descarte ${payload.suitLabel}.`, progress: '', consequence: `Cumprir: +${pressure.obey} Dominação. Falhar: +${pressure.fail} Dominação.` };
       }
       case 'interdict': return { instruction: `Jogo ${Number(payload.meldIndex) + 1}: não evolua.`, progress: '', consequence: 'Desobedecer: Dominação' };
@@ -256,6 +261,9 @@ export const dominatrixBossPresentation = Object.freeze({
       const suit = order.suitLabel || order.suit || 'o naipe ordenado';
       const pressure = dominatrixPressureText(order.announcedPhase || boss.phase, order).etiquette;
       const base = { category: order.status === 'active' ? 'Objetivo ativo' : 'Objetivo resolvido', name: 'Etiqueta de Ferro', speech: '', description: '', details: detailFields([['Alvo', target], ['Ordem', `descartar ${suit}`], ['Prazo', 'fim do turno do alvo']]) };
+      if (order.status === 'active' && !getBossDiscardSuitOptions(gameState, order.targetPlayerId, order.suit).length) {
+        return { ...base, instruction: `${target} está sem descarte legal do naipe pedido.`, progress: '', consequence: order.ownOptionsConsumed ? `As opções foram usadas em jogo. Falhar: +${pressure.fail} Dominação.` : '' };
+      }
       if (order.status === 'active') return { ...base, instruction: `${target} deve encerrar o turno descartando ${suit}.`, progress: 'Objetivo pendente.', consequence: `Cumprir: +${pressure.obey} Dominação. Falhar: +${pressure.fail} Dominação.` };
       if (order.status === 'obeyed') return { ...base, instruction: `✅ ${target} cumpriu a Etiqueta de Ferro.`, progress: '✅ 1/1 — Concluído', consequence: `Dominação +${pressure.obey}` };
       if (order.status === 'disobeyed') return { ...base, instruction: `❌ ${target} desobedeceu à Etiqueta de Ferro.`, progress: '❌ 0/1 — Falhou', consequence: `Dominação +${pressure.fail}` };

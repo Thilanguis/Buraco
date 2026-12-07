@@ -1,3 +1,5 @@
+import { getMatriarchGarden } from '../boss-balance.js';
+
 const MELD_TIER = Object.freeze({ simple: 0, suja: 0, limpa: 1, real: 2, asas: 3 });
 
 function activeNatureThreats(boss) {
@@ -77,8 +79,9 @@ export const matriarchBossMechanics = Object.freeze({
 
     let bloomRemoved = 0;
     if (tierIncrease > 0 && boss.bloom > 0 && typeof changeBloom === 'function') {
+      const relief = tierIncrease + (previousTier === 0 ? getMatriarchGarden(boss).firstCleanRelief : 0);
       const bloomEvent = changeBloom(
-        -Math.min(tierIncrease, boss.bloom),
+        -Math.min(relief, boss.bloom),
         `Canastra ${newKind === 'asas' ? 'As-a-As' : newKind}`,
         `meld_bloom_${meldId}_${bloomTier}`,
       );

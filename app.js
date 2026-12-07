@@ -1332,6 +1332,7 @@ async function executeUndoOnce() {
     id: newActionId(),
     type: 'undoMove',
     playerId: myPlayerIndex,
+    restoredActionId: previousState.lastAction?.type === 'undoMove' ? previousState.lastAction.restoredActionId ?? null : previousState.lastAction?.id ?? null,
     ts: Date.now(),
   };
   state = previousState;
@@ -3473,14 +3474,17 @@ async function useCooperativeSpecial() {
       if (!saved || window.isClosingGame || sessionId !== window.gameSessionId) return;
       if (state && bossStateRevision(state) > bossStateRevision(saved.state)) return;
       state = saved.state;
-      localUndoStack = [];
       if (saved.accepted) {
-        localUndoStack.push(createUndoTransaction(saved.before, captureUndoUiState(), { actorPlayerId: myPlayerIndex, actionType: 'bossSpecial' }));
+        localUndoStack = [];
+        localUndoStack.push(createUndoTransaction(saved.before, captureUndoUiState(), {
+          actorPlayerId: myPlayerIndex, actionType: 'bossSpecial', appliedActionId: saved.action.id,
+          appliedBossRevision: bossStateRevision(saved.state),
+        }));
         ignoreOwnActionId = saved.action.id;
         // Reserve the confirmed card slots before the hand is painted, without waiting for the flight.
         void animateCooperativeSpecial(saved.action).catch(error => console.warn('Animação do Especial:', error));
         confirmBossImmersionState(state);
-      }
+      } else if (bossStateRevision(saved.state) !== bossStateRevision(expectedState)) localUndoStack = [];
       renderAll();
       showMessage(saved.accepted ? `Você recebeu ${saved.action.count} cartas do Lixo.`
         : 'O estado mudou ou o Especial não está disponível. Nenhum ponto extra foi gasto.');
@@ -9137,7 +9141,6 @@ function renderAll() {
   if (!state) return;
   if (bossReinforcementFlight && (bossReinforcementFlight.match !== state.matchStartedAt || state.lastAction?.type === 'undoMove'
     || !state.boss?.eventLog?.some(event => event.actionId === bossReinforcementFlight.actionId))) clearBossReinforcementFlight();
-  schedulePendingBossResultFinish();
   renderMatchDuration();
   renderDominationTools();
   // Only rendering sees the intermediate friend frame. Restore the persisted
@@ -9246,6 +9249,7 @@ function renderAll() {
   }
 
   renderBossHud();
+  schedulePendingBossResultFinish();
 
   const commonActionsAllowed = canPerformCommonGameAction(state);
   const isMyTurnRightNow = !state.finished && state.currentPlayer === myPlayerIndex && commonActionsAllowed;

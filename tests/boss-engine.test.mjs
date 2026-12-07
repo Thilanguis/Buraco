@@ -1632,8 +1632,9 @@ test('décima Flor derrota uma vez e cura respeita o limite de cada fase', () =>
   }
 });
 
-test('limpa, real e As-a-As removem Flores e atualizam o mesmo marcador sem duplicar no reload', () => {
+test('save anterior conserva o alívio de Flores por tier e o marcador sem duplicar no reload', () => {
   const state = matriarchGame();
+  delete state.boss.natureBalanceVersion;
   state.boss.bloom = 3;
   state.boss.danger = 3;
   const clean = applyBossMeldTransition(state, { teamId: 0, playerId: 0, meldIndex: 0, oldKind: 'simple', newKind: 'limpa', cardsAdded: [] });

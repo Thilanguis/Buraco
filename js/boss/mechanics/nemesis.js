@@ -294,11 +294,38 @@ function canLegallyTakeDiscard(state, player, helpers) {
   return !!findNemesisLegalPlan(preview, previewPlayer, pickupHelpers, (plan) => plan.playedCardIds.includes(top.id));
 }
 
+function externallyLostMarkCount(gameState, payload) {
+  if (!gameState?.players?.some(player => player.id === payload.targetPlayerId)) return 0;
+  const cards = hand(gameState, payload.targetPlayerId);
+  // Projection may hide the partner entirely. Missing identities there are
+  // unknown, so only authoritative/observable hands can cancel a mark.
+  if (cards.some(card => !card.rank)) return 0;
+  return (payload.cardIds || []).filter(id => !(payload.exitedCardIds || []).includes(id)
+    && !cards.some(card => card.id === id)).length;
+}
+
+export function isNemesisMarkedExitUnavailable(gameState, intent) {
+  const payload = intent?.payload;
+  if (!payload) return false;
+  if (payload.cancelled) return true;
+  const grabber = intent.abilityId === 'horde_invasion' && payload.entryKind === 'grabber';
+  if (!grabber && !['infectious_tentacle', 'tentacle_barrage'].includes(intent?.abilityId)) return false;
+  const lost = externallyLostMarkCount(gameState, payload);
+  return lost > 0 && payload.cardIds.length - lost < (grabber ? 1 : payload.required);
+}
+
 function resolveEntry(boss, intent, gameState) {
   const payload = intent.payload;
   if (payload.resolved) return;
   const entity = boss.combatEntities.find((entry) => entry.id === payload.entityId && entry.status === 'entering');
   if (!entity) return;
+  if (isNemesisMarkedExitUnavailable(gameState, intent)) {
+    entity.status = 'absent';
+    payload.resolved = true;
+    payload.cancelled = true;
+    payload.resolutionText = 'A entrada do Agarrador foi cancelada porque a carta marcada deixou a mão por outro efeito.';
+    return;
+  }
   const success = payload.entryKind === 'grabber' ? payload.exitedCardIds.length >= 1
     : payload.entryKind === 'infected' ? payload.contributionCardIds.length >= 2 : (payload.devourerCardIds || []).length >= 3;
   entity.status = success ? 'repelled' : 'persistent';
@@ -484,7 +511,7 @@ export const nemesisBossMechanics = Object.freeze({
         if (entity.id === 'devourer') resetDevourerFeed(boss, gameState);
       }
     }
-    return { outcome: payload.resolutionText || (payload.healed != null ? `Regeneração: +${payload.healed} HP.` : `${intent.name}: período resolvido.`), resultData: { infectionApplied: payload.infectionApplied || 0, targetEntityId: payload.entityId || null } };
+    return { outcome: payload.resolutionText || (payload.healed != null ? `Regeneração: +${payload.healed} HP.` : `${intent.name}: período resolvido.`), resultData: { infectionApplied: payload.infectionApplied || 0, targetEntityId: payload.entityId || null, ...(payload.cancelled ? { cancelled: true } : {}) } };
   },
   applyDamage({ boss, gameState, damage, playerId, sourceActionId }) {
     if (boss.result) return { hpDamage: 0, targetId: 'boss', absorbed: 0, reborn: false };
@@ -623,11 +650,11 @@ export const nemesisBossMechanics = Object.freeze({
     if (played) payload.playedMarkedCardIds = [...new Set([...(payload.playedMarkedCardIds || []), ...cardIds.filter(id => payload.cardIds?.includes(id))])];
     if (cardIds.includes(payload.secondCardId)) payload.secondExited = true;
   },
-  onMeldTransition({ boss, gameState, teamId, playerId, meldId, cardsAdded, previousDangerReliefValue, nextDangerReliefValue, recordBossEvent }) {
+  onMeldTransition({ boss, gameState, teamId, playerId, meldId, cardsAdded, cardOriginsById, previousDangerReliefValue, nextDangerReliefValue, recordBossEvent }) {
+    this.markExit(boss, playerId, cardsAdded.filter(card => cardOriginsById?.[card.id] !== 'discard').map(card => card.id), true);
     const fresh = cardsAdded.filter((card) => !boss.damagedCardIds.includes(card.id));
     let credited = 0;
     if (fresh.length) {
-      this.markExit(boss, playerId, fresh.map((card) => card.id), true);
       const payload = boss.currentIntent?.payload;
       if (boss.currentIntent?.abilityId === 'horde_invasion' && !payload.resolved) {
         payload.contributionCardIds = [...new Set([...(payload.contributionCardIds || []), ...fresh.map((card) => card.id)])];
@@ -671,6 +698,15 @@ export const nemesisBossMechanics = Object.freeze({
     if (intent.abilityId === 'stars_extermination' && payload.objectiveVersion === 2) {
       if (!gameState.players.every(player => boss.playersActedThisRound.includes(player.id))) return {};
     } else if (payload.targetPlayerId !== playerId) return {};
+    if (isNemesisMarkedExitUnavailable(gameState, intent)) {
+      payload.resolved = true;
+      payload.cancelled = true;
+      payload.infectionApplied = 0;
+      payload.resolutionText = 'O objetivo foi cancelado porque cartas marcadas deixaram a mão por outro efeito.';
+      recordBossEvent({ type: 'nemesisObjective', actionId: `${intent.id}:objective`, outcome: payload.resolutionText,
+        cancelled: true, danger: boss.danger, amount: 0 });
+      return {};
+    }
     const projection = getNemesisObjectiveOutcome(boss, intent);
     const { fulfilled, failed, base: amount } = projection;
     const dangerBefore = boss.danger;

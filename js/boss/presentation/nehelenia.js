@@ -1,4 +1,5 @@
 import { neheleniaFailurePoints } from '../boss-balance.js';
+import { getBossDiscardSuitOptions } from '../boss-engine.js';
 
 const SPEECHES = Object.freeze({
   false_image: 'A verdade é tão vulgar. Escolham algo mais bonito.',
@@ -163,9 +164,23 @@ export const neheleniaBossPresentation = Object.freeze({
       case 'eternal_nightmare': return { instruction: `${target}, acompanhe o reflexo original.`, progress: dreamMirrorSummary(gameState), consequence: `Erro: +${neheleniaFailurePoints(payload, intent.abilityId)} no Mundo do Espelho.` };
       case 'tiger_link': return { instruction: 'Adicione uma carta a cada um dos dois jogos ligados nesta rodada.', progress: mirrorProgress(gameState, intent, helpers), consequence: 'Falha: +12 no Mundo do Espelho e as Garras continuam ativas.' };
       case 'tiger_prey': return { instruction: `${target}: alimente primeiro o Jogo ${Number(payload.meldIndex) + 1}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Até cumprir: outros jogos bloqueados' };
-      case 'hawk_suit': return { instruction: `${target}: descarte ${payload.suitLabel || payload.suit}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Errar: Lixo bloqueado' };
+      case 'hawk_suit': {
+        const hasSuit = getBossDiscardSuitOptions(gameState, payload.targetPlayerId, payload.suit).length > 0;
+        if (!hasSuit && !payload.discardedCorrectSuit) return {
+          instruction: `${target} está sem cartas do naipe disponíveis para descarte.`,
+          progress: '',
+          consequence: payload.ownOptionsConsumed ? 'As opções foram usadas em jogo. Descartar outro naipe bloqueia o Lixo.' : '',
+        };
+        return { instruction: `${target}: descarte ${payload.suitLabel || payload.suit}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Errar: Lixo bloqueado' };
+      }
       case 'hawk_watch': return { instruction: `${target}: não alimente o Jogo ${Number(payload.meldIndex) + 1}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'O parceiro pode jogar normalmente.' };
-      case 'fish_marked_card': return { instruction: `${target}: use ou descarte ${cardLabelAnywhere(gameState, payload.cardId)}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Falha: a carta marcada se torna um Reflexo Morto.' };
+      case 'fish_marked_card': {
+        const hand = gameState.players?.find(player => player.id === payload.targetPlayerId)?.hand || [];
+        if (payload.used || payload.discarded || !hand.some(card => card.id === payload.cardId)) {
+          return { instruction: 'A carta marcada já saiu da mão.', progress: '', consequence: '' };
+        }
+        return { instruction: `${target}: use ou descarte ${cardLabelAnywhere(gameState, payload.cardId)}.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'Falha: a carta marcada se torna um Reflexo Morto.' };
+      }
       case 'fish_inverted': return { instruction: `${target}: alimente um jogo antes de abrir outro.`, progress: mirrorProgress(gameState, intent, helpers), consequence: 'A restrição continua até o jogador alimentar um jogo existente.' };
       default: return null;
     }

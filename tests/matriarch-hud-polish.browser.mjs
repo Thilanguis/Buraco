@@ -71,7 +71,7 @@ try{
   assert.ok(await page.locator('.boss-lotus-flower img').evaluateAll(imgs=>imgs.every(img=>img.complete&&img.naturalWidth>0)));
   const filters=await page.locator('.boss-lotus-flower img').evaluateAll(imgs=>imgs.map(img=>getComputedStyle(img).filter));assert.equal(filters[0],'none');assert.match(filters[2],/grayscale/);
   const button=page.locator('#bossIntentHelpButton');if(width<1920)await button.tap();else await button.click();
-  assert.match(await page.locator('#bossIntentHelpText').innerText(),/dois jogos.*só um.*50 HP/is);await page.keyboard.press('Escape');
+  assert.match(await page.locator('#bossIntentHelpText').innerText(),/dois jogos.*só um.*20 HP/is);await page.keyboard.press('Escape');
   await page.waitForTimeout(800);
   const flowerLayout=await page.locator('#bossBloomFlowers').evaluate(el=>({row:el.getBoundingClientRect().toJSON(),flowers:[...el.children].map(f=>f.getBoundingClientRect().toJSON()),phase:document.getElementById('bossPhaseProgress').getBoundingClientRect().toJSON()}));
   assert.ok(flowerLayout.flowers[0].width>=20,'Ten flowers must remain legible in the existing responsive row');

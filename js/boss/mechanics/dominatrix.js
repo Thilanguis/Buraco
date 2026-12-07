@@ -4,15 +4,11 @@ function matchesPossession(entry, teamId, meldId, meldIndex) {
   return entry?.teamId === teamId && (entry.meldId ? entry.meldId === meldId : entry.meldIndex === meldIndex);
 }
 
-function resolveMeldOrders({ boss, playerId, meldId, isNewMeld, oldKind, newKind, cardsAdded = [], finishOrder }) {
+function resolveMeldOrders({ boss, playerId, meldId, isNewMeld, oldKind, newKind, finishOrder }) {
   if (playerId == null || typeof finishOrder !== 'function') return [];
   const events = [];
 
   for (const order of (boss?.activeOrders || []).filter((entry) => entry.status === 'active' && entry.targetPlayerId === playerId)) {
-    if (order.type === 'discard_suit' && cardsAdded.some((card) => order.eligibleCardIds?.includes(card?.id))) {
-      order.ownOptionsConsumed = true;
-    }
-
     if (order.type === 'no_new_meld' && isNewMeld) {
       events.push(finishOrder(order, 'disobeyed', 'A ordem proibia criar um jogo novo.', { addChain: true }));
     } else if (order.type === 'feed_specific_meld') {
@@ -96,7 +92,7 @@ export const dominatrixBossMechanics = Object.freeze({
       if (intent.payload.meldOwners[meldIndex] == null) intent.payload.meldOwners[meldIndex] = playerId;
     }
 
-    const orderEvents = resolveMeldOrders({ boss, playerId, meldId, isNewMeld, oldKind, newKind, cardsAdded, finishOrder });
+    const orderEvents = resolveMeldOrders({ boss, playerId, meldId, isNewMeld, oldKind, newKind, finishOrder });
 
     return {
       canastraDamage: nextCanastraDamage,
@@ -154,7 +150,7 @@ export const dominatrixBossMechanics = Object.freeze({
   },
 
 
-  onPlayerTurnEnd({ boss, gameState, playerId, player, changeChains = null, finishOrder = null, recordBossEvent = null } = {}) {
+  onPlayerTurnEnd({ boss, gameState, playerId, player, changeChains = null, finishOrder = null, recordBossEvent = null, hasDiscardSuitOption = null } = {}) {
     if (!boss) return {};
     const expiringExposures = (boss.effects || []).filter((effect) => effect.id === 'choice_exposure' && effect.playerId === playerId && effect.expiresAfterTurn);
     const exposedCardsHeld = expiringExposures.filter((effect) => player?.hand?.some((card) => card?.id === effect.cardId));
@@ -183,7 +179,9 @@ export const dominatrixBossMechanics = Object.freeze({
     }
 
     for (const order of (boss.activeOrders || []).filter((entry) => entry.status === 'active' && entry.targetPlayerId === playerId)) {
-      if (order.type === 'no_new_meld') {
+      if (order.type === 'discard_suit' && !order.ownOptionsConsumed && hasDiscardSuitOption?.(order.suit) === false) {
+        finishOrder?.(order, 'cancelled', 'A ordem perdeu todas as opções válidas por uma mudança externa.');
+      } else if (order.type === 'no_new_meld') {
         finishOrder?.(order, 'obeyed', 'O jogador encerrou o turno sem criar um jogo novo.');
       } else if (order.type === 'reduce_hand') {
         const obeyed = (player?.hand?.length || 0) <= Number(order.handLimit);

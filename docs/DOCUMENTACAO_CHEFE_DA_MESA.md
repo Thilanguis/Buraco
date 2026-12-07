@@ -1437,7 +1437,7 @@ Chefe de plantio, ocupação da mesa, propagação e Florescimento.
 id: matriarca_esmeralda
 mode: boss_matriarca
 HP: 2300
-Florescimento: 0..5
+Florescimento: 0..10
 ```
 
 
@@ -1457,8 +1457,11 @@ Florescimento: 0..5
 Atualização de 12/10/2026: [relatório do lote e testes](ARQUIVO_HISTORICO/HISTORICO_CHEFES_2026-10.md#arquivo-balanceamento-dominadora-matriarca-2026-10-12).
 Saves ativos migram o teto para dez, mantendo o saldo,
 eventos e reduções incrementais. Saves já encerrados por cinco Flores continuam
-encerrados; a migração não reabre partidas. Não foram alterados HP, punições,
-curas, propagação, elegibilidade ou frequência de habilidades.
+encerrados. O ajuste do jardim de 07/12/2026 vale para novas batalhas. Partidas
+existentes conservam as condições de elegibilidade, propagação e alívio da sua versão.
+
+A fase 2 abre com o primeiro Morto, Monte com até 40 cartas ou HP em 70% ou menos.
+A fase 3 abre com o segundo Morto, Monte com até 18 cartas ou HP em 35% ou menos.
 
 
 ## 6.3 Remoção de Florescimento
@@ -1466,12 +1469,12 @@ curas, propagação, elegibilidade ou frequência de habilidades.
 
 | Evolução              | Remoção |
 | --------------------- | ------: |
-| Canastra limpa        |       1 |
+| Canastra limpa        |       2 |
 | Evolução para real    |      +1 |
 | Evolução para Ás-a-Ás |      +1 |
 
 
-- cada tier remove uma vez por `meldId`;
+- cada categoria remove uma vez por `meldId`. Partidas antigas removem 1 na Limpa;
 - dano individual não remove;
 - marcador 🌸 acumula apenas remoção real;
 - reload não duplica.
@@ -1540,6 +1543,7 @@ Propagação cria somente **Raiz Faminta**.
 
 
 - máximo de uma por rodada;
+- em batalhas novas, uma Raiz comum propagada deixa a rodada seguinte livre de outra propagação comum. A Raiz Fortalecida da Coroa segue sua regra própria;
 - respeita limite da fase;
 - nasce com prazo futuro;
 - não falha no evento de criação;
@@ -1688,6 +1692,8 @@ fases: 2 e 3
 
 Cria até duas Raízes independentes.
 
+Em batalhas novas, a Raiz Faminta, as Trepadeiras, o Enxerto e o componente de Raiz do Florescimento Real escolhem jogos com contribuição e descarte legal no momento do sorteio. Dois jogos distintos precisam de duas cartas físicas possíveis. A checagem não exibe as cartas candidatas.
+
 
 Cada lado:
 
@@ -1720,14 +1726,14 @@ Dois jogos devem receber carta.
 
 ```text
 2 lados: sem punição
-1 lado: cura até 50 HP, sem Flor
-0 lados: +1 Flor e propagação
+1 lado: cura até 20 HP, sem Flor
+0 lados: +1 Flor e possível propagação
 ```
 
 
 O custo intermediário não propaga o Enxerto comum: permite aceitar uma cura moderada em vez de gastar a segunda contribuição. Respeita o HP máximo e o teto de cura por rodada. Se Coroa estiver ligada à ameaça, sua reação própria à resolução parcial continua funcionando. A falha total continua limitada a +1 Flor nesta ativação; a propagação posterior independente é preservada.
 
-Enxertos já anunciados em saves anteriores, sem `partialHeal`, concluem pela regra salva (um lado = +1 Flor, sem cura); novos Enxertos usam o custo de 50 HP. Reload não converte nem resolve a ameaça.
+Partidas da versão anterior mantêm a cura parcial de até 50 HP. Enxertos antigos já anunciados sem `partialHeal` concluem pela regra salva, com +1 Flor e sem cura quando só um lado é alimentado. Recarregar a partida preserva o valor e o prazo registrados.
 
 
 Se um lado ficar inválido por mudança externa:
@@ -1864,12 +1870,7 @@ fase: 3
 A Coroa não aumenta cura.
 
 
-Durante a rodada:
-
-
-- primeira falha pode gerar propagação normal;
-- se houver segunda falha e uma Raiz propagada válida, ela nasce Fortalecida;
-- terceira falha não dá bônus.
+A Coroa marca uma ameaça ativa. Cumprir a ameaça ou vê-la cancelada encerra a Coroa sem punição. Se a ameaça marcada falhar, a Coroa prepara uma Raiz Fortalecida para a rodada seguinte, inclusive quando já há uma Raiz comum preparada. A nova Raiz ainda precisa de alvo e espaço na fase.
 
 
 ### Raiz Fortalecida

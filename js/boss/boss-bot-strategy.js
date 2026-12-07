@@ -12,7 +12,7 @@ import { applyBossMeldTransition, classifyBossMeldKind, isValidBossSequence,
   getBossDimitrescuPriorities, getBossDominatrixPriorities, normalizeBossState, applyBossFinalStrike,
   validateBossMeldPlay, applyBossDeadTaken, resolveNeheleniaMirroredMeldChoice, getBossSpecialUseStatus,
   getBossVaultQuote, getCooperativeReinforcementStatus, prepareCooperativeReinforcement,
-  resolveCooperativeReinforcement, quoteBossFinalStrike } from './boss-engine.js';
+  resolveCooperativeReinforcement, quoteBossFinalStrike, forecastMatriarchCollectiveRound } from './boss-engine.js';
 
 // Internal states have already crossed bossObservableState's JSON boundary.
 // Clone every mutable array/object without serializing the same history and
@@ -254,7 +254,11 @@ export function strategyValue(s, botIndex) {
   if (s.boss?.result?.victory === true || (s.boss?.defeated&&!s.boss?.result)) return 100000;
   const p = s.players[botIndex], melds = s.teams[p.teamId].melds;
   const dead=new Set((s.boss.effects || []).filter(e=>e.id==='nehelenia_fish_dead_card'&&e.playerId===p.id).map(e=>e.cardId));
-  return -health(s) * .65 - dangerCost(s) + teamFutureValue(melds)
+  const mirrorClaws = s.boss.id === 'nehelenia'
+    ? (s.boss.effects || []).filter(effect => effect.id === 'nehelenia_tiger_claw').length : 0;
+  // Each unresolved Garra cancels at least one ordinary card's contribution
+  // to direct damage. Use the same scale as the HP term.
+  return -health(s) * .65 - mirrorClaws * 6.5 - dangerCost(s) + teamFutureValue(melds)
     + cooperativeHandValue(p.hand.filter(c=>!dead.has(c.id)), melds) * reserveWeight(s);
 }
 export function simulateBossMove(state, botIndex, move, {creditEligibleCardIds=null,cardOriginsById=null}={}) {
@@ -318,6 +322,9 @@ function projectDiscard(s, botIndex, card) {
   if(s.players[botIndex].hand.length===1 && !canReachDead(s,botIndex) && !hasCleanFinish(s,botIndex))return null;
   const next = copy(s), player = next.players[botIndex];
   const events=notifyBossCardDiscarded(next, player.id, card);
+  const intent=next.boss.currentIntent;
+  const keptLixoOpen=intent?.abilityId==='hawk_suit' && intent.payload?.targetPlayerId===player.id
+    && intent.payload.discardedCardId===card.id && intent.payload.discardedCorrectSuit===true;
   player.hand = player.hand.filter(c => c.id !== card.id);
   next.discard.push(card);
   const orderPoints=events.filter(e=>e.type==='dominatrixOrder'&&e.orderType==='discard_suit')
@@ -326,8 +333,16 @@ function projectDiscard(s, botIndex, card) {
   const opportunity=discardOpportunity(s,botIndex,card);
   // Price the points actually charged by an order against the value of keeping
   // the card. The generic team risk greatly discounts an early personal order.
-  const value=projected.value-opportunity-visibleDiscardAdjustment(s,botIndex,card)-12*orderPoints;
-  return {...projected,discardCardId:card.id,opportunity,orderPoints,value};
+  const guarded=projected.state.boss.effects?.some(effect =>
+    effect.id==='nehelenia_hawk_guarded_discard' && effect.cardId===card.id);
+  const stockRunway=s.stock.length+(s.deadPiles || []).reduce((n,pile)=>n+pile.length,0);
+  // This is a lost shared option for the next turn. Evaluate only the public
+  // pile, capped because its top may not fit the unseen hand.
+  const lixoBlockCost=guarded && !projected.state.boss.result
+    ? Math.min(48, 4+cooperativeHandValue(next.discard,next.teams[player.teamId].melds)/4
+      +Math.max(0,12-stockRunway)) : 0;
+  const value=projected.value-opportunity-visibleDiscardAdjustment(s,botIndex,card)-12*orderPoints-lixoBlockCost;
+  return {...projected,discardCardId:card.id,opportunity,orderPoints,keptLixoOpen,lixoBlockCost,value};
 }
 
 function canEndTurnByDiscarding(state, botIndex) {
@@ -374,7 +389,8 @@ function deadlineProjection(s, botIndex, { planDiscard = true, exitKind = 'direc
     const p = s.players[botIndex];
     const alternatives = p.hand.filter(c => c.id !== s.pickedDiscardCardId
       && !isBossCardBlocked(s,p.id,c.id,'discard')).map(card=>projectDiscard(s,botIndex,card))
-      .filter(Boolean).sort((a,b) => b.value-a.value || deadHandCount(a.state,botIndex)-deadHandCount(b.state,botIndex) || a.discardCardId.localeCompare(b.discardCardId));
+      .filter(Boolean).sort((a,b) => b.value-a.value || Number(b.keptLixoOpen)-Number(a.keptLixoOpen)
+        || deadHandCount(a.state,botIndex)-deadHandCount(b.state,botIndex) || a.discardCardId.localeCompare(b.discardCardId));
     if (alternatives.length) return alternatives[0];
   }
   const exit=projectVisibleTurnExit(s,botIndex,exitKind),probe=exit.state;
@@ -390,27 +406,46 @@ function deadlineProjection(s, botIndex, { planDiscard = true, exitKind = 'direc
   // guaranteed rescue. Evaluate our actual deadlines; leave shared work open.
   const deferredPartnerIds=probe.boss.roundNumber===round ? probe.players.filter(p=>p.id!==probe.players[botIndex].id
     && !(probe.boss.playersActedThisRound || []).includes(p.id)).map(p=>p.id) : [];
-  const deferredRisk=neheleniaDeferredRisk(probe,botIndex,deferredPartnerIds);
+  const nature=probe.boss.id==='matriarca_esmeralda' ? matriarchDeferredRisk(probe,deferredPartnerIds) : null;
+  const mirror=neheleniaDeferredRisk(probe,botIndex,deferredPartnerIds);
+  const deferredRisk=(nature?.cost || 0)+(mirror?.cost || 0);
   return {value:strategyValue(probe,botIndex)+exit.deadCards*9*reserveWeight(s)
     +reinforcementOpportunity(s,botIndex,exit.reinforcementCards,exitKind)-deferredRisk,state:probe,
-    deadCards:exit.deadCards,deferredPartnerIds,deferredRisk};
+    deadCards:exit.deadCards,deferredPartnerIds,deferredRisk,nature,mirror};
+}
+
+const outlookDanger = (boss, bloom = boss.bloom) => dangerCost({boss:{...boss,bloom,result:null}});
+
+function matriarchDeferredRisk(state, partners) {
+  const before=state.boss;
+  if(before.result) return null;
+  const after=(partners.length && forecastMatriarchCollectiveRound(state)) || before;
+  const pending=after.pendingRootPropagation || (after.natureThreats || []).find(threat =>
+    threat.type==='root' && threat.propagated && threat.status==='active' && threat.createdRound===after.roundNumber);
+  // Price one future threat, with a discount for an ordinary root that gets
+  // another chance to be fed. A strengthened root requires both players.
+  const rootRisk=pending ? (pending.strengthened?1:.5)
+    *(outlookDanger(after,Math.min(after.maxDanger,after.bloom+1))-outlookDanger(after)) : 0;
+  return {flowers:after.bloom,healing:after.hp-before.hp,propagation:pending?.strengthened ? 'strengthened' : pending ? 'root' : null,
+    cost:outlookDanger(after)-outlookDanger(before)+(after.hp-before.hp)*.65+rootRisk};
 }
 // These obligations belong to our turn even when the engine resolves them at
 // round end. Price a public no-rescue scenario without declaring the teammate
 // failed, inventing their cards, advancing the live state or triggering defeat.
 function neheleniaDeferredRisk(s,botIndex,partners) {
-  if(s.boss.id!=='nehelenia'||!partners.length)return 0;
+  if(s.boss.id!=='nehelenia'||!partners.length||s.boss.result)return null;
   const intent=s.boss.currentIntent,p=intent?.payload || {},id=s.players[botIndex].id;
   const own=(intent?.abilityId==='mirrored_meld'&&p.targetPlayerId===id)
     || (intent?.abilityId==='mirror_prison'&&p.rescuerPlayerId===id)
-    || (intent?.abilityId==='tiger_link'&&(p.targets || []).some(t=>t.eligiblePlayerIds?.length===1&&t.eligiblePlayerIds[0]===id));
-  if(!own)return 0;
+    || intent?.abilityId==='tiger_link';
+  if(!own)return null;
   const closed=copy(s);
   for(const partner of partners)completeBossPlayerTurn(closed,partner,{deferNextBossTurn:true});
   // Discard the terminal flag only in this risk measurement. The canonical
   // projection above still records actual terminal outcomes with full priority.
-  const cost=state=>dangerCost({...state,boss:{...state.boss,result:null}});
-  return Math.max(0,cost(closed)-cost(s));
+  const cost=state=>outlookDanger(state.boss)
+    + (state.boss.effects || []).filter(effect=>effect.id==='nehelenia_tiger_claw').length*6.5;
+  return {danger:closed.boss.danger,cost:Math.max(0,cost(closed)-cost(s))};
 }
 const deadlineValue=(s,i)=>deadlineProjection(s,i,{planDiscard:false}).value;
 function objectiveDiagnostic(before,after,abilityId) {
@@ -433,14 +468,13 @@ function objectiveDiagnostic(before,after,abilityId) {
       barsAfterAction:{...after.boss.chainsByPlayer}} : {})};
 }
 
-function wildcardCost(s,botIndex,move,cards,after,playedMeld) {
+function wildcardCost(s,botIndex,move,cards,after,playedMeld=after) {
   const base=s.teams[s.players[botIndex].teamId].melds[move.meldIndex] || [];
-  const wildSpent=cards.filter(c=>wild(c,after)).length;
-  const convertedTwos=playedMeld?.filter(card=>String(card.rank)==='2' && card.forceWild
-    && base.some(old=>old.id===card.id && !wild(old,base))) || [];
-  const dirtying=base.length && !base.some(c=>wild(c,base))
-    && (convertedTwos.length>0 || after.some(c=>wild(c,after)));
-  const noClean=s.teams[s.players[botIndex].teamId].melds.every(m=>!['limpa','real','asas'].includes(classifyBossMeldKind(m)));
+  const spent=playedMeld.filter(card=>cards.some(c=>c.id===card.id) && wild(card,playedMeld));
+  const wildSpent=spent.length;
+  const convertedTwos=playedMeld.filter(card=>String(card.rank)==='2' && wild(card,playedMeld)
+    && base.some(old=>old.id===card.id && !wild(old,base)));
+  const dirtying=base.length && playedMeld.some(c=>wild(c,playedMeld)) && !base.some(c=>wild(c,base));
   // A completed clean canastra is a strategic asset, not simply a seven-card
   // meld: dirtying it forfeits future Real/Ace-to-Ace upgrades. The engine
   // already accounts for damage applied; this is *future opportunity cost*.
@@ -449,15 +483,25 @@ function wildcardCost(s,botIndex,move,cards,after,playedMeld) {
   const completedClean=dirtying && base.length>=7;
   const tier=completedClean ? classifyBossMeldKind(base) : null;
   const cleanCapital=completedClean ? ({limpa:650,real:900,asas:1300}[tier] ?? 650)+cleanRunPotential(base.length) : 0;
-  const sacrifice=cleanCapital || (dirtying&&base.length>=4?(noClean?180:100)*reserveWeight(s):0);
+  let sacrifice=cleanCapital;
+  if (dirtying && !completedClean && (base.length>=4 || wildSpent)) {
+    const noClean=!hasCleanFinish(s,botIndex);
+    // With a long Monte there is time to develop even a three-card natural
+    // run. Ease the cost continuously near 25–30, leaving the canonical
+    // turn and deadline projections to value Mortos and emergency plays.
+    const runway=.35+.65*Math.max(0,Math.min(1,(s.stock.length-15)/15));
+    sacrifice=(base.length===3 ? (noClean?150:120)*runway : noClean?180:100)*reserveWeight(s);
+  }
   // A 2 already on the table can become the wildcard without a wildcard
   // leaving the hand. Use the existing wildcard reserve value if no run
   // sacrifice was charged for the same conversion.
   const conversion=!sacrifice&&convertedTwos.length ? cooperativeHandValue(convertedTwos)*reserveWeight(s) : 0;
   // Shared cost for hand plays and picking the Lixo; not an absolute ban.
-  const reserve=move.meldIndex==null&&after.length<7?wildSpent*100*Math.max(.65,reserveWeight(s)):0;
-  const cleanOpportunity=cleanReplacementOpportunity(s,botIndex,base,after,wildSpent);
-  return {total:sacrifice+reserve+cleanOpportunity+conversion,wildSpent,sacrifice,reserve,cleanOpportunity,conversion};
+  const reserve=move.meldIndex==null&&playedMeld.length<7
+    ? wildSpent*100*Math.max(.65,reserveWeight(s)) : 0;
+  const cleanOpportunity=cleanReplacementOpportunity(s,botIndex,base,playedMeld,wildSpent);
+  return {total:sacrifice+reserve+cleanOpportunity+conversion,wildSpent,sacrifice,
+    shortSacrifice:base.length===3?sacrifice:0,reserve,cleanOpportunity,conversion};
 }
 
 function cleanReplacementOpportunity(s,botIndex,base,after,wildSpent) {
@@ -485,7 +529,9 @@ function contributionTerms(s,botIndex,move,projected) {
   const p=s.players[botIndex],base=s.teams[p.teamId].melds[move.meldIndex] || [];
   const cards=move.cardIds.map(id=>p.hand.find(c=>c.id===id)).filter(Boolean),after=[...base,...cards];
   const playedMeld=projected.teams[p.teamId].melds[move.meldIndex ?? s.teams[p.teamId].melds.length];
-  return {wildcard:wildcardCost(s,botIndex,move,cards,after,playedMeld),naturalBonus:cards.filter(c=>!wild(c,after)).length*12};
+  const placed=playedMeld || after;
+  return {wildcard:wildcardCost(s,botIndex,move,cards,after,placed),
+    naturalBonus:placed.filter(c=>move.cardIds.includes(c.id) && !wild(c,placed)).length*12};
 }
 
 export const BOSS_LOOKAHEAD_BUDGET=Object.freeze({depth:3,roots:6,branches:4,maxNodes:24,maxChecks:120});
@@ -557,7 +603,7 @@ export function bossContinuationMoves(state,botIndex,{maxChecks=120,limit=8}={})
 }
 
 function projectedMovePath(state,botIndex,path) {
-  let next=state,wildcardPenalty=0,naturalBonus=0,sacrifice=0,wildSpent=0,conversion=0;
+  let next=state,wildcardPenalty=0,naturalBonus=0,sacrifice=0,shortSacrifice=0,wildSpent=0,conversion=0;
   let firstTerms;
   const applied=[];
   for(const move of path) {
@@ -566,22 +612,44 @@ function projectedMovePath(state,botIndex,path) {
     const terms=contributionTerms(next,botIndex,move,step);
     firstTerms ??= terms;
     wildcardPenalty+=terms.wildcard.total;naturalBonus+=terms.naturalBonus;next=step;applied.push(move);
-    sacrifice+=terms.wildcard.sacrifice;wildSpent+=terms.wildcard.wildSpent;
+    sacrifice+=terms.wildcard.sacrifice;shortSacrifice+=terms.wildcard.shortSacrifice;wildSpent+=terms.wildcard.wildSpent;
     conversion+=terms.wildcard.conversion;
     // The very next real action draws an unknown Morto or finishes. Nothing
     // after this boundary may be planned with the old/hidden hand.
     if(!next.players[botIndex].hand.length || next.boss.defeated || next.boss.result)break;
   }
-  return {next,wildcardPenalty,naturalBonus,sacrifice,wildSpent,conversion,firstTerms,path:applied};
+  return {next,wildcardPenalty,naturalBonus,sacrifice,shortSacrifice,wildSpent,conversion,firstTerms,path:applied};
+}
+
+function usesBankerShortRunValuation(s) {
+  return s.boss.id==='banker';
+}
+
+function shortRunPayoff(s, baseline, projected, played, cost) {
+  if(!cost||!usesBankerShortRunValuation(s)||baseline.state.boss.result||projected.state.boss.result) return 0;
+  const pressureBefore=dangerCost(baseline.state), pressureAfter=dangerCost(projected.state);
+  const relief=Math.max(0,pressureBefore-pressureAfter);
+  const damage=Math.max(0,baseline.state.boss.hp-projected.state.boss.hp);
+  const eventIds=new Set((s.boss.eventLog||[]).map(event=>event.actionId));
+  const bonuses=(played.boss.eventLog||[]).reduce((total,event)=>total+
+    (event.type==='bossDamage'&&!eventIds.has(event.actionId) ? Number(event.canastraDamage)||0 : 0),0);
+  const runway=s.stock.length+(s.deadPiles||[]).reduce((total,pile)=>total+pile.length,0);
+  const urgency=Math.max(0,1-runway/30)*(1-s.boss.hp/s.boss.maxHp);
+  // Short-run insurance is negotiable against a confirmed objective, applied
+  // canastra damage or time-sensitive damage. A larger hand or Morto alone
+  // never earns this credit, and costs of longer runs remain intact.
+  return Math.min(cost,relief+.65*Math.min(damage,bonuses+damage*urgency));
 }
 
 const losesToBloom = projection => projection.state.boss.result?.reason==='max_bloom';
 
 function markedWildcardReserveCredit(s, botIndex, terms, baseline, projected) {
-  if (terms.path.length !== 1 || terms.wildSpent !== 1 || terms.sacrifice
-    || projected.state.boss.result || baseline.state.boss.result
-    || !terms.next.players[botIndex].hand.some(card => card.joker)) return 0;
+  if (terms.path.length !== 1 || terms.wildSpent !== 1
+    || projected.state.boss.result || baseline.state.boss.result) return 0;
   const [move] = terms.path;
+  const base = s.teams[s.players[botIndex].teamId].melds[move.meldIndex];
+  const shortSacrifice = base?.length === 3 && terms.sacrifice > 0;
+  if (!shortSacrifice && (terms.sacrifice || !terms.next.players[botIndex].hand.some(card => card.joker))) return 0;
   const playerId = s.players[botIndex].id;
   const seed = s.boss.id === 'matriarca_esmeralda' && move.cardIds.length === 1
     && (s.boss.natureThreats || []).find(threat =>
@@ -594,13 +662,27 @@ function markedWildcardReserveCredit(s, botIndex, terms, baseline, projected) {
     && baseline.state.boss.danger > projected.state.boss.danger
     && !s.boss.currentIntent.payload.playedMarkedCardIds?.length
     && terms.next.boss.currentIntent?.payload?.playedMarkedCardIds?.some(id => move.cardIds.includes(id));
-  if (!preventedSeed && !preventedTentacle) return 0;
+  const intent=s.boss.currentIntent,payload=intent?.payload;
+  const outcome=terms.next.boss.currentIntent?.payload;
+  const preventedHunt=shortSacrifice && s.boss.id==='nemesis' && ['stars_hunt','stars_extermination'].includes(intent?.abilityId)
+    && payload?.objectiveVersion===2 && payload.targetPlayerId===playerId && payload.directDamage<payload.requiredDamage
+    && outcome?.directDamage>=payload.requiredDamage && projected.state.boss.danger<baseline.state.boss.danger;
+  const helpedNature=shortSacrifice && s.boss.id==='matriarca_esmeralda'
+    && ((projected.nature?.flowers ?? projected.state.boss.bloom)<(baseline.nature?.flowers ?? baseline.state.boss.bloom)
+      || (baseline.nature?.propagation && !projected.nature?.propagation));
+  const preventedMirror=shortSacrifice && s.boss.id==='nehelenia'
+    && ['mirror_prison','tiger_link'].includes(intent?.abilityId)
+    && (projected.mirror?.danger ?? projected.state.boss.danger)<(baseline.mirror?.danger ?? baseline.state.boss.danger);
+  if (!preventedSeed && !preventedTentacle && !preventedHunt && !helpedNature && !preventedMirror) return 0;
   if (knownNaturalDevelopment(terms.next, botIndex) < knownNaturalDevelopment(s, botIndex)) return 0;
-  // The hand score already charges for the spent cards. An expiring mark
-  // cannot be fulfilled by a future draw, and the remaining Joker preserves
-  // a flexible option. Only remove the additional speculative cost here.
+  // The hand score still charges for the card. An expiring mark cannot be
+  // saved for later, so lift the speculative premium only for the proven
+  // response on a short run or the established case with a spare Joker.
   const { wildcard } = terms.firstTerms;
-  return wildcard.reserve + wildcard.cleanOpportunity;
+  // Preserve the old reserve and missing-rank cost for the new exceptions.
+  // Otherwise a short run would be cheaper to sacrifice than it was before
+  // protection, even though the same deadline was already being valued.
+  return wildcard.sacrifice+(preventedSeed||preventedTentacle ? wildcard.reserve+wildcard.cleanOpportunity : 0);
 }
 
 function bankerVaultRunwayCredit(s, botIndex, terms, baseline, projected) {
@@ -628,11 +710,10 @@ function bankerVaultRunwayCredit(s, botIndex, terms, baseline, projected) {
   return terms.sacrifice * (1 - reserveWeight(s,0) / reserveWeight(s));
 }
 
-function pendingTigerLink(s, botIndex) {
-  const { boss, players } = s;
+function pendingTigerLink(s) {
+  const { boss } = s;
   const intent = boss.currentIntent;
-  if (boss.id !== 'nehelenia' || intent?.abilityId !== 'tiger_link'
-    || !players.every((p, index) => index === botIndex || boss.playersActedThisRound?.includes(p.id))) return [];
+  if (boss.id !== 'nehelenia' || intent?.abilityId !== 'tiger_link') return [];
   const { targets, fedMeldIds = [] } = intent.payload || {};
   return (targets || []).filter(target => !fedMeldIds.includes(target.meldId));
 }
@@ -656,7 +737,12 @@ export async function planBossTurn(state,botIndex,moves,{maxNodes=24,depth=3,onY
   if(mirror){await onYield?.();mirror.planning.elapsedMs=performance.now()-started;return mirror;}
   const s=bossObservableState(state,botIndex),baseline=deadlineProjection(s,botIndex);
   const maxDepth=Math.max(1,Math.min(3,Math.floor(depth)));
-  const tigerTargets=pendingTigerLink(s,botIndex);
+  const tigerTargets=pendingTigerLink(s);
+  // Searching both sides early finds cooperation without treating the
+  // partner's still-open turn as a last chance. The unconditional priority
+  // only applies after the partner has already acted.
+  const tigerOnDeadline=tigerTargets.length>0 && s.players.every((player,index)=>
+    index===botIndex || s.boss.playersActedThisRound?.includes(player.id));
   const tigerPaths=tigerLinkPaths(s,botIndex,moves,tigerTargets,maxDepth);
   const ranked=rankVisibleBossMoves(s,botIndex,moves,{includeProjection:true,baseline,maxDepth,limit:20-tigerPaths.length});
   const urgent=s.boss.id==='dominadora'?Object.values(s.boss.chainsByPlayer || {}).some(n=>n>=3):s.boss.danger>=s.boss.maxDanger*.7;
@@ -666,8 +752,9 @@ export async function planBossTurn(state,botIndex,moves,{maxNodes=24,depth=3,onY
   const scorePath=(path,terms,cachedProjection=null)=>{
     path=terms.path;
     const projected=cachedProjection || deadlineProjection(terms.next,botIndex),deadlineDelta=projected.value-baseline.value;
+    const dedicatedCredit = bankerVaultRunwayCredit(s, botIndex, terms, baseline, projected);
     const reserveCredit = markedWildcardReserveCredit(s, botIndex, terms, baseline, projected)
-      + bankerVaultRunwayCredit(s, botIndex, terms, baseline, projected);
+      + Math.max(dedicatedCredit,shortRunPayoff(s,baseline,projected,terms.next,terms.shortSacrifice));
     const immediateDamage=(terms.next.boss.eventLog || []).filter(e=>e.type==='bossDamage'&&!knownEvents.has(e.actionId))
       .reduce((n,e)=>n+(Number(e.appliedDamage)||0),0);
     const tigerCompleted=tigerTargets.length>0 && projected.state.boss.result?.victory!==false
@@ -685,12 +772,14 @@ export async function planBossTurn(state,botIndex,moves,{maxNodes=24,depth=3,onY
       : projected.deadCards?'legal-dead-access':path.length>1?'bounded-plan-value':'positive-contribution';
     return {move:path[0],plan:path,next:terms.next,score:deadlineDelta+terms.naturalBonus-terms.wildcardPenalty+reserveCredit,
       diagnostics:{deadlineDelta,naturalBonus:terms.naturalBonus,wildcardPenalty:terms.wildcardPenalty,reserveCredit,conversion:terms.conversion,
-        sacrifice:terms.sacrifice,wildSpent:terms.wildSpent,immediateDamage,reason,
+        sacrifice:terms.sacrifice,shortSacrifice:terms.shortSacrifice,wildSpent:terms.wildSpent,immediateDamage,reason,
         deadCards:projected.deadCards || 0,deferredPartnerIds:projected.deferredPartnerIds || [],
         immediateVictory:path.length===1&&(terms.next.boss.defeated||terms.next.boss.result?.victory===true),
         bloomRescue:losesToBloom(baseline)&&projected.state.boss.result?.victory!==false,
         tigerCompleted,
         deferredRisk:projected.deferredRisk || 0,
+        collectiveNature:projected.nature,
+        deferredMirror:projected.mirror,
         plannedDiscardCardId:projected.discardCardId || null,
         cleanPotentialDelta:teamFutureValue(terms.next.teams[s.players[botIndex].teamId].melds)-teamFutureValue(s.teams[s.players[botIndex].teamId].melds),
         objective:objectiveDiagnostic(baseline.state,projected.state,s.boss.currentIntent?.abilityId)}};
@@ -714,7 +803,7 @@ export async function planBossTurn(state,botIndex,moves,{maxNodes=24,depth=3,onY
   const sort=(a,b)=>Number(!!b.diagnostics.immediateVictory)-Number(!!a.diagnostics.immediateVictory)
     ||(tigerTargets.length ? Number(b.diagnostics.reason==='canonical-victory')-Number(a.diagnostics.reason==='canonical-victory') : 0)
     ||Number(b.diagnostics.bloomRescue)-Number(a.diagnostics.bloomRescue)
-    ||Number(b.diagnostics.tigerCompleted)-Number(a.diagnostics.tigerCompleted)
+    ||(tigerOnDeadline ? Number(b.diagnostics.tigerCompleted)-Number(a.diagnostics.tigerCompleted) : 0)
     ||(a.diagnostics.immediateVictory&&b.diagnostics.immediateVictory
       ?a.diagnostics.wildSpent-b.diagnostics.wildSpent||a.move.cardIds.length-b.move.cardIds.length:0)
     ||b.score-a.score||a.plan.length-b.plan.length||moveKey(a.move).localeCompare(moveKey(b.move));
@@ -732,7 +821,8 @@ export async function planBossTurn(state,botIndex,moves,{maxNodes=24,depth=3,onY
           wildcardPenalty:node.diagnostics.wildcardPenalty+step.wildcardPenalty,
           conversion:node.diagnostics.conversion+step.conversion,
           naturalBonus:node.diagnostics.naturalBonus+step.naturalBonus,
-          sacrifice:node.diagnostics.sacrifice+step.sacrifice,wildSpent:node.diagnostics.wildSpent+step.wildSpent};
+          sacrifice:node.diagnostics.sacrifice+step.sacrifice,shortSacrifice:node.diagnostics.shortSacrifice+step.shortSacrifice,
+          wildSpent:node.diagnostics.wildSpent+step.wildSpent};
         const row=scorePath([...node.plan,move],terms);children.push(row);paths.push(row);
       }
     }
@@ -787,7 +877,8 @@ export async function planBossTurn(state,botIndex,moves,{maxNodes=24,depth=3,onY
           wildcardPenalty:node.diagnostics.wildcardPenalty+step.wildcardPenalty,
           conversion:node.diagnostics.conversion+step.conversion,
           naturalBonus:node.diagnostics.naturalBonus+step.naturalBonus,
-          sacrifice:node.diagnostics.sacrifice+step.sacrifice,wildSpent:node.diagnostics.wildSpent+step.wildSpent};
+          sacrifice:node.diagnostics.sacrifice+step.sacrifice,shortSacrifice:node.diagnostics.shortSacrifice+step.shortSacrifice,
+          wildSpent:node.diagnostics.wildSpent+step.wildSpent};
         const row=scorePath(terms.path,terms);paths.push(row);children.push(row);
       }
     }
@@ -795,7 +886,8 @@ export async function planBossTurn(state,botIndex,moves,{maxNodes=24,depth=3,onY
   }
   paths.sort(sort);
   const now=typeof performance!=='undefined'?performance.now():Date.now();
-  return {best:paths.find(p=>p.diagnostics.immediateVictory||p.diagnostics.bloomRescue||p.diagnostics.tigerCompleted||p.score>0)||null,alternatives:paths.slice(0,12).map(({plan,score,diagnostics})=>({plan,score,diagnostics})),
+  return {best:paths.find(p=>p.diagnostics.immediateVictory||p.diagnostics.bloomRescue
+    ||(tigerOnDeadline&&p.diagnostics.tigerCompleted)||p.score>0)||null,alternatives:paths.slice(0,12).map(({plan,score,diagnostics})=>({plan,score,diagnostics})),
     planning:{nodes,maxNodes:budget,depth:maxDepth,victoryChecks,rootChecks:ranked.length+tigerPaths.length+victoryChecks,extensionNodes,extensionBudget,extensionDepth,
       totalNodes:nodes+extensionNodes,elapsedMs:now-started}};
 }
@@ -867,9 +959,10 @@ function rankVisibleBossMoves(publicState,botIndex,moves,{limit=20,includeProjec
     const terms=path.firstTerms;
     const next=path.next,wildcardPenalty=path.wildcardPenalty;
     const projected=deadlineProjection(next,botIndex),deadlineDelta=projected.value-baseline.value;
-    const score = deadlineDelta+path.naturalBonus-wildcardPenalty;
+    const economicCredit=shortRunPayoff(publicState,baseline,projected,next,path.shortSacrifice);
+    const score = deadlineDelta+path.naturalBonus-wildcardPenalty+economicCredit;
     return {move,score,next,...(includeProjection?{projection:projected,terms:path}:{}),diagnostics:{deadlineDelta,plannedDiscardCardId:projected.discardCardId || null,naturalBonus:path.naturalBonus,wildcardPenalty,
-      ...terms.wildcard,objective:objectiveDiagnostic(baseline.state,projected.state,publicState.boss.currentIntent?.abilityId),
+      ...terms.wildcard,economicCredit,objective:objectiveDiagnostic(baseline.state,projected.state,publicState.boss.currentIntent?.abilityId),
       followupWildcardPenalty:wildcardPenalty-terms.wildcard.total,
       cleanPotentialDelta:teamFutureValue(next.teams[publicState.players[botIndex].teamId].melds)
         -teamFutureValue(publicState.teams[publicState.players[botIndex].teamId].melds)}};
@@ -879,25 +972,28 @@ function rankVisibleBossMoves(publicState,botIndex,moves,{limit=20,includeProjec
 // Same candidate/transition machinery as the turn planner, but allow a known
 // natural contribution to contain its entire connected run. Two single cards
 // cannot represent the value of receiving a public pile that completes A–A.
-function knownPickupContinuations(s,i){
+function knownPickupContinuations(s,i,focusIndex=null){
   const p=s.players[i],board=s.teams[p.teamId].melds,rows=[];
   const seeds=[...board.map((_,meldIndex)=>({meldIndex,cardIds:[]})),
     ...bossSupplementalMoves(s,i,{limit:8}).filter(m=>m.meldIndex==null)];
   for(const seed of seeds){
     let ids=seed.cardIds.slice(),after=[...(board[seed.meldIndex]||[]),...p.hand.filter(c=>ids.includes(c.id))];
-    if(ids.some(id=>hasUnspentCastleItem(s,id))||after.some(c=>wild(c,after)))continue;
+    const focused=seed.meldIndex===focusIndex&&focusIndex!=null;
+    if(ids.some(id=>hasUnspentCastleItem(s,id))||(!focused&&after.some(c=>wild(c,after))))continue;
     for(let pass=0;pass<14;pass++){
       const extra=p.hand.find(c=>!ids.includes(c.id)&&!hasUnspentCastleItem(s,c.id)&&!isBossCardBlocked(s,p.id,c.id,'play')
         &&isValidBossSequence([...after,c])&&!wild(c,[...after,c]));
       if(!extra)break;ids.push(extra.id);after=[...after,extra];
       // Keep prefixes too: an objective may allow a smaller bundle only.
-      if(ids.length>=2)rows.push({meldIndex:seed.meldIndex,cardIds:ids.slice()});
+      if(focused||ids.length>=2)rows.push({meldIndex:seed.meldIndex,cardIds:ids.slice()});
     }
   }
   const candidates=[...bossContinuationMoves(s,i,{limit:4}),...rows];
   const rough=m=>{const base=board[m.meldIndex]||[],after=[...base,...p.hand.filter(c=>m.cardIds.includes(c.id))];
     return teamFutureValue([after])-teamFutureValue([base])+m.cardIds.length*8;};
-  return [...new Map(candidates.map(m=>[moveKey(m),m])).values()].sort((a,b)=>rough(b)-rough(a)||moveKey(a).localeCompare(moveKey(b))).slice(0,2);
+  return [...new Map(candidates.map(m=>[moveKey(m),m])).values()].sort((a,b)=>
+    (focusIndex==null?0:Number(b.meldIndex===focusIndex)-Number(a.meldIndex===focusIndex))
+    ||rough(b)-rough(a)||moveKey(a).localeCompare(moveKey(b))).slice(0,2);
 }
 
 const PICKUP_RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K','A'];
@@ -963,6 +1059,13 @@ function fillPickupRanks(ranks, natural, wilds) {
 }
 
 const cleanCanastra = kind => ['limpa','real','asas'].includes(kind);
+
+function repelledEntryReserveCredit(initial, before, after, base, sacrifice) {
+  const intent = initial.boss.currentIntent;
+  if (base?.length !== 3 || !sacrifice || intent?.abilityId !== 'horde_invasion') return 0;
+  const status = (state) => state.boss.combatEntities?.find(entity => entity.id === intent.payload.entityId)?.status;
+  return ['entering','persistent'].includes(status(before)) && status(after) === 'repelled' ? sacrifice : 0;
+}
 
 function preferPickupDestinations(results, initial, botIndex, pickupStates) {
   if(results.length<2)return results;
@@ -1076,23 +1179,31 @@ export function rankBossDiscardPickups(state,botIndex,{maxCandidates=64}={}) {
     const terms=contributionTerms(next,botIndex,move,played),projected=deadlineProjection(played,botIndex);
     const deadlineDelta=projected.value-baseline.value;
     const isolationPenalty=isolated*(s.stock.length<=15?2:1);
-    const score=deadlineDelta-isolationPenalty+terms.naturalBonus-terms.wildcard.total;
+    const entryCredit=repelledEntryReserveCredit(s,baseline.state,projected.state,
+      team.melds[move.meldIndex],terms.wildcard.sacrifice);
+    const economicCredit=shortRunPayoff(s,baseline,projected,played,terms.wildcard.shortSacrifice);
+    const score=deadlineDelta-isolationPenalty+terms.naturalBonus-terms.wildcard.total+entryCredit+economicCredit;
     const result={intent:destination.meldIndex==null?{wants:true,action:'new',handIndexes:destination.handCardIds.map(id=>p.hand.findIndex(c=>c.id===id))}
       :{wants:true,action:'extend',meldIndex:destination.meldIndex,handIndexes:destination.handCardIds.map(id=>p.hand.findIndex(c=>c.id===id))},
       quote,score, useful, isolated,diagnostics:{deadlineDelta,plannedDiscardCardId:projected.discardCardId || null,isolationPenalty,naturalBonus:terms.naturalBonus,
         pickupVictory:played.boss.result?.victory===true || (played.boss.defeated===true && !played.boss.result),
-        wildcardPenalty:terms.wildcard.total,...terms.wildcard,objective:objectiveDiagnostic(baseline.state,projected.state,s.boss.currentIntent?.abilityId),acquiredCount:quote.count,
+        wildcardPenalty:terms.wildcard.total,...terms.wildcard,entryCredit,economicCredit,objective:objectiveDiagnostic(baseline.state,projected.state,s.boss.currentIntent?.abilityId),acquiredCount:quote.count,
         acquiredHandValue:cooperativeHandValue(after.hand,board)-cooperativeHandValue(p.hand.filter(c=>!destination.handCardIds.includes(c.id)),board),
         cleanPotentialDelta:teamFutureValue(board)-teamFutureValue(team.melds)}};
     results.push(result);
-    pickupStates.set(result,{next:played,projected,wildcardPenalty:terms.wildcard.total,naturalBonus:terms.naturalBonus});
+    pickupStates.set(result,{next:played,projected,wildcardPenalty:terms.wildcard.total,
+      shortSacrifice:terms.wildcard.shortSacrifice,naturalBonus:terms.naturalBonus});
   }
   results.sort((a,b)=>b.score-a.score);
   // At most12 canonical continuation simulations across the leading pickups.
   // Receiving a large pile is not itself useful: compare what can actually be
   // played next, then value the remaining cards. The top quote stays mandatory.
   let remaining=12;
-  for(const result of results.slice(0,6)) {
+  const promising=usesBankerShortRunValuation(s)&&results[0]?.score<3
+    ? results.filter(row=>row.diagnostics.shortSacrifice>0).sort((a,b)=>
+      (b.score+b.diagnostics.shortSacrifice)-(a.score+a.diagnostics.shortSacrifice))[0] : null;
+  const leads=promising?[promising,...results.filter(row=>row!==promising).slice(0,5)]:results.slice(0,6);
+  for(const result of leads) {
     if(!remaining)break;
     const initial=pickupStates.get(result);if(!initial)continue;
     let frontier=[{...initial,path:[]}];
@@ -1100,7 +1211,8 @@ export function rankBossDiscardPickups(state,botIndex,{maxCandidates=64}={}) {
       const children=[];
       for(const node of frontier) {
         if(!node.next.players[botIndex].hand.length||node.next.boss.defeated||node.next.boss.result)continue;
-        for(const move of knownPickupContinuations(node.next,botIndex)) {
+        const focus=result===promising?promising.intent.meldIndex:null;
+        for(const move of knownPickupContinuations(node.next,botIndex,focus)) {
           if(!remaining)break;remaining--;
           const step=projectedMovePath(node.next,botIndex,[move]);if(!step)continue;
           const path=[...node.path,move],penalty=node.wildcardPenalty+step.wildcardPenalty,natural=node.naturalBonus+step.naturalBonus;
@@ -1108,13 +1220,15 @@ export function rankBossDiscardPickups(state,botIndex,{maxCandidates=64}={}) {
           const marginals=cooperativeHandMarginals(after.hand,board);
           const useful=after.hand.filter(c=>c.joker||marginals.get(c.id)>0).length,isolated=after.hand.length-useful;
           const isolationPenalty=isolated*(s.stock.length<=15?2:1),projected=deadlineProjection(step.next,botIndex);
-          const delta=projected.value-baseline.value,score=delta-isolationPenalty+natural-penalty;
-          children.push({next:step.next,path,wildcardPenalty:penalty,naturalBonus:natural});
+          const shortSacrifice=node.shortSacrifice+step.shortSacrifice;
+          const economicCredit=shortRunPayoff(s,baseline,projected,step.next,shortSacrifice);
+          const delta=projected.value-baseline.value,score=delta-isolationPenalty+natural-penalty+economicCredit;
+          children.push({next:step.next,path,wildcardPenalty:penalty,shortSacrifice,naturalBonus:natural});
           if(score>result.score){
             pickupStates.set(result,{...initial,next:step.next,projected});
             Object.assign(result,{score,useful,isolated,diagnostics:{...result.diagnostics,
             deadlineDelta:delta,isolationPenalty,naturalBonus:natural,wildcardPenalty:penalty,
-            followupWildcardPenalty:penalty-initial.wildcardPenalty,continuations:path,
+            followupWildcardPenalty:penalty-initial.wildcardPenalty,continuations:path,entryCredit:0,economicCredit,
             deadCards:projected.deadCards || 0,deferredPartnerIds:projected.deferredPartnerIds || [],
             resourceRunway:{stockPreserved:s.stock.length,deadCardsRemaining:(s.deadPiles||[]).reduce((n,p)=>n+p.length,0),
               knownHandAfterPlan:after.hand.length,stockDrawWouldExhaust:s.stock.length===1&&!(s.deadPiles||[]).some(p=>p.length)},
@@ -1131,10 +1245,16 @@ export function rankBossDiscardPickups(state,botIndex,{maxCandidates=64}={}) {
 
 export function bossFinalNaturalMoves(state,botIndex) {
   const s=bossObservableState(state,botIndex),p=s.players[botIndex];
-  const moves=bossContinuationMoves(s,botIndex,{limit:24}).filter(move=>move.meldIndex!=null
-    && move.cardIds.every(id=>!hasUnspentCastleItem(s,id))
-    && p.hand.filter(c=>move.cardIds.includes(c.id)).every(c=>!wild(c,
-      [...s.teams[p.teamId].melds[move.meldIndex],...p.hand.filter(c=>move.cardIds.includes(c.id))])));
+  const moves=bossContinuationMoves(s,botIndex,{limit:24}).filter(move=>{
+    if(move.meldIndex==null || move.cardIds.some(id=>hasUnspentCastleItem(s,id)))return false;
+    const base=s.teams[p.teamId].melds[move.meldIndex],ids=new Set(move.cardIds);
+    const after=[...base,...p.hand.filter(c=>ids.has(c.id))].map(card=>({...card}));
+    normalizePlayedMeld(after);
+    // The fallback cannot spend a wildcard or silently convert a natural 2
+    // already on the table. Such moves need the full turn comparison.
+    return after.every(card=>!wild(card,after) || (!ids.has(card.id)
+      && base.some(old=>old.id===card.id && wild(old,base))));
+  });
   // This safety net runs after the main planner. For already dirty games,
   // rescue the last natural we would otherwise discard; do not drain held
   // cards into a dirty game merely because a single addition scores well.
@@ -1181,7 +1301,8 @@ export function rankBossDiscards(state,botIndex) {
   return p.hand.filter(c=>c.id!==s.pickedDiscardCardId && !isBossCardBlocked(s,p.id,c.id,'discard')).map(card=>{
     const projected=projectDiscard(s,botIndex,card);if(!projected)return null;
     return {cardId:card.id,score:projected.value-base,
-      diagnostics:{opportunity:projected.opportunity,orderPoints:projected.orderPoints,deadCardsAfter:deadHandCount(projected.state,botIndex),objective:objectiveDiagnostic(s,projected.state,s.boss.currentIntent?.abilityId)}};
+        diagnostics:{opportunity:projected.opportunity,orderPoints:projected.orderPoints,keptLixoOpen:projected.keptLixoOpen,lixoBlockCost:projected.lixoBlockCost,
+        deadCardsAfter:deadHandCount(projected.state,botIndex),objective:objectiveDiagnostic(s,projected.state,s.boss.currentIntent?.abilityId)}};
   }).filter(Boolean).sort((a,b)=>{
     if(s.boss.id==='dimitrescu') {
       // Items are retained even while temporarily unusable. The sole exception
@@ -1191,7 +1312,8 @@ export function rankBossDiscards(state,botIndex) {
       const itemA=hasUnspentCastleItem(s,a.cardId),itemB=hasUnspentCastleItem(s,b.cardId);
       if(itemA!==itemB)return Number(itemA)-Number(itemB);
     }
-    return b.score-a.score || a.diagnostics.deadCardsAfter-b.diagnostics.deadCardsAfter || a.cardId.localeCompare(b.cardId);
+    return b.score-a.score || Number(b.diagnostics.keptLixoOpen)-Number(a.diagnostics.keptLixoOpen)
+      || a.diagnostics.deadCardsAfter-b.diagnostics.deadCardsAfter || a.cardId.localeCompare(b.cardId);
   });
 }
 

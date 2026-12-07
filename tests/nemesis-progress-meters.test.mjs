@@ -98,7 +98,13 @@ test('Objetivos binários e efeitos sem faixa não recebem barras', () => {
   assert.equal(nemesisBossPresentation.rangeMeters(), null);
 });
 test('Texto identifica as exigências sem repetir faixas', () => {
-  const result = nemesisBossPresentation.compactAction({ gameState: { players: [], boss: { phase: 3 } }, intent: { abilityId: 'stars_extermination', payload: { contributed: true, secondExited: false, secondCardId: 'x' } } });
+  const player = { id: 0, hand: [{ id: 'x' }] };
+  const context = { gameState: { players: [player], boss: { phase: 3 } }, intent: { abilityId: 'stars_extermination', payload: { contributed: true, secondExited: false, secondCardId: 'x', targetPlayerId: 0 } } };
+  const result = nemesisBossPresentation.compactAction(context);
   assert.match(result.progress, /✓ Contribuição · ○ Segunda carta: x/);
   assert.doesNotMatch(result.consequence, /2\/1\/0/);
+  player.hand = [];
+  const missing = nemesisBossPresentation.compactAction(context);
+  assert.match(missing.progress, /Segunda carta: fora da mão/);
+  assert.doesNotMatch(missing.instruction, /jogue ou descarte/);
 });

@@ -155,7 +155,7 @@ export function bossObservableState(state, botIndex) {
     if (state[key] !== undefined) result[key] = clone(state[key]);
   }
   result.players = (state.players || []).map((p, i) => ({id:p.id, teamId:p.teamId, name:p.name,
-    ...(i === botIndex ? {isBot:!!p.isBot} : {}),
+    ...(i === botIndex ? {isBot:!!p.isBot} : {handHidden:true}),
     hand:i === botIndex ? clone(p.hand || []) : hidden(p.hand, `hidden:${p.id}`)}));
   result.teams = clone(state.teams || []);
   result.discard = clone(state.discard || []);

@@ -1,5 +1,5 @@
 import { nemesisDefinition } from '../bosses/nemesis.js';
-import { getNemesisObjectiveOutcome, projectNemesisInfection, getNemesisZombieEffect } from '../mechanics/nemesis.js';
+import { getNemesisObjectiveOutcome, projectNemesisInfection, getNemesisZombieEffect, isNemesisMarkedExitUnavailable } from '../mechanics/nemesis.js';
 const entry = (id) => nemesisDefinition.abilities.find((ability) => ability.id === id);
 const offensiveIds = new Set(['stars_hunt', 'infectious_tentacle', 'tentacle_barrage', 'stars_extermination']);
 function hordeCommandPresentation(boss, intent) {
@@ -21,12 +21,17 @@ function hordeCommandPresentation(boss, intent) {
 }
 function compact({ gameState, intent, helpers = {} }) {
   if (!intent) return null;
+  if (isNemesisMarkedExitUnavailable(gameState, intent)) return {
+    instruction: 'O objetivo perdeu as cartas marcadas.', progress: '', consequence: 'Sem punição.',
+  };
   const payload = intent.payload || {};
-  const target = gameState.players.find((player) => player.id === payload.targetPlayerId)?.name || '';
+  const targetPlayer = gameState.players.find((player) => player.id === payload.targetPlayerId);
+  const target = targetPlayer?.name || '';
   const label = (id) => helpers.cardLabelAnywhere?.(gameState, id) || id;
-  const names = (payload.cardIds || []).map(label).join(' · ');
+  const names = (payload.cardIds || []).filter(id => targetPlayer?.hand?.some(card => card.id === id)).map(label).join(' · ');
   const who = target || 'Jogador';
   const current = payload.objectiveVersion === 2;
+  const holdsSecondCard = targetPlayer?.hand?.some(card => card.id === payload.secondCardId);
   const partner = gameState.players.find(player => player.id === payload.partnerPlayerId)?.name || 'Parceiro';
   if (intent.abilityId === 'omega_outbreak') {
     const boss = gameState.boss;
@@ -50,7 +55,8 @@ function compact({ gameState, intent, helpers = {} }) {
     const zombie = entity?.name || ({ grabber: 'Agarrador', infected: 'Infectado', devourer: 'Devorador' })[kind] || 'Zumbi';
     const required = kind === 'grabber' ? 1 : kind === 'infected' ? 2 : 3;
     const done = kind === 'grabber' ? (payload.exitedCardIds || []).length : kind === 'infected' ? (payload.contributionCardIds || []).length : (payload.devourerCardIds || []).length;
-    const goal = kind === 'grabber' ? `${who}, jogue ou descarte ${names || 'a carta marcada'} neste turno.` : kind === 'infected' ? 'Equipe, adicione 2 cartas válidas aos jogos nesta rodada.' : 'Adicione 3 cartas aos jogos existentes nesta rodada.';
+    const markedGoal = names ? `${who}, jogue ou descarte ${names} neste turno.` : 'A carta marcada já saiu da mão.';
+    const goal = kind === 'grabber' ? markedGoal : kind === 'infected' ? 'Equipe, adicione 2 cartas válidas aos jogos nesta rodada.' : 'Adicione 3 cartas aos jogos existentes nesta rodada.';
     return {
       category: kind === 'grabber' ? 'Objetivo do turno' : 'Objetivo da rodada',
       instruction: `O ${zombie} está invadindo!\n${goal}`,
@@ -58,11 +64,12 @@ function compact({ gameState, intent, helpers = {} }) {
       consequence: `Sucesso: o ${zombie} será repelido.\nFalha: o ${zombie} permanecerá na batalha.`,
     };
   }
-  const instruction = {
+  const markedUnavailable = (intent.abilityId === 'infectious_tentacle' || intent.abilityId === 'tentacle_barrage') && payload.cardIds?.length && !names;
+  const instruction = markedUnavailable ? 'As cartas marcadas já saíram da mão.' : {
     stars_hunt: current ? `${who}: cause dano direto ao Nemesis.` : `${who}: contribua 1 carta neste turno.`,
     infectious_tentacle: current ? `${who}, jogue uma das cartas marcadas. Descartar reduz a punição.` : `${who}, jogue ou descarte uma das cartas marcadas neste turno.`,
     tentacle_barrage: `${who}, jogue ou descarte duas das cartas marcadas neste turno.`,
-    stars_extermination: current ? `${who}, cause dano direto ao Nemesis. ${payload.partnerContributed ? `${partner} já cumpriu seu objetivo.` : `${partner}, adicione uma carta ao jogo marcado S.T.A.R.S. nesta rodada.`}` : `${who}, adicione uma carta a um jogo e jogue ou descarte a segunda carta marcada.`,
+    stars_extermination: current ? `${who}, cause dano direto ao Nemesis. ${payload.partnerContributed ? `${partner} já cumpriu seu objetivo.` : `${partner}, adicione uma carta ao jogo marcado S.T.A.R.S. nesta rodada.`}` : holdsSecondCard ? `${who}, adicione uma carta a um jogo e jogue ou descarte a segunda carta marcada.` : `${who}, adicione uma carta a um jogo. A segunda carta marcada está fora da mão.`,
     contaminated_zone: `${who}, comprar do Lixo neste turno aumenta a Infecção em 6.`,
     horde_command: hordeCommandPresentation(gameState.boss, intent).instruction,
     rocket_launcher: `Cada carta nova no Jogo ${payload.meldIndex + 1} aumenta a Infecção em ${payload.infectionCost || 0}.`,
@@ -73,7 +80,7 @@ function compact({ gameState, intent, helpers = {} }) {
       : payload.required ? `${(payload.exitedCardIds || []).length} de ${payload.required} cartas resolvidas`
     : intent.abilityId === 'stars_extermination' ? current
       ? `${payload.directDamage >= payload.requiredDamage ? '✓' : '○'} Dano direto · ${payload.partnerContributed ? '✓' : '○'} Carta no jogo marcado`
-      : `${payload.contributed ? '✓' : '○'} Contribuição · ${payload.secondExited ? '✓' : '○'} Segunda carta: ${label(payload.secondCardId)}`
+      : `${payload.contributed ? '✓' : '○'} Contribuição · ${payload.secondExited ? '✓' : '○'} Segunda carta: ${holdsSecondCard ? label(payload.secondCardId) : 'fora da mão'}`
       : intent.abilityId === 'stars_hunt' ? current ? `${payload.directDamage || 0} HP de dano direto` : payload.contributed ? 'Contribuição cumprida' : 'Contribuição pendente' : '';
   const consequence = {
     horde_command: hordeCommandPresentation(gameState.boss, intent).consequence,
@@ -94,7 +101,7 @@ export const nemesisBossPresentation = Object.freeze({
   finalDanger: (state) => ({ label: 'Infecção final', value: `${state.boss.danger}/100` }),
   compactAction: compact,
   rangeMeters({ gameState, intent } = {}) {
-    if (!intent) return null;
+    if (!intent || isNemesisMarkedExitUnavailable(gameState, intent)) return null;
     const payload = intent.payload || {};
     // Match other bosses: a range meter explains a graded consequence,
     // not every binary objective or card counter.

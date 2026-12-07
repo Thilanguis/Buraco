@@ -16,7 +16,7 @@ test('Enxerto: medidor canônico 0/1/2 sem lista de consequências no HUD', () =
     const action=buildBossActionPresentation(state),meter=action.rangeMeters[0];
     assert.equal(meter.value,fed);assert.equal(meter.max,2);
     assert.equal(action.progress,'');assert.equal(action.consequence,'');
-    assert.equal(meter.currentEffect,['+1 Flor','cura até 50 HP','SEM EFEITO'][fed]);
+    assert.equal(meter.currentEffect,['+1 Flor','cura até 20 HP','SEM EFEITO'][fed]);
     assert.equal(JSON.stringify(state),before,'presentation does not mutate mechanics');
   }
   delete threat.partialHeal;

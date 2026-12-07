@@ -12,6 +12,7 @@ import {
   isBossCardBlocked,
   isBossDiscardBlocked,
   notifyBossCardDiscarded,
+  normalizeBossState,
   resolveNeheleniaMirroredMeldChoice,
   selectNextBossIntent,
   validateBossMeldPlay,
@@ -21,6 +22,46 @@ import { buildBossActionPresentation } from '../js/boss/boss-presentation.js';
 import { buildBossDebugScenario } from '../js/boss/boss-debug-scenarios.js';
 
 const card = (id, rank, suit) => ({ id, rank, suit });
+
+test('Mundo do Espelho arredondado no limite encerra contra o BOT mesmo com HP, inclusive ao restaurar um save', () => {
+  const state = game();
+  state.boss.dreamMirrorMarksMigrated = true;
+  state.boss.dreamMirrorMarksByPlayer = { 0: 2.5, 1: 2.3 };
+  assert.equal(normalizeBossState(state).result, null);
+  state.boss.dreamMirrorMarksByPlayer[1] = 2.499999999999999;
+  const restored = JSON.parse(JSON.stringify(state));
+  assert.ok(restored.boss.hp > 0);
+  assert.equal(normalizeBossState(restored).danger, 5);
+  assert.equal(restored.boss.result.reason, 'five_dream_mirrors');
+  normalizeBossState(restored);
+  assert.equal(restored.boss.eventLog.filter(event => event.reason === 'five_dream_mirrors').length, 1);
+});
+
+test('Olho do Falcão deixa de exigir naipe ausente e não vigia o descarte substituto', () => {
+  const state = game();
+  const intent = selectNextBossIntent(state, { debug: true, forcedAbilityId: 'hawk_suit' });
+  const target = state.players.find(player => player.id === intent.payload.targetPlayerId);
+  target.hand = target.hand.filter(card => card.suit !== intent.payload.suit);
+  assert.match(buildBossActionPresentation(state).instruction, /sem cartas do naipe/);
+  const discarded = target.hand.pop();
+  state.discard.push(discarded);
+  notifyBossCardDiscarded(state, target.id, discarded);
+  completeBossPlayerTurn(state, target.id);
+  assert.equal(state.boss.lastEvent.cancelled, true);
+  assert.equal(state.boss.lastEvent.guardedDiscardCardId, null);
+  assert.equal(isBossDiscardBlocked(state), false);
+});
+
+test('Mão no Espelho deixa de pedir a carta depois que ela sai da mão', () => {
+  const state = game();
+  const intent = selectNextBossIntent(state, { debug: true, forcedAbilityId: 'fish_marked_card' });
+  const target = state.players.find(player => player.id === intent.payload.targetPlayerId);
+  const [marked] = target.hand.splice(target.hand.findIndex(card => card.id === intent.payload.cardId), 1);
+  state.discard.push(marked);
+  assert.match(buildBossActionPresentation(state).instruction, /já saiu da mão/);
+  completeBossPlayerTurn(state, target.id);
+  assert.equal(state.boss.lastEvent.success, true);
+});
 
 function game() {
   return {

@@ -98,7 +98,7 @@ test('Limpa -> Real -> As-a-As alivia cada tier mesmo no mesmo turno: Matriarca'
   state.boss.bloom = 4;
   state.boss.danger = 4;
   evolveSameTurn(state);
-  assert.equal(state.boss.bloom, 1, 'cada tier deve remover 1 Flor no mesmo turno');
+  assert.equal(state.boss.bloom, 0, 'a primeira Limpa remove duas Flores e cada evolução seguinte remove uma');
 });
 
 test('Limpa -> Real -> As-a-As alivia cada tier mesmo no mesmo turno: Nehelenia', () => {

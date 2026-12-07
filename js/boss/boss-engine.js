@@ -1,7 +1,7 @@
 import { getBossDefinition, getBossDefinitionForMode } from './boss-registry.js';
 import { BOSS_DAMAGE_BY_KIND, DEBT_REDUCTION_BY_KIND } from './bosses/banker.js';
 import { buildBossActionPresentation } from './boss-presentation.js';
-import { getRestorativeDewHealing, MATRIARCH_GRAFT_PARTIAL_HEAL, MATRIARCH_MAX_FLOWERS,
+import { getRestorativeDewHealing, getMatriarchGarden, MATRIARCH_MAX_FLOWERS,
   COOPERATIVE_BALANCE_VERSION, NEHELENIA_FAILURE_POINTS, neheleniaFailurePoints } from './boss-balance.js';
 import {
   applyBossCardDamageMechanics,
@@ -374,6 +374,33 @@ function legalDiscardCards(gameState, player) {
   return (player?.hand || []).filter((card) => card?.id
     && card.id !== gameState.pickedDiscardCardId
     && !isCardBlockedByBossState(gameState.boss, player.id, card.id, 'discard'));
+}
+
+export function getBossDiscardSuitOptions(gameState, playerId, suit) {
+  if (!suit) return [];
+  const player = gameState.players?.find((entry) => entry.id === playerId);
+  return legalDiscardCards(gameState, player).filter((card) => !card.joker && card.suit === suit);
+}
+
+function discardSuitObjectives(boss, playerId) {
+  if (boss.id === 'dominadora') return (boss.activeOrders || []).filter((order) =>
+    order.status === 'active' && order.type === 'discard_suit' && order.targetPlayerId === playerId);
+  const intent = boss.currentIntent;
+  return boss.id === 'nehelenia' && intent?.abilityId === 'hawk_suit'
+    && intent.payload?.targetPlayerId === playerId && !intent.payload.discardedCardId ? [intent.payload] : [];
+}
+
+function trackSuitOptionsUsedInMeld(gameState, boss, playerId, cardsAdded, cardOriginsById) {
+  for (const objective of discardSuitObjectives(boss, playerId)) {
+    if (getBossDiscardSuitOptions(gameState, playerId, objective.suit).length) {
+      objective.ownOptionsConsumed = false;
+      continue;
+    }
+    // A locked card or the closed-Lixo top was never an available discard.
+    if (cardsAdded.some((card) => card?.id && !card.joker && card.suit === objective.suit
+      && cardOriginsById?.[card.id] !== 'discard' && card.id !== gameState.pickedDiscardCardId
+      && !isCardBlockedByBossState(boss, playerId, card.id, 'discard'))) objective.ownOptionsConsumed = true;
+  }
 }
 
 function discardSuitOrderCandidates(gameState, player) {
@@ -889,6 +916,22 @@ function matriarchRootCandidates(gameState) {
   )));
 }
 
+function matriarchAvailableRootTargets(gameState) {
+  const targets = matriarchRootCandidates(gameState);
+  if (!getMatriarchGarden(gameState.boss).reachableTargets) return targets;
+  const { canLeaveHand } = bossMechanicsContext(gameState).helpers;
+  return targets.map((target) => ({
+    ...target,
+    candidateCards: (gameState.players || []).flatMap((player) => (player.hand || []).filter((card) =>
+      card?.rank && !isCardBlockedByBossState(gameState.boss, player.id, card.id, 'play')
+      && isValidBossSequence([...gameState.teams[0].melds[target.meldIndex], card])
+      && hasLegalDiscard(gameState, player, [card.id])
+      && canLeaveHand(player, [{ meldIndex: target.meldIndex, cardIds: [card.id] }])).map((card) => card.id)),
+  })).filter((target) => target.candidateCards.length);
+}
+
+const publicRootTarget = ({ meldIndex, meldId }) => ({ meldIndex, meldId });
+
 function matriarchDiscardCandidate(gameState) {
   return gameState.discard?.at?.(-1) || gameState.discard?.[gameState.discard.length - 1] || null;
 }
@@ -898,8 +941,8 @@ function buildRoyalBloomObjectives(gameState) {
   const slots = Math.min(3, natureThreatSlots(gameState));
   const seed = chooseSeeded(matriarchSeedCandidates(gameState), gameState, 211);
   if (seed && objectives.length < slots) objectives.push({ type: 'seed', targetPlayerId: seed.player.id, cardId: seed.card.id });
-  const root = chooseSeeded(matriarchRootCandidates(gameState), gameState, 223);
-  if (root && objectives.length < slots) objectives.push({ type: 'root', ...root });
+  const root = chooseSeeded(matriarchAvailableRootTargets(gameState), gameState, 223);
+  if (root && objectives.length < slots) objectives.push({ type: 'root', ...publicRootTarget(root) });
   const discard = matriarchDiscardCandidate(gameState);
   if (discard?.id && objectives.length < slots) objectives.push({ type: 'pollen', discardCardId: discard.id });
   return objectives;
@@ -1034,6 +1077,8 @@ function syncNeheleniaDreamMirrors(gameState) {
     0,
     boss.maxDanger,
   );
+  // Frações de Espelho podem somar 4.999999999999999 em ponto flutuante.
+  if (boss.maxDanger - boss.danger < 1e-9) boss.danger = boss.maxDanger;
   boss.mirrorWorldActive = boss.danger >= 3 && boss.danger < boss.maxDanger;
   return boss.dreamMirrorMarksByPlayer;
 }
@@ -1727,7 +1772,8 @@ function createPayload(gameState, abilityId) {
       return { targetPlayerId: candidate?.player?.id ?? null, cardId: candidate?.card?.id ?? null };
     }
     if (abilityId === 'hungry_root') {
-      return chooseSeeded(matriarchRootCandidates(gameState), gameState, 183) || { meldIndex: null, meldId: null };
+      const target = chooseSeeded(matriarchAvailableRootTargets(gameState), gameState, 183);
+      return target ? publicRootTarget(target) : { meldIndex: null, meldId: null };
     }
     if (abilityId === 'restorative_dew') return {
       announcedPhase: boss.phase,
@@ -1735,17 +1781,20 @@ function createPayload(gameState, abilityId) {
       countedCardIds: [],
     };
     if (abilityId === 'twin_vines') {
-      const candidates = matriarchRootCandidates(gameState);
+      const candidates = matriarchAvailableRootTargets(gameState);
       const first = chooseSeeded(candidates, gameState, 185);
-      const remaining = candidates.filter((entry) => entry.meldId !== first?.meldId);
+      const remaining = candidates.filter((entry) => entry.meldId !== first?.meldId
+        && (!first?.candidateCards || entry.candidateCards.some(id => first.candidateCards.some(other => other !== id))));
       const second = chooseSeeded(remaining, gameState, 187);
-      return { targets: [first, second].filter(Boolean), targetCount: [first, second].filter(Boolean).length };
+      const targets = [first, second].filter(Boolean).map(publicRootTarget);
+      return { targets, targetCount: targets.length };
     }
     if (abilityId === 'graft') {
-      const candidates = matriarchRootCandidates(gameState);
+      const candidates = matriarchAvailableRootTargets(gameState);
       const first = chooseSeeded(candidates, gameState, 189);
-      const second = chooseSeeded(candidates.filter((entry) => entry.meldId !== first?.meldId), gameState, 191);
-      return { targets: [first, second].filter(Boolean), partialHeal: MATRIARCH_GRAFT_PARTIAL_HEAL };
+      const second = chooseSeeded(candidates.filter((entry) => entry.meldId !== first?.meldId
+        && (!first?.candidateCards || entry.candidateCards.some(id => first.candidateCards.some(other => other !== id)))), gameState, 191);
+      return { targets: [first, second].filter(Boolean).map(publicRootTarget), partialHeal: getMatriarchGarden(boss).graftPartialHeal };
     }
     if (abilityId === 'discard_pollen') return { discardCardId: matriarchDiscardCandidate(gameState)?.id ?? null };
     if (abilityId === 'harvest') return { targetPlayerId: choosePlayer(gameState, 193)?.id ?? null };
@@ -2003,6 +2052,7 @@ export function createBossState(id = 'banker', seed = Date.now()) {
     danger: 0,
     maxDanger: definition.maxDanger,
     bloom: 0,
+    ...(definition.id === 'matriarca_esmeralda' ? { natureBalanceVersion: 1 } : {}),
     natureThreats: [],
     crimsonClot: null,
     bloodiedDead: null,
@@ -2296,8 +2346,8 @@ export function normalizeBossState(gameState, { resolvingMeld = false } = {}) {
           finishDominatrixOrder(gameState, order, 'cancelled', 'O jogo ordenado deixou de aceitar uma acao legal antes do turno do alvo.');
         } else if (Array.isArray(meld)) order.meldIndex = stableIndex;
       } else if (order.type === 'discard_suit' && !targetTurnStarted) {
-        const possible = legalDiscardCards(gameState, target).some((card) => !card.joker && card.suit === order.suit);
-        if (!possible) finishDominatrixOrder(gameState, order, 'cancelled', 'O naipe ordenado deixou de ter descarte legal antes do turno do alvo.');
+        if (!getBossDiscardSuitOptions(gameState, target.id, order.suit).length)
+          finishDominatrixOrder(gameState, order, 'cancelled', 'O naipe ordenado deixou de ter descarte legal antes do turno do alvo.');
       }
     }
     for (const player of gameState.players || []) {
@@ -2380,6 +2430,9 @@ export function normalizeBossState(gameState, { resolvingMeld = false } = {}) {
         const markedCard = target?.hand?.find((card) => card?.id === threat.cardId) || null;
         if (cardIsOnTable(threat.cardId)) {
           succeedNatureThreat(gameState, threat, `${target?.name || 'O alvo'} usou a carta marcada.`);
+        } else if (target?.handHidden) {
+          // An observable planning copy does not know the partner's hand.
+          continue;
         } else if (!markedCard) {
           cancelNatureThreat(gameState, threat, 'A carta marcada deixou de ser um alvo valido.');
         } else if (!cardHasSafeLegalPlay(gameState, target, markedCard)) {
@@ -2431,6 +2484,9 @@ export function normalizeBossState(gameState, { resolvingMeld = false } = {}) {
   boss.phase ||= 1;
   getBossMechanicsAdapter(boss.id)?.normalize?.({ boss, gameState,
     discardBlocked: playerId => discardBlockedByBossState(gameState, boss, playerId) });
+  if (boss.id === 'nehelenia' && !boss.result && boss.danger >= boss.maxDanger) {
+    confirmNeheleniaMirrorDefeat(gameState, boss.lastEvent?.actionId || 'restored_state');
+  }
   return boss;
 }
 
@@ -2986,6 +3042,9 @@ function completeNatureThreat(boss, threat, status, outcome = '') {
 function requestRootPropagation(gameState, sourceThreat, { strengthen = false } = {}) {
   const boss = gameState.boss;
   if (boss?.id !== 'matriarca_esmeralda') return false;
+  const lastPropagation = Number(boss.propagationRound) || 0;
+  if (!strengthen && lastPropagation > 0
+    && boss.roundNumber + 1 - lastPropagation < getMatriarchGarden(boss).propagationGap) return false;
   if (boss.pendingRootPropagation) {
     if (strengthen) {
       boss.pendingRootPropagation.strengthened = true;
@@ -3197,7 +3256,19 @@ function resolveMatriarchPlayerDeadline(gameState, playerId) {
   return events.filter(Boolean);
 }
 
-function resolveMatriarchRound(gameState) {
+const MATRIARCH_COLLECTIVE_THREATS = new Set(['root', 'twin_root', 'royal_root', 'graft', 'dew']);
+
+export function forecastMatriarchCollectiveRound(gameState) {
+  const boss = gameState.boss;
+  if (!activeNatureThreats(boss).some((threat) => MATRIARCH_COLLECTIVE_THREATS.has(threat.type)
+    && (threat.deadlineRound == null || threat.deadlineRound <= boss.roundNumber))
+    && boss.emeraldCocoon?.status !== 'active') return null;
+  const shadow = { ...gameState, boss: structuredClone(boss) };
+  resolveMatriarchRound(shadow, { collectiveOnly: true });
+  return shadow.boss;
+}
+
+function resolveMatriarchRound(gameState, { collectiveOnly = false } = {}) {
   const boss = gameState.boss;
   if (boss?.id !== 'matriarca_esmeralda') return [];
   const roundResolutionId = `nature_round_${boss.roundNumber}`;
@@ -3206,7 +3277,8 @@ function resolveMatriarchRound(gameState) {
   if (boss.resolvedNatureRoundIds.length > 30) boss.resolvedNatureRoundIds.splice(0, boss.resolvedNatureRoundIds.length - 30);
   const events = [];
   for (const threat of [...activeNatureThreats(boss)].filter((entry) => (
-    !Number.isFinite(Number(entry.deadlineRound)) || Number(entry.deadlineRound) <= boss.roundNumber
+    (!collectiveOnly || MATRIARCH_COLLECTIVE_THREATS.has(entry.type))
+    && (!Number.isFinite(Number(entry.deadlineRound)) || Number(entry.deadlineRound) <= boss.roundNumber)
   ))) {
     if (['root', 'twin_root', 'royal_root'].includes(threat.type)) {
       const event = failNatureThreat(gameState, threat, { bloom: 1, heal: 0, outcome: `O jogo ${Number(threat.meldIndex) + 1} nao alimentou a raiz.` });
@@ -3298,7 +3370,12 @@ function resolveDimitrescuRoundEffects(gameState) {
 }
 
 export function notifyBossPurchaseCompleted(gameState, playerId) {
-  if (gameState?.mode !== BOSS_MODE_NEMESIS || gameState.finished || !gameState.hasDrawnThisTurn || gameState.partialDraw || gameState.players?.[gameState.currentPlayer]?.id !== playerId) return [];
+  if (!gameState?.boss || gameState.finished || !gameState.hasDrawnThisTurn || gameState.partialDraw || gameState.players?.[gameState.currentPlayer]?.id !== playerId) return [];
+  for (const objective of discardSuitObjectives(gameState.boss, playerId)) {
+    if (objective.ownOptionsConsumed && getBossDiscardSuitOptions(gameState, playerId, objective.suit).length)
+      objective.ownOptionsConsumed = false;
+  }
+  if (gameState.mode !== BOSS_MODE_NEMESIS) return [];
   const boss = normalizeBossState(gameState);
   return getBossMechanicsAdapter(boss.id)?.onPurchaseCompleted?.({ ...bossMechanicsContext(gameState), playerId, recordBossEvent: event => recordEvent(boss, event) }) || [];
 }
@@ -3774,6 +3851,7 @@ export function getBossNeheleniaPriorities(gameState, playerId) {
     ...fishDeadCardIds,
   ];
   const discardSuit = intent?.abilityId === 'hawk_suit' && intent.payload?.targetPlayerId === playerId && !intent.payload?.discardedCorrectSuit
+    && getBossDiscardSuitOptions(gameState, playerId, intent.payload.suit).length
     ? intent.payload.suit : null;
   const strictMeldTargets = ['tiger_prey', 'fish_inverted'].includes(intent?.abilityId) || !!persistentPrey || persistentInverted;
   const discardLocked = boss.neheleniaDiscardSealRound === boss.roundNumber
@@ -4157,6 +4235,10 @@ export function notifyBossCardDiscarded(gameState, playerId, card) {
       intent.payload.discardedCardId = card.id;
       intent.payload.discardedSuit = card.suit || null;
       if (!card.joker && card.suit === intent.payload?.suit) intent.payload.discardedCorrectSuit = true;
+      else {
+        intent.payload.discardUnavailable = !intent.payload.ownOptionsConsumed
+          && !getBossDiscardSuitOptions(gameState, playerId, intent.payload.suit).length;
+      }
     }
     if (intent?.abilityId === 'fish_marked_card' && intent.payload?.targetPlayerId === playerId
       && intent.payload?.cardId === card.id) intent.payload.discarded = true;
@@ -4180,9 +4262,7 @@ export function notifyBossCardDiscarded(gameState, playerId, card) {
   const events = [];
   for (const order of (boss.activeOrders || []).filter((entry) => entry.status === 'active'
     && entry.targetPlayerId === playerId && entry.type === 'discard_suit')) {
-    const player = gameState.players?.find((entry) => entry.id === playerId);
-    const currentlyPossible = legalDiscardCards(gameState, player)
-      .some((entry) => !entry.joker && entry.suit === order.suit);
+    const currentlyPossible = getBossDiscardSuitOptions(gameState, playerId, order.suit).length > 0;
     if (!card.joker && card.suit === order.suit) {
       events.push(finishDominatrixOrder(gameState, order, 'obeyed', `A ordem de descartar ${order.suitLabel || order.suit} foi cumprida.`));
     } else if (!currentlyPossible && order.ownOptionsConsumed) {
@@ -4640,7 +4720,12 @@ export function resolveBossChoice(gameState, playerId, option) {
   let lockedCard = null;
   let lockedCardId = null;
   let markedCards = [];
-  if (option === 'draw2') {
+  const discardOrder = choice.type === 'forced_choice' && choice.order?.type === 'discard_suit';
+  const orderOptions = discardOrder ? getBossDiscardSuitOptions(gameState, playerId, choice.order.suit) : [];
+  const orderCancelled = discardOrder && !orderOptions.length;
+  if (orderCancelled) {
+    outcome = 'A Escolha Forçada foi cancelada porque já não havia descarte legal do naipe pedido.';
+  } else if (option === 'draw2') {
     if (availableChoiceDraws(gameState) < 2) {
       changeChains(gameState, playerId, 1, `${choice.type}_draw_unavailable`);
       outcome = 'Compra indisponivel: 1 Chicote recebido.';
@@ -4701,11 +4786,7 @@ export function resolveBossChoice(gameState, playerId, option) {
       deadlinePlayerId: playerId,
       status: 'active',
       resolvedEventId: null,
-      eligibleCardIds: choice.order.type === 'discard_suit'
-        ? legalDiscardCards(gameState, gameState.players?.find((entry) => entry.id === playerId))
-          .filter((card) => !card.joker && card.suit === choice.order.suit)
-          .map((card) => card.id)
-        : [],
+      eligibleCardIds: orderOptions.map((card) => card.id),
     };
     order.obedienceProgressPrepaid = true;
     boss.activeOrders.push(order);
@@ -4783,7 +4864,8 @@ export function resolveBossChoice(gameState, playerId, option) {
     exposedCardIds: drawnCards.filter((card) => boss.effects.some((effect) => effect.id === 'choice_exposure' && effect.cardId === card.id)).map((card) => card.id),
     markedCardIds: markedCards.map((card) => card.id),
     markedCardLabels: markedCards.map(compactCardLabel),
-    order: option === 'order' ? { ...choice.order } : null,
+    order: option === 'order' && !orderCancelled ? { ...choice.order } : null,
+    ...(orderCancelled ? { cancelled: true } : {}),
   });
   const resumesPlayers = !boss.pendingChoices.length
     && boss.awaitingBossTurn?.resumePlayersAfterChoice
@@ -4859,6 +4941,7 @@ export function applyBossMeldTransition(gameState, {
   // the newly completed meld still accepts another card.
   const boss = normalizeBossState(gameState, { resolvingMeld: true });
   if (!boss || teamId !== 0 || boss.result) return null;
+  trackSuitOptionsUsedInMeld(gameState, boss, playerId, cardsAdded, cardOriginsById);
   const legacyKey = `${teamId}:${meldIndex}`;
   const meldId = resolveBossMeldId(gameState, teamId, meldIndex, true);
   const key = meldId || legacyKey;
@@ -5579,8 +5662,8 @@ function resolveIntent(gameState, { keepIntent = false, appliedAt = Date.now() }
         outcome = 'A Posse não encontrou um jogo elegível.';
       }
     } else if (intent.abilityId === 'iron_etiquette') {
-      const target = gameState.players.find((player) => player.id === intent.payload.targetPlayerId);
-      boss.activeOrders.push({
+      const options = getBossDiscardSuitOptions(gameState, intent.payload.targetPlayerId, intent.payload.suit);
+      if (options.length) boss.activeOrders.push({
         id: `etiquette_${intent.id}`,
         sourceAbilityId: 'iron_etiquette',
         failureDominationPoints: intent.payload.failureDominationPoints ?? dominatrixPressure('iron_etiquette', intent.announcedPhase || boss.phase).fail,
@@ -5591,16 +5674,14 @@ function resolveIntent(gameState, { keepIntent = false, appliedAt = Date.now() }
         suitLabel: intent.payload.suitLabel,
         createdRound: boss.roundNumber,
         deadlinePlayerId: intent.payload.targetPlayerId,
-        eligibleCardIds: intent.payload.eligibleCardIds?.length
-          ? [...intent.payload.eligibleCardIds]
-          : legalDiscardCards(gameState, target)
-            .filter((card) => !card.joker && card.suit === intent.payload.suit)
-            .map((card) => card.id),
+        eligibleCardIds: options.map((card) => card.id),
         ownOptionsConsumed: false,
         status: 'active',
         resolvedEventId: null,
       });
-      outcome = `Etiqueta: o alvo deve descartar ${intent.payload.suitLabel} no próximo turno.`;
+      outcome = options.length ? `Etiqueta: o alvo deve descartar ${intent.payload.suitLabel} no próximo turno.`
+        : 'A Etiqueta de Ferro foi cancelada porque deixou de haver descarte legal do naipe pedido.';
+      if (!options.length) resultData = { cancelled: true };
     } else if (intent.abilityId === 'interdict') {
       boss.interdicts.push({
         id: `interdict_${intent.id}`,
@@ -5826,7 +5907,9 @@ function resolveIntent(gameState, { keepIntent = false, appliedAt = Date.now() }
     } else if (intent.abilityId === 'hawk_suit') {
       const success = payload.discardedCorrectSuit === true;
       const targetName = gameState.players.find((player) => player.id === payload.targetPlayerId)?.name || 'O alvo';
-      if (!success && payload.discardedCardId) boss.effects.push({
+      const cancelled = !success && (payload.discardedCardId ? payload.discardUnavailable === true
+        : !payload.ownOptionsConsumed && !getBossDiscardSuitOptions(gameState, payload.targetPlayerId, payload.suit).length);
+      if (!success && !cancelled && payload.discardedCardId) boss.effects.push({
         id: 'nehelenia_hawk_guarded_discard',
         source: 'hawk_suit',
         attendant: 'hawk',
@@ -5836,10 +5919,11 @@ function resolveIntent(gameState, { keepIntent = false, appliedAt = Date.now() }
       });
       outcome = success
         ? `${targetName} encerrou o turno sob o Olho do Falcão com o naipe exigido.`
+        : cancelled ? 'O Olho do Falcão perdeu o alvo. Não havia descarte legal do naipe pedido.'
         : payload.discardedCardId
           ? `${targetName} descartou outro naipe; Hawk's Eye fica sobre essa carta e ninguém pode recolher o lixo enquanto ela permanecer no topo.`
           : `${targetName} não cumpriu o descarte exigido por Hawk's Eye.`;
-      resultData = { attendant: 'hawk', success, suit: payload.suit, suitLabel: payload.suitLabel, guardedDiscardCardId: success ? null : payload.discardedCardId || null };
+      resultData = { attendant: 'hawk', success, cancelled, suit: payload.suit, suitLabel: payload.suitLabel, guardedDiscardCardId: success || cancelled ? null : payload.discardedCardId || null };
     } else if (intent.abilityId === 'hawk_watch') {
       outcome = `A Vigilância de Hawk's Eye terminou; o jogo marcado voltou a ficar disponível.`;
       resultData = { attendant: 'hawk', success: true, meldId: payload.meldId, meldIndex: payload.meldIndex, targetPlayerId: payload.targetPlayerId };
@@ -6126,6 +6210,7 @@ export function completeBossPlayerTurn(gameState, playerId, { deferNextBossTurn 
     recordBossEvent,
     deferVault: () => deferBossVault(gameState, playerId),
     changeChains: (targetPlayerId, amount, reason = '') => changeChains(gameState, targetPlayerId, amount, reason),
+    hasDiscardSuitOption: (suit) => getBossDiscardSuitOptions(gameState, playerId, suit).length > 0,
     finishOrder: (order, status, outcome, options = {}) => finishDominatrixOrder(gameState, order, status, outcome, options),
     resolvePlayerDeadline: () => resolveMatriarchPlayerDeadline(gameState, playerId),
     changeBlood: (amount, origin, id) => changeDimitrescuBlood(gameState, amount, origin, id),

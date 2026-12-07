@@ -165,7 +165,7 @@ test('Caçada: Ataque Final usa dano canônico, limitado ao HP real e não conta
 
 for(const phase of [2,3])for(const fed of [0,1,2])test(`Enxerto F${phase}, ${fed} lados: cura parcial distinta de Flor`,()=>{
   const s=fixture('matriarca_esmeralda','graft',phase);s.boss.hp=1700;activate(s);
-  const threat=getBossNatureThreats(s).find(t=>t.type==='graft');assert.equal(threat.partialHeal,50);
+  const threat=getBossNatureThreats(s).find(t=>t.type==='graft');assert.equal(threat.partialHeal,20);
   for(const index of threat.meldIndexes.slice(0,fed)) {
     const candidate=s.players.flatMap(player=>player.hand.map(card=>({player,card}))).find(({card})=>isValidBossSequence([...s.teams[0].melds[index],card]));
     assert.ok(candidate);play(s,candidate.player.id,{meldIndex:index,cardIds:[candidate.card.id]});
@@ -174,10 +174,10 @@ for(const phase of [2,3])for(const fed of [0,1,2])test(`Enxerto F${phase}, ${fed
   const restored=restoreBossDebugSnapshot(createBossDebugSnapshot(s));normalizeBossState(restored);
   end(restored,0);end(restored,1);
   const result=restored.boss.natureThreats.find(t=>t.id===threat.id);
-  assert.equal(result.bloomApplied||0,fed===0?1:0);assert.equal(result.healApplied||0,fed===1?50:0);
-  assert.equal(restored.boss.hp,hp+(fed===1?50:0));
+  assert.equal(result.bloomApplied||0,fed===0?1:0);assert.equal(result.healApplied||0,fed===1?20:0);
+  assert.equal(restored.boss.hp,hp+(fed===1?20:0));
   assert.equal(!!restored.boss.pendingRootPropagation||restored.boss.natureThreats.some(t=>t.propagated),fed===0);
-  completeBossPlayerTurn(restored,1);assert.equal(restored.boss.hp,hp+(fed===1?50:0));
+  completeBossPlayerTurn(restored,1);assert.equal(restored.boss.hp,hp+(fed===1?20:0));
 });
 
 test('Enxerto parcial respeita teto de cura/HP e preserva saves antigos já anunciados',()=>{
@@ -194,6 +194,7 @@ test('Enxerto parcial respeita teto de cura/HP e preserva saves antigos já anun
 
 test('Enxerto antigo anunciado antes da aplicação conserva regra e ajuda após snapshot',()=>{
   const s=fixture('matriarca_esmeralda','graft',2);
+  delete s.boss.natureBalanceVersion;
   beginBossTurn(s,{first:true,now:1000,debug:true});
   for(let i=0;i<20&&s.boss.bossFlow.stage!=='ability';i++)advanceBossTurn(s,s.boss.bossFlow.endsAt+1);
   assert.equal(s.boss.currentIntent.payload.partialHeal,50);

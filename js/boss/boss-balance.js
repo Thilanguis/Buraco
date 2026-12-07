@@ -1,5 +1,14 @@
 export const MATRIARCH_GRAFT_PARTIAL_HEAL = 50;
 export const MATRIARCH_MAX_FLOWERS = 10;
+const LEGACY_MATRIARCH_GARDEN = Object.freeze({
+  graftPartialHeal: MATRIARCH_GRAFT_PARTIAL_HEAL, propagationGap: 1, reachableTargets: false, firstCleanRelief: 0,
+});
+export const MATRIARCH_GARDEN = Object.freeze({
+  graftPartialHeal: 20, propagationGap: 2, reachableTargets: true, firstCleanRelief: 1,
+});
+export function getMatriarchGarden(boss) {
+  return boss?.natureBalanceVersion === 1 ? MATRIARCH_GARDEN : LEGACY_MATRIARCH_GARDEN;
+}
 export const COOPERATIVE_BALANCE_VERSION = 2;
 export const NEHELENIA_FAILURE_POINTS = Object.freeze({
   mirrored_meld: 14, follow_reflection: 12, discard_mirror: 12, eternal_nightmare: 20,

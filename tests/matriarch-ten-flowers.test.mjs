@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scenario } from './boss-cooperative-fixture.mjs';
+import { card, scenario } from './boss-cooperative-fixture.mjs';
 import { run } from './dominatrix-balance-fixture.mjs';
-import { normalizeBossState,changeMatriarchBloom,applyBossMeldTransition,applyBossFinalStrike } from '../js/boss/boss-engine.js';
+import { normalizeBossState,changeMatriarchBloom,applyBossMeldTransition,applyBossFinalStrike,inspectBossAbilityEligibility,forecastMatriarchCollectiveRound } from '../js/boss/boss-engine.js';
 import { matriarchBloomFlowersHTML } from '../js/boss/ui/matriarch-bloom-view.js';
 import { buildBossRuleSummary } from '../js/boss/boss-presentation.js';
 for(const n of [4,5,8,9,10])test(`Matriarca ${n} flowers: gain, clamp, save/reload, undo and terminal boundary`,()=>{
@@ -39,15 +39,58 @@ test('saved danger-only legacy state clamps at 10 and confirms terminal snapshot
   const result=s.boss.result;normalizeBossState(s);assert.equal(s.boss.result,result);
   assert.equal(result.reason,'max_bloom');
 });
-test('incremental clean/real/ace-to-ace relief above fifth flower remains 1 per tier, deduplicated',()=>{
+test('nova batalha remove duas Flores na primeira Limpa e uma por evolução, sem duplicar',()=>{
   const s=scenario({bossId:'matriarca_esmeralda'});s.boss.bloom=s.boss.danger=9;
   s.teams[0].melds=[run('physical',['3','4','5','6','7','8','9'])];
-  for(const [oldKind,newKind,expected] of [['simple','limpa',8],['limpa','real',7],['real','asas',6]]) {
-    applyBossMeldTransition(s,{teamId:0,playerId:0,meldIndex:0,meldId:'physical',oldKind,newKind,cardsAdded:[]});
-    assert.equal(s.boss.bloom,expected);
+  for(const [oldKind,newKind,expected] of [['simple','limpa',7],['limpa','real',6],['real','asas',5]]) {
+    const restored=JSON.parse(JSON.stringify(s));
+    applyBossMeldTransition(restored,{teamId:0,playerId:0,meldIndex:0,meldId:'physical',oldKind,newKind,cardsAdded:[]});
+    assert.equal(restored.boss.bloom,expected);
     applyBossMeldTransition(s,{teamId:0,playerId:0,meldIndex:0,meldId:'physical',oldKind,newKind,cardsAdded:[]});
     assert.equal(s.boss.bloom,expected);
   }
+});
+test('Enxerto e Trepadeiras exigem contribuições distintas sem registrar as cartas privadas', () => {
+  const state = scenario({ bossId: 'matriarca_esmeralda', stock: 45 });
+  state.boss.phase = 2;
+  state.teams[0].melds = [
+    ['4', '5', '6'].map(rank => card(`club:${rank}`, rank, '♣')),
+    ['4', '5', '6'].map(rank => card(`heart:${rank}`, rank, '♥')),
+  ];
+  state.players[0].hand = [{ id: 'shared-wildcard', rank: 'JOKER', joker: true }, card('spare'), card('other-spare')];
+  assert.equal(inspectBossAbilityEligibility(state, 'graft').eligible, false);
+  assert.equal(inspectBossAbilityEligibility(state, 'twin_vines').payload.targets.length, 1);
+  const legacy = structuredClone(state);
+  delete legacy.boss.natureBalanceVersion;
+  assert.equal(inspectBossAbilityEligibility(legacy, 'graft').payload.partialHeal, 50);
+  state.players[1].hand.push(card('private-club', '7', '♣'), card('partner-spare'));
+  for (const ability of ['graft', 'twin_vines']) {
+    const result = inspectBossAbilityEligibility(state, ability);
+    assert.equal(result.eligible, true);
+    assert.equal(result.payload.targets.length, 2);
+    assert.ok(result.payload.targets.every(target => Object.keys(target).sort().join(',') === 'meldId,meldIndex'));
+  }
+});
+test('uma Raiz propagada dá uma rodada de intervalo e a Coroa ainda pode fortalecer outra', () => {
+  const state = scenario({ bossId: 'matriarca_esmeralda', stock: 45 });
+  state.boss.phase = 3;
+  state.boss.roundNumber = 6;
+  state.boss.propagationRound = 6;
+  state.teams[0].melds = [run('physical', ['3', '4', '5', '6', '7', '8', '9'])];
+  state.boss.meldIdsByPosition = { '0:0': 'physical' };
+  state.boss.natureThreats = [{
+    id: 'ordinary', type: 'root', status: 'active', meldId: 'physical', meldIndex: 0, deadlineRound: 6,
+  }];
+  const forecast = forecastMatriarchCollectiveRound(state);
+  assert.equal(forecast.bloom, 1);
+  assert.equal(forecast.pendingRootPropagation, null);
+
+  const legacy = structuredClone(state);
+  delete legacy.boss.natureBalanceVersion;
+  assert.ok(forecastMatriarchCollectiveRound(legacy).pendingRootPropagation);
+
+  state.boss.springCrown = { id: 'crown', status: 'active', markedThreatId: 'ordinary' };
+  assert.equal(forecastMatriarchCollectiveRound(state).pendingRootPropagation?.strengthened, true);
 });
 test('rebirth at 9 consumes precisely one flower; defeat at 10 cannot revive',()=>{
   for(const n of [5,8,9,10]) {

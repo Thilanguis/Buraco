@@ -1,4 +1,4 @@
-import { MATRIARCH_MAX_FLOWERS } from '../boss-balance.js';
+import { getMatriarchGarden, MATRIARCH_MAX_FLOWERS } from '../boss-balance.js';
 
 const SPEECHES = Object.freeze({
   living_seed: 'Eu só preciso de uma semente. O resto da mão fará o trabalho.',
@@ -236,7 +236,8 @@ export const matriarchBossPresentation = Object.freeze({
   feminine: true,
   ruleSummary(gameState) {
     const limit = MATRIARCH_MAX_FLOWERS;
-    return `${limit} Flores = derrota · Fase 3: 1 Renascimento com 300 HP ao consumir 1 Flor.`;
+    const { firstCleanRelief } = getMatriarchGarden(gameState?.boss);
+    return `${limit} Flores = derrota · Alívio de canastra Limpa: ${1+firstCleanRelief} · Fase 3: 1 Renascimento com 300 HP ao consumir 1 Flor.`;
   },
   speech(abilityId, context = {}) {
     const target = dialogueTarget(context);
@@ -390,7 +391,8 @@ export const matriarchBossPresentation = Object.freeze({
       case 'living_seed':
         return 'A carta marcada precisa entrar legalmente em um jogo antes do fim do próximo turno do alvo. Se isso não acontecer, a Semente floresce e acrescenta 1 Flor. Descartar a carta não cumpre o objetivo.';
       case 'hungry_root':
-        return 'Adicione uma carta ao jogo marcado até o fim da rodada. Se falhar, ela ganha 1 Flor e pode criar outra Raiz na rodada seguinte. Essa nova Raiz não cria outras.';
+        return 'Adicione uma carta ao jogo marcado até o fim da rodada. Se falhar, ela ganha 1 Flor e pode criar outra Raiz na rodada seguinte. Essa nova Raiz não cria outras.'
+          + (getMatriarchGarden(gameState.boss).propagationGap > 1 ? ' Quando nasce uma nova Raiz, a próxima rodada fica livre desse efeito. A Coroa segue sua regra própria.' : '');
       case 'restorative_dew':
         return 'Cada carta nova colocada legalmente na mesa reduz a cura prevista do Orvalho por faixas. O medidor mostra a faixa atual; com 6 ou mais cartas novas, a cura cai a zero.';
       case 'twin_vines':

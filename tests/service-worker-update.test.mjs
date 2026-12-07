@@ -31,6 +31,7 @@ test('service worker novo mantém skipWaiting e sobe a versão de cache', () => 
   assert.ok(version >= 276, 'cache version must preserve the approved current release or advance');
   assert.match(worker, /event\.data === 'skipWaiting'/);
   assert.match(worker, /\.\/assets\/images\/domination-decree-lock\.png/);
+  assert.match(worker, /'\.\/js\/boss\/boss-balance\.js'/, 'offline boot needs the boss engine balance module');
 });
 
 
