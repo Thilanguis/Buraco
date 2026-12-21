@@ -161,7 +161,7 @@
                           👑 Monte Obrigatório
                         </label>
                         <div class="domination-option-help" id="dominationDecreeHelp">
-                          <span>1x por partida: durante o turno do Escravo, antes da compra, bloqueie o Lixo naquele turno e obrigue a compra do Monte. O sistema destaca o botão enquanto a janela estiver aberta.</span>
+                          <span>1x por partida: durante o turno do Escravo, antes da compra, bloqueie o Lixo naquele turno e obrigue a compra do Monte. Entre humanos, se o descarte servir ao Escravo, as compras aguardam até 3 segundos pela decisão. Você ainda pode bloquear até a compra.</span>
                         </div>
                       </div>
                       <div class="domination-menu-option domination-option-vision">
@@ -176,7 +176,7 @@
                       <div class="domination-menu-option">
                         <label>
                           <input id="dominationOption_friend" type="checkbox" checked onchange="pushLobby()" aria-describedby="dominationFriendHelp" />
-                          📞 Amiga do Dominador
+                          Amiga do Dominador
                         </label>
                         <div class="domination-option-help" id="dominationFriendHelp">
                           <div class="friend-capacity-picker">
@@ -190,7 +190,8 @@
                           </div>
                           <span>◆ Uma chamada: entram juntas com os mesmos 3, 4 ou 5 turnos sorteados na roleta.</span>
                           <span>◆ Cada uma entra com 11 cartas. Compram 2 ou pegam o lixo auxiliar; monte e lixo são compartilhados.</span>
-                          <span>◆ Limpa, Real ou Ás-a-Ás: +1 turno para quem fez; se foi o Dominador, para a primeira amiga ainda ativa.</span>
+                          <span>◆ Quando o Dominador ou uma amiga alcança uma nova Limpa, Real ou Ás-a-Ás, cada amiga ativa ganha +1 turno.</span>
+                          <span>◆ Com Plus, cada uma recebe seu bônus do Monte das amigas. Se uma amiga fechar a canastra sem Monte, quem não puder aproveitar o Lixo auxiliar rouba uma carta do Escravo. A autora tem prioridade, seguida da outra amiga e do Dominador. Bônus nunca retiram a última carta.</span>
                         </div>
                       </div>
                       <small>Desmarque para desativar nesta partida.</small>
@@ -644,11 +645,30 @@
           </details>
 
           <div id="debugFriendControls" hidden>
+            <label for="previewRewardCount">Cenário da retrospectiva</label>
+            <select id="previewRewardCount">
+              <option value="full" selected>Partida completa · Todas as seções</option>
+              <option value="1">1 carta · Sem roubo</option>
+              <option value="2">2 cartas · 1 roubo</option>
+              <option value="3">3 cartas · 2 roubos</option>
+              <option value="4">4 cartas · 3 roubos</option>
+            </select>
+            <button type="button" id="previewFriendRewardsBtn" style="width:100%;background:#852046;margin-bottom:6px">Prévia da retrospectiva</button>
+            <button type="button" id="previewStealBtn" style="width:100%;background:#852046;margin-bottom:6px">Prévia do roubo · Q♥ (temporária)</button>
+            <button type="button" onclick="debugMarkedCard()">+1 do Monte com beijo · Dominador</button>
             <div style="display:flex;gap:6px">
               <button onclick="debugSetFriends(1)">Colocar 1 amiga</button>
               <button onclick="debugSetFriends(2)">Colocar 2 amigas</button>
             </div>
             <small>Entrada imediata, sem roleta. Mantém as cartas das amigas presentes.</small>
+            <label for="debugDomMeld">Canastra do Dominador ou amiga</label>
+            <select id="debugDomMeld" autocomplete="off">
+              <option value="solo" selected>Individual</option>
+              <option value="solo-stolen">Simular carta roubada</option>
+              <option value="team">Simular combinação com amigas</option>
+              <option value="team-stolen">Simular combinação + roubo</option>
+            </select>
+            <small>Para combinar, coloque uma ou duas amigas e selecione o Dominador ou uma amiga abaixo.</small>
           </div>
           <label for="debugMeldActor">Mão / jogador do cenário</label>
           <select id="debugMeldActor"><option value="local">Minha mão</option><option value="current">Jogador do turno</option></select>
@@ -976,7 +996,7 @@
               </button>
               <button id="endGameBtn" style="background: #333; font-size: 10px; padding: 8px">❌</button>
               <span id="bossSpecialSlot" class="boss-special-slot"></span>
-              <button id="callFriendBtn" hidden onclick="callDominationFriend()">📞 CHAMAR AMIGA</button>
+              <button id="callFriendBtn" hidden onclick="callDominationFriend()">CHAMAR AMIGA</button>
               <button id="decreeBtn" hidden onclick="activateDominationDecree()" style="background:#7c2d12; color:#fde68a; border:1px solid #f59e0b; font-size:10px; padding:8px; font-weight:900; transition:all .2s">👑 MONTE OBRIGATÓRIO</button>
               <!-- 🔥 NOVO: Botão de revanche ao lado do botão de fechar sala -->
               <button id="rematchBtn" onclick="voteRematch()" style="display: none; background: #22c55e; font-size: 10px; padding: 8px; font-weight: 900">🔄 JOGAR NOVAMENTE</button>

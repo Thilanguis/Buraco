@@ -24,7 +24,7 @@ import {
   sfxSteal,
   stopAllGameSfx,
 } from './js/audio.js';
-import { applyDominationDecree, canUseDominationDecree, dominationDecreeUsed, isDominationDiscardDecreeActive, shouldShowDominationDecreeDiscardLock } from './js/game/domination-decree.js';
+import { decreeReactionSeconds, applyDominationDecree, canUseDominationDecree, dominationDecreeUsed, isDominationDiscardDecreeActive, shouldShowDominationDecreeDiscardLock } from './js/game/domination-decree.js';
 import { applyPauseVote, pauseBlocksPlay, stockIsExhausted, hasCooperativeStockGrace, createActionGate } from './js/game/match-control.js';
 import { db, deleteDoc, doc, onSnapshot, runTransaction, setDoc, updateDoc } from './js/firebase.js';
 import { activeAccount } from './js/account-auth.js';
@@ -141,7 +141,8 @@ import {
   normalizeDominationOptions,
   dominationFeatureEnabled,
 } from './js/game/domination-friend.js';
-import { renderDominationFriend, presentDominationFriend, playDominationFriendTimeline, createFriendNoticeTracker, showDominationFriendNotice } from './js/game/domination-friend-ui.js';
+import { recordDominationLead, recordDominationSteal, takeDominationBonusCard } from './js/game/domination-friend.js';
+import { renderDominationFriend, appendDominationRecap, presentDominationFriend, playDominationFriendTimeline, createFriendNoticeTracker, showDominationFriendNotice, appendDominationMeldBadges } from './js/game/domination-friend-ui.js';
 import { opponentSeats, OPPONENT_SEAT_IDS, renderOpponentBacks } from './js/game/opponent-seats.js';
 import { cardFrontHTML, suitClass, deckFaceClass } from './js/game/card-face.js';
 import { ITEM_DEFINITIONS } from './js/boss/dimitrescu-castle.js';
@@ -154,7 +155,7 @@ import { CANASTRA_AUDIO_WAIT_LIMIT, createBossImmersionTracker, createBossImmers
 import { createVisionHintEvaluator } from './js/game/domination-vision-hint.js';
 import { createVisionAlert } from './js/game/domination-vision-alert.js';
 import { createVisionFocus } from './js/game/domination-vision-focus.js';
-import { setDebugFriends, debugFriendMeld } from './js/game/domination-dev-tools.js';
+import { setDebugFriends, debugFriendMeld, previewFriendRewards } from './js/game/domination-dev-tools.js';
 import { animateDiscardTransfer } from './js/game/discard-presentation.js';
 import { FRIEND_MP3, friendNoticeSound, createFriendSoundQueue, waitForPlayingCanastras } from './js/game/domination-friend-sound.js';
 
@@ -2017,8 +2018,8 @@ async function movePickedWildToSelectedMeld() {
   // Moving a wild can clean a canastra too. Only the friend's duration changes;
   // the existing card-reward rules for this action remain untouched.
   if (friendKindsBefore) {
-    grantDominationFriendExtraTurn(state, myPlayerIndex, friendKindsBefore[0], classifyMeldForUi(fromMeld).kind, fromMeldIdx);
-    if (!sameMeld) grantDominationFriendExtraTurn(state, myPlayerIndex, friendKindsBefore[1], classifyMeldForUi(toMeld).kind, toMeldIdx);
+    grantDominationFriendExtraTurn(state, myPlayerIndex, friendKindsBefore[0], classifyMeldForUi(fromMeld).kind, fromMeldIdx, null, []);
+    if (!sameMeld) grantDominationFriendExtraTurn(state, myPlayerIndex, friendKindsBefore[1], classifyMeldForUi(toMeld).kind, toMeldIdx, null, []);
   }
 
   const actionCard = packCard(card);
@@ -2171,6 +2172,8 @@ function packCard(c) {
   if (!c) return null;
   ensureCardId(c);
   const packed = { id: c.id, rank: c.rank, suit: c.suit, joker: !!c.joker, back: c.back || 'red' };
+  if (c.domStolen) packed.domStolen = true;
+  if (c.domAlly) packed.domAlly = c.domAlly;
   if (ITEM_DEFINITIONS[c.castleItem?.type]) packed.castleItem = { type: c.castleItem.type, consumed: !!c.castleItem.consumed };
   return packed;
 }
@@ -2318,12 +2321,44 @@ function setBox(el, rect) {
   el.style.height = rect.height + 'px';
 }
 
+function stealFlightFrames(fly, from, to, duration) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lite = document.body.classList.contains('game-performance-lite') || window.matchMedia('(pointer: coarse)').matches;
+  const center = r => [r.left + r.width / 2, r.top + r.height / 2];
+  const [x, y] = center(from), [tx, ty] = center(to);
+  const size = Math.min(lite ? 1.55 : 1.9, innerHeight / 220, innerWidth / 150);
+  const mx = Math.max(42, Math.min(innerWidth - 42, (x + tx) / 2 + (tx > x ? -1 : 1) * (lite ? 26 : 54)));
+  const my = (y + ty) / 2;
+  fly.style.transformOrigin = 'center';
+  fly.classList.add('dom-steal-flight');
+  const frame = (offset, cx, cy, angle, sx, sy = sx) => ({
+    offset, transform: `translate(${cx - from.left - 30}px,${cy - from.top - 45}px) rotate(${angle}deg) scale(${sx},${sy})`,
+    easing: 'cubic-bezier(.32,0,.23,1)'
+  });
+  const end = frame(1, tx, ty, 0, to.width / 60, to.height / 90);
+  if (reduced) return [{ ...end, offset: 0, opacity: 0 }, { ...end, opacity: 1 }];
+  const mark = fly.querySelector('.dom-kiss');
+  // One moving card and its seal. No layout reads during the flight.
+  mark?.animate([
+    { offset: 0, opacity: 0 }, { offset: .29, opacity: 0, transform: 'translate(14px,-9px) rotate(-18deg) scale(3.8)' },
+    { offset: .39, opacity: 1, transform: 'translate(14px,-9px) rotate(-8deg) scale(2.15)' },
+    { offset: .46, opacity: 1, transform: 'translate(14px,-9px) rotate(-8deg) scale(2.45)' },
+    { offset: .63, opacity: 1, transform: 'translate(14px,-9px) rotate(-8deg) scale(2.45)' },
+    { offset: .91, opacity: 1, transform: 'none' }, { opacity: 1, transform: 'none' },
+  ], { duration, fill: 'both' });
+  return [frame(0, x, y, 0, from.width / 60, from.height / 90),
+    frame(.31, mx, my, lite ? -6 : -12, size),
+    frame(.4, mx, my + 3, -4, size * .94),
+    frame(.63, mx, my, 4, size), end];
+}
+
 async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = false,
-  { signal, delay = 0, duration = ANIM_MS, className } = {}) {
+  { signal, delay = 0, duration = ANIM_MS, className, steal = false, preview = false } = {}) {
   if (signal?.aborted) return;
   const gameplayEpoch = window.devToolsGameplayEpoch || 0;
   if (!silent && !card?._silentAsAsBonus) playCardMove();
-  const fly = makeFlyEl(card, face);
+  if (steal && window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 150;
+  const fly = makeFlyEl(steal ? { ...card, domStolen: true } : card, face);
   if (className) fly.classList.add(className);
   fly.setAttribute('aria-hidden', 'true');
 
@@ -2350,16 +2385,17 @@ async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = fa
   const dy = toRect.top - fromRect.top;
 
   const anim = fly.animate(
-    [
+    steal ? stealFlightFrames(fly, fromRect, toRect, duration) : [
       { transform: `translate(0px, 0px) scale(${startScaleX}, ${startScaleY})`, opacity: 1 },
       { transform: `translate(${dx}px, ${dy}px) scale(${endScaleX}, ${endScaleY})`, opacity: 1 },
     ],
-    { duration, delay, easing: ANIM_EASE, fill: 'forwards' },
+    { duration, delay, easing: steal ? 'linear' : ANIM_EASE, fill: 'forwards' },
   );
   const cancel = () => anim.cancel();
   signal?.addEventListener('abort', cancel, { once: true });
   try {
     await anim.finished;
+    if (preview) await fly.animate([{opacity:1},{opacity:1,offset:.78},{opacity:0}], {duration:1150}).finished;
     if (gameplayEpoch !== (window.devToolsGameplayEpoch || 0)) throw Object.assign(new Error('Animação interrompida pelo DevTools.'), { name: 'AbortError' });
   } finally {
     signal?.removeEventListener('abort', cancel);
@@ -2834,7 +2870,16 @@ function scheduleBotDominationDecree() {
   }, 700);
 }
 
+let decreeTick;
 function renderDominationTools() {
+  clearTimeout(decreeTick);
+  const seconds = state.lastAction?.reactionUntil ? decreeReactionSeconds(state) : 0;
+  if (seconds) {
+    const session = window.gameSessionId;
+    decreeTick = setTimeout(() => {
+      if (state && !window.isClosingGame && session === window.gameSessionId) renderDominationTools();
+    }, Math.max(30, state.lastAction.reactionUntil - Date.now() - (seconds - 1) * 1000 + 5));
+  }
   const control = document.getElementById('debugFriendControls');
   if (control) control.hidden = state.mode !== '1x1_dominacao';
   const select = document.getElementById('debugMeldActor');
@@ -2865,6 +2910,7 @@ function renderDominationTools() {
     button.hidden = !show;
     button.disabled = !available;
     button.textContent = active ? '🔒 LIXO BLOQUEADO' : used ? '✓ DECRETO USADO' : available ? '🔒 BLOQUEAR LIXO' : '🔒 BLOQUEAR LIXO';
+    if (show && seconds) button.textContent = `🔒 BLOQUEAR LIXO · ${seconds}s`;
     button.title = used
       ? 'O Decreto do Dominador já foi usado nesta partida.'
       : available
@@ -2876,7 +2922,7 @@ function renderDominationTools() {
 
   const slaveIsBot = state.players?.[0]?.name?.toUpperCase().includes('BOT') === true;
   const threat = show && !used && !slaveIsBot ? getDominationDecreeThreat(state) : null;
-  const message = threat ? `⚠️ ${threat.label} que você descartou serve ao Escravo. Ele pode pegar o Lixo — bloqueie agora.` : active ? '🔒 Lixo bloqueado neste turno.' : '';
+  const message = seconds && myPlayerIndex === 0 ? `Aguardando o Dominador · ${seconds}s` : threat ? `⚠️ ${threat.label} que você descartou serve ao Escravo. Ele pode pegar o Lixo — bloqueie agora.` : active ? '🔒 Lixo bloqueado neste turno.' : '';
   if (hint) {
     if (hint.textContent !== message) hint.textContent = message;
     hint.hidden = !message;
@@ -3072,6 +3118,7 @@ async function saveFriendOperation(operation, { allowDebugPause = false } = {}) 
     if (latest.mode !== '1x1_dominacao' || latest.friendGameId !== gameIdentity || latest.finished || latest.surrender?.active || (pauseBlocksPlay(latest) && !(allowDebugPause && isDebugMode && window.devToolsMutationActive)) || (latest.debugPaused && !(allowDebugPause && isDebugMode))) return null;
     const result = operation(latest);
     if (!result) return null;
+    if (latest.domRecap) recordDominationLead(latest, computeTeamMeldScore);
     latest.friendRevision = (latest.friendRevision || 0) + 1;
     const saveHistory = latest.finished ? await prepareMatchHistory(transaction, latest) : () => {};
     if (gameplayEpoch !== (window.devToolsGameplayEpoch || 0) || sessionId !== window.gameSessionId || window.isClosingGame) return null;
@@ -3227,6 +3274,9 @@ function playDominationFriendSharedDraw(event) {
 }
 
 function syncDominationFriendNotices() {
+  if (state?.finished || state?.lastAction?.type === 'undoMove') {
+    document.querySelectorAll('.dom-highlight').forEach(node => node.remove());
+  }
   if (state?.mode !== '1x1_dominacao' || state.finished || window.isClosingGame) return;
   const sessionId = window.gameSessionId;
   const gameIdentity = state.friendGameId;
@@ -3237,10 +3287,12 @@ function syncDominationFriendNotices() {
       continue;
     }
     // Entry music belongs only to the visible roulette, not the arrival notice.
-    friendSoundQueue.enqueue(friendNoticeSound(event), () => {
-      if (sessionId !== window.gameSessionId || window.isClosingGame || state?.finished || state?.friendGameId !== gameIdentity) return;
-      return showDominationFriendNotice(event);
-    });
+    const isCurrent = () => {
+      if (sessionId !== window.gameSessionId || window.isClosingGame || state?.finished || state?.friendGameId !== gameIdentity) return false;
+      if (event.type === 'highlight') return state.dominationHighlight?.id === event.id;
+      return !event.highlight || dominationFriends(state).some(f => f.events?.some(e => e.id === event.id));
+    };
+    friendSoundQueue.enqueue(friendNoticeSound(event), () => showDominationFriendNotice(event), { isCurrent });
   }
 }
 
@@ -3364,6 +3416,13 @@ async function commitState() {
           const latest = JSON.parse(snapshot.data().stateJson);
           if (latest.mode !== proposal.mode || latest.friendGameId !== proposal.friendGameId) return null;
           if ((latest.friendRevision || 0) !== expectedRevision || latest.surrender?.active || ((pauseBlocksPlay(latest) || latest.debugPaused) && !(isDebugMode && window.devToolsMutationActive)) || (latest.pauseControlRevision || 0) !== (proposal.pauseControlRevision || 0)) return { accepted: false, state: latest };
+          const action = proposal.lastAction;
+          if (action?.type === 'discard' && action.playerId === 1 && action.id !== latest.lastAction?.id
+              && proposal.players.every(p => !p.isBot && !p.name?.toUpperCase().includes('BOT'))
+              && evaluateDominationDecreeThreat(proposal)) {
+            action.reactionUntil = Date.now() + 3000;
+          }
+          if (proposal.domRecap) recordDominationLead(proposal, computeTeamMeldScore);
           proposal.friendRevision = (latest.friendRevision || 0) + 1;
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
@@ -3383,7 +3442,13 @@ async function commitState() {
           }
           return false;
         }
-        if (state === localState) state.friendRevision = saved.state.friendRevision;
+        if (state === localState) {
+          state.friendRevision = saved.state.friendRevision;
+          if (saved.state.lastAction?.reactionUntil && state.lastAction?.id === saved.state.lastAction.id) {
+            state.lastAction.reactionUntil = saved.state.lastAction.reactionUntil;
+          }
+          if (state.domRecap) state.domRecap = saved.state.domRecap;
+        }
       } else {
         const localState = state;
         const proposal = structuredClone(state);
@@ -3426,6 +3491,7 @@ async function commitState() {
       }
     }
     try {
+      if (state?.mode === '1x1_dominacao' && (state.friendUsed || state.dominationHighlight)) syncDominationFriendNotices();
       if (state?.boss?.id && state.matchStartedAt != null) {
         confirmBossImmersionState(state, true);
       } else if (state?.finished) playConfirmedClassicFinish(state);
@@ -3443,7 +3509,10 @@ async function commitState() {
     }
     return false;
   } finally {
-    if (currentCommit()) committing = false;
+    if (currentCommit()) {
+      committing = false;
+      if (state?.lastAction?.reactionUntil) renderDominationTools();
+    }
   }
 }
 
@@ -3817,6 +3886,7 @@ function startTurnTimerIfNeeded() {
     if (window.isAutoPlaying || localActionGate.pending || pauseBlocksPlay(state) || (state && state.debugPaused) || isBossLabAutomationPaused()) return;
 
     if (!canPerformCommonGameAction(state)) return;
+    if (state.lastAction?.reactionUntil && decreeReactionSeconds(state)) return;
     turnTimerRemaining--;
 
     if (turnTimerRemaining <= 0) {
@@ -4163,6 +4233,7 @@ async function startGame(mode, names, variant, pixKeys = [], dominationOptions =
     newState.dominationFriends = [];
     newState.dominationFriendShared = { stock: [], discard: [], rewardedMeldTiers: {}, bonusIds: [] };
     newState.friendRevision = 0;
+    newState.domRecap = { steals: 0, peak: 0, recovery: 0, perfect: 0, combos: 0 };
     newState.friendGameId = crypto.randomUUID();
   }
   if (isBossMode(mode)) {
@@ -4218,7 +4289,7 @@ function ensureMyTurn() {
   }
   if (!canPerformCommonGameAction(state)) {
     if (hasPendingBossChoices(state)) showPendingBossChoiceMessage();
-    else if (isDominationFriendBusy(state) || friendOperationPending) showMessage('👠 Aguarde a amiga concluir a participação.');
+    else if (isDominationFriendBusy(state) || friendOperationPending) showMessage('Aguarde a amiga concluir a jogada.');
     else showMessage(`${getBossDefinition(state.boss?.id)?.name || 'O chefe'} esta executando a acao da rodada.`);
     return false;
   }
@@ -4315,6 +4386,7 @@ async function drawFromStock() {
 }
 async function drawFromStockOnce() {
   if (!ensureMyTurn()) return;
+  if (state.lastAction?.reactionUntil && decreeReactionSeconds(state)) return showMessage('Aguarde a decisão do Dominador.');
   if (state.hasDrawnThisTurn) {
     showMessage('⚠️ Compra bloqueada: Você já puxou carta neste turno.');
     return;
@@ -4513,6 +4585,7 @@ async function drawFromDiscard(options = {}) {
 }
 async function drawFromDiscardOnce(options = {}) {
   if (!ensureMyTurn()) return;
+  if (state.lastAction?.reactionUntil && decreeReactionSeconds(state)) return showMessage('Aguarde a decisão do Dominador.');
   if (!state.hasDrawnThisTurn && isBossVaultDrawRequired(state, state.currentPlayer)) {
     showMessage('Cofre: resgate obrigatório. Monte e lixo estão bloqueados neste turno.');
     return;
@@ -4776,7 +4849,7 @@ async function drawFromDiscardOnce(options = {}) {
     const bossMeldIndex = isNewMeld ? team.melds.length - 1 : extendedMeldIndex;
     const bossMeld = team.melds[bossMeldIndex];
     const kindAfterFechado = classifyMeldForUi(bossMeld).kind;
-    let domReward = await processDominationReward(me, kindBeforeFechado, kindAfterFechado, bossMeldIndex);
+    let domReward = await processDominationReward(me, kindBeforeFechado, kindAfterFechado, bossMeldIndex, finalMeldCards);
     const bossEvent = await processBossMeldChange(me, kindBeforeFechado || 'simple', kindAfterFechado, bossMeldIndex, finalMeldCards, isNewMeld, {
       creditEligibleCardIds,
       cardOriginsById,
@@ -4805,7 +4878,7 @@ async function drawFromDiscardOnce(options = {}) {
         if (!fromRect) return Promise.resolve();
 
         toEl.style.visibility = 'hidden';
-        return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back').then(() => {
+        return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back', false, { steal: isSteal }).then(() => {
           if (toEl) toEl.style.visibility = '';
         });
       });
@@ -5021,9 +5094,9 @@ function legacyIsValidSequenceMeld(cards) {
   return false;
 }
 
-async function processDominationReward(p, oldKind, newKind, meldIndex) {
+async function processDominationReward(p, oldKind, newKind, meldIndex, added) {
   if (!state || state.mode !== '1x1_dominacao') return null;
-  grantDominationFriendExtraTurn(state, p.id, oldKind, newKind, meldIndex);
+  grantDominationFriendExtraTurn(state, p.id, oldKind, newKind, meldIndex, null, added);
   if (!dominationFeatureEnabled(state, 'plus')) return null;
   if (oldKind === newKind) return null;
   if (meldIndex === undefined || meldIndex === null || meldIndex < 0) return null;
@@ -5084,13 +5157,9 @@ async function processDominationReward(p, oldKind, newKind, meldIndex) {
       state.boughtCardIds.push(c.id);
     } else {
       // Se não tem monte nem morto, rouba do escravo
-      const escravo = state.players[0];
-      if (escravo && escravo.hand.length > 0) {
-        const randIdx = Math.floor(Math.random() * escravo.hand.length);
-        const c = escravo.hand.splice(randIdx, 1)[0];
+      const c = p.id === 1 && takeDominationBonusCard(state, newKind);
+      if (c) {
         ensureCardId(c);
-
-        c._isEndgameSteal = true;
         const packed = packCard(c);
         packed._isEndgameSteal = true;
         packed._silentAsAsBonus = newKind === 'asas';
@@ -5254,7 +5323,7 @@ async function attemptExtendExistingMeld(cards, indexes) {
     selectedHandIndexes.clear();
     selectedMeldTarget = null;
 
-    let domReward = await processDominationReward(currentPlayer(), kindBefore1, classifyMeldForUi(targetMeld).kind, forcedIndex);
+    let domReward = await processDominationReward(currentPlayer(), kindBefore1, classifyMeldForUi(targetMeld).kind, forcedIndex, cards);
     const bossEvent = await processBossMeldChange(currentPlayer(), kindBefore1, classifyMeldForUi(targetMeld).kind, forcedIndex, cards, false, {
       suppressDominatrixResistance: bossPreparation.event?.type === 'interdictDecision' && bossPreparation.event?.decision === 'disobey',
     });
@@ -5280,7 +5349,7 @@ async function attemptExtendExistingMeld(cards, indexes) {
         if (!fromRect) return Promise.resolve();
 
         toEl.style.visibility = 'hidden';
-        return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back').then(() => {
+        return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back', false, { steal: isSteal }).then(() => {
           if (toEl) toEl.style.visibility = '';
         });
       });
@@ -5382,7 +5451,7 @@ async function attemptExtendExistingMeld(cards, indexes) {
   selectedHandIndexes.clear();
   selectedMeldTarget = null;
 
-  let domReward = await processDominationReward(currentPlayer(), kindBefore2, classifyMeldForUi(teamMeld).kind, candidateMeldIndexes[0]);
+  let domReward = await processDominationReward(currentPlayer(), kindBefore2, classifyMeldForUi(teamMeld).kind, candidateMeldIndexes[0], cards);
   const bossEvent = await processBossMeldChange(currentPlayer(), kindBefore2, classifyMeldForUi(teamMeld).kind, candidateMeldIndexes[0], cards, false, {
     suppressDominatrixResistance: bossPreparation.event?.type === 'interdictDecision' && bossPreparation.event?.decision === 'disobey',
   });
@@ -5408,7 +5477,7 @@ async function attemptExtendExistingMeld(cards, indexes) {
       if (!fromRect) return Promise.resolve();
 
       toEl.style.visibility = 'hidden';
-      return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back').then(() => {
+      return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back', false, { steal: isSteal }).then(() => {
         if (toEl) toEl.style.visibility = '';
       });
     });
@@ -5570,7 +5639,7 @@ async function makeMeldFromSelection(forceNew = false) {
     const meldIdx = currentTeam().melds.length - 1;
 
     // Avaliação Plus Dominação (CORRIGIDO: meldIdx numérico)
-    let domReward = await processDominationReward(currentPlayer(), 'simple', classifyMeldForUi(meld).kind, meldIdx);
+    let domReward = await processDominationReward(currentPlayer(), 'simple', classifyMeldForUi(meld).kind, meldIdx, meld);
     const bossEvent = await processBossMeldChange(currentPlayer(), 'simple', classifyMeldForUi(meld).kind, meldIdx, cards, true, {
       suppressDominatrixResistance: bossPreparation.event?.type === 'interdictDecision' && bossPreparation.event?.decision === 'disobey',
     });
@@ -5596,7 +5665,7 @@ async function makeMeldFromSelection(forceNew = false) {
         if (!fromRect) return Promise.resolve();
 
         toEl.style.visibility = 'hidden';
-        return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back').then(() => {
+        return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back', false, { steal: isSteal }).then(() => {
           if (toEl) toEl.style.visibility = '';
         });
       });
@@ -10687,6 +10756,7 @@ function renderMelds() {
         row.dataset.neheleniaMirror = 'JOGO ESPELHADO';
       }
       applyBossMeldEffectFrame(div, row, natureLabels);
+      if (state.mode === '1x1_dominacao') appendDominationMeldBadges(meta, meld, state.players[1]?.name, showMessage);
       div.appendChild(meta);
       div.onclick = (ev) => {
         ev.stopPropagation(); // Impede o clique de vazar pro fundo da caixa
@@ -11384,6 +11454,12 @@ function renderScores(scores, winner) {
                 </div>
               `;
   });
+  if (state.mode === '1x1_dominacao') {
+    // The finishing player sees the score before the last transaction returns.
+    const summary = { ...state, domRecap: state.domRecap && { ...state.domRecap } };
+    if (summary.domRecap) recordDominationLead(summary, computeTeamMeldScore);
+    appendDominationRecap(board, summary, classifyMeldForUi);
+  }
 }
 
 let turnScopedMessage = null;
@@ -11515,7 +11591,7 @@ async function playRemoteAction(a) {
         let fromEl = null;
 
         if (isSteal) {
-          const targetVictimId = a.playerId === 1 ? 0 : 1;
+          const targetVictimId = isFriend || a.playerId === 1 ? 0 : 1;
           if (targetVictimId === myPlayerIndex) {
             fromEl = cardElById(cardData.id);
           }
@@ -11535,7 +11611,7 @@ async function playRemoteAction(a) {
             fromEl.style.visibility = 'hidden';
           }
 
-          await flyRectToRect(cardVisual, fromRect, handRect, isSteal ? 'front' : 'back', cardData?._silentAsAsBonus === true || (a.type === 'dominatorBonus' && a.kind === 'asas'));
+          await flyRectToRect(cardVisual, fromRect, handRect, isSteal ? 'front' : 'back', cardData?._silentAsAsBonus === true || (a.type === 'dominatorBonus' && a.kind === 'asas'), { steal: isSteal });
           impactAtRect(handRect);
 
           if (i < a.drawnCards.length - 1) await new Promise((r) => setTimeout(r, 180));
@@ -11617,8 +11693,7 @@ async function playRemoteAction(a) {
     const toRect = opponentAnchorRect(a.playerId);
 
     if (fromRect && toRect) {
-      await flyRectToRect(fallbackCard, fromRect, toRect, 'front');
-      impactAtRect(toRect);
+      await flyRectToRect(fallbackCard, fromRect, toRect, 'front', false, { steal: true });
     }
 
     // 🔥 NOVO: Renderiza o voo do Monte para o Escravo na tela do J2 (Dominador)
@@ -11632,10 +11707,17 @@ async function playRemoteAction(a) {
     return;
   }
 
-  if (a.type === 'drawStock') {
+  if (a.type === 'drawStock' || a.type === 'friendSteal') {
     if (isFriend && a.reason === 'canastra' && !a.drawIndex) {
       const label = { limpa: 'Limpa', real: 'Real', asas: 'Ás-a-Ás' }[a.kind] || a.kind;
-      showMessage(`👠 ${getDominationFriend(state, a.friendId)?.name || 'Amiga'}: ${label}! +${a.drawTotal || a.cards.length} carta(s) do monte auxiliar.`);
+      if (a.type === 'friendSteal') {
+        showMessage(`💋 ${getDominationFriend(state, a.friendId)?.name || 'Amiga'} roubou uma carta pela ${label}!`);
+        a.drawnCards = a.cards;
+        await animateRemotePlayerDraws();
+        return;
+      }
+      const total = a.drawTotal || a.cards.length;
+      showMessage(`Bônus da ${label} · ${getDominationFriend(state, a.friendId)?.name || 'Amiga'} recebeu ${total} ${total === 1 ? 'carta' : 'cartas'} do Monte das Amigas.`);
     }
     if (a.recycledDeadIndex !== null && a.recycledDeadIndex !== undefined) {
       const deadEl = a.recycledDeadIndex === 1 ? dead1El : dead0El;
@@ -11867,6 +11949,7 @@ async function executeBotDominationPowers(engine, botIndex) {
     if (!dominationFeatureEnabled(state, 'vision')) break;
     const card = chooseBotDominationSteal(state);
     if (!card) break;
+    recordDominationSteal(state, card, 'vision');
     const victim = state.players[0];
     victim.hand.splice(
       victim.hand.findIndex((c) => c.id === card.id),
@@ -12085,7 +12168,7 @@ const botEngine = {
     const meldIdx = team.melds.length - 1;
 
     // CORRIGIDO: meldIdx no lugar do array
-    let domReward = await processDominationReward(me, 'simple', classifyMeldForUi(cards).kind, meldIdx);
+    let domReward = await processDominationReward(me, 'simple', classifyMeldForUi(cards).kind, meldIdx, cards);
     const bossEvent = await processBossMeldChange(me, 'simple', classifyMeldForUi(cards).kind, meldIdx, cards, true);
     if (s.finished) return;
     const tookDead = domReward?.tookDead || (await this._checkBotMortoOrWin(botIndex));
@@ -12159,7 +12242,7 @@ const botEngine = {
     team.melds[meldIndex].push(...cards);
     this.normalizeMeld(team.melds[meldIndex]);
 
-    let domReward = await processDominationReward(me, kindBefore, classifyMeldForUi(team.melds[meldIndex]).kind, meldIndex);
+    let domReward = await processDominationReward(me, kindBefore, classifyMeldForUi(team.melds[meldIndex]).kind, meldIndex, cards);
     const bossEvent = await processBossMeldChange(me, kindBefore, classifyMeldForUi(team.melds[meldIndex]).kind, meldIndex, cards);
     if (s.finished) return;
     const tookDead = domReward?.tookDead || (await this._checkBotMortoOrWin(botIndex));
@@ -12433,7 +12516,7 @@ const botEngine = {
     const vaultInterestEvent = deferBossVault(s, botIndex);
 
     const targetIdx = intent.action === 'extend' ? intent.meldIndex : team.melds.length - 1;
-    let domReward = await processDominationReward(me, kindBeforeFechado, classifyMeldForUi(meldToCheck).kind, targetIdx);
+    let domReward = await processDominationReward(me, kindBeforeFechado, classifyMeldForUi(meldToCheck).kind, targetIdx, bossAddedCards);
     const cardOriginsById = Object.fromEntries(bossAddedCards.map((card) => [card.id, creditEligibleCardIds.includes(card.id) ? 'hand' : 'discard']));
     const bossEvent = await processBossMeldChange(me, kindBeforeFechado || 'simple', classifyMeldForUi(meldToCheck).kind, targetIdx, bossAddedCards, intent.action === 'new', { creditEligibleCardIds, cardOriginsById });
     if (s.finished) return true;
@@ -14752,6 +14835,19 @@ window.debugDraw5 = async () => {
   await commitState();
 };
 
+window.debugMarkedCard = async () => {
+  if (!ensureDevToolsAction() || state.mode !== '1x1_dominacao') return;
+  if (!state.stock.length) return showMessage('Monte vazio.');
+  const card = state.stock.pop();
+  ensureCardId(card);
+  card.domStolen = true;
+  state.players[1].hand.push(card);
+  sortHand(state.players[1].hand);
+  (state.boughtCardIds ||= []).push(card.id);
+  renderAll();
+  await commitState();
+};
+
 window.debugDraw30 = async () => {
   if (!ensureDevToolsAction()) return;
   const me = debugTargetPlayer();
@@ -14885,6 +14981,15 @@ window.debugMeld = async (type) => {
   const friendId = target.startsWith('friend:') ? target.slice(7) : null;
   const actor = friendId ? currentPlayer() : debugTargetPlayer();
   if (!actor) return;
+  const scenario = state.mode === '1x1_dominacao' ? document.getElementById('debugDomMeld')?.value || 'solo' : 'solo';
+  if (['team', 'team-stolen', 'solo-stolen'].includes(scenario) && !friendId && actor.id !== 1) {
+    showMessage('Selecione o Dominador ou uma amiga em Mão / jogador do cenário.');
+    return;
+  }
+  if (scenario.startsWith('team') && !activeDominationFriends(state).length) {
+    showMessage('Clique em Colocar 1 amiga ou Colocar 2 amigas antes de simular a combinação.');
+    return;
+  }
   const team = state.teams.find((t) => t.id === actor.teamId);
   let meld = [];
   const mkCard = (r, s, j) => ({ rank: r, suit: s, joker: j, id: `db_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`, back: 'red' });
@@ -14902,7 +15007,7 @@ window.debugMeld = async (type) => {
   optimizeMeld(meld);
   normalizeMeldOrder(meld);
   if (friendId || (state.mode === '1x1_dominacao' && actor.id === 1)) {
-    await performDominationDevOperation((latest) => debugFriendMeld(latest, friendId, meld, friendMeldRules));
+    await performDominationDevOperation((latest) => debugFriendMeld(latest, friendId, meld, friendMeldRules, scenario));
     return;
   }
   team.melds.push(meld);
@@ -14911,7 +15016,7 @@ window.debugMeld = async (type) => {
   ignoreOwnActionId=state.lastAction.id;
 
   // Passando o meldIdx corretamente no lugar do array "meld"
-  let domReward = await processDominationReward(actor, 'simple', classifyMeldForUi(meld).kind, meldIdx);
+  let domReward = await processDominationReward(actor, 'simple', classifyMeldForUi(meld).kind, meldIdx, meld);
   await processBossMeldChange(actor, 'simple', classifyMeldForUi(meld).kind, meldIdx, meld, true);
   if (state.finished) return;
 
@@ -14935,7 +15040,7 @@ window.debugMeld = async (type) => {
       if (!fromRect) return Promise.resolve();
 
       toEl.style.visibility = 'hidden';
-      return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back').then(() => {
+      return flyRectToRect(c, fromRect, getRect(toEl), isSteal ? 'front' : 'back', false, { steal: isSteal }).then(() => {
         if (toEl) toEl.style.visibility = '';
       });
     });
@@ -15563,6 +15668,61 @@ window.toggleStealMode = async () => {
   await commitState();
 };
 
+// Visual only. The DevTools mutation queue would interrupt the current turn.
+async function previewDominationSteal() {
+  if (!isDebugMode || state?.mode !== '1x1_dominacao' || document.querySelector('.dom-steal-flight')) return;
+  const from = opponentAnchorRect(0), to = opponentAnchorRect(1);
+  if (!from || !to) return;
+  if (audioUnlocked && !isSystemMuted() && sfxSteal.paused) {
+    sfxSteal.currentTime = 0;
+    sfxSteal.play().catch(() => {});
+  }
+  try {
+    await flyRectToRect({ rank: 'Q', suit: '♥', back: 'red', domStolen:true }, from, to, 'front', false, { steal: true, preview:true });
+  } catch (error) {
+    if (error.name !== 'AbortError') throw error;
+  }
+}
+document.getElementById('previewStealBtn')?.addEventListener('click', previewDominationSteal);
+
+document.getElementById('previewFriendRewardsBtn')?.addEventListener('click', () => {
+  if (!isDebugMode || state?.mode !== '1x1_dominacao') return;
+  const snapshot = structuredClone(state);
+  if (snapshot.domRecap) recordDominationLead(snapshot, computeTeamMeldScore);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'friend-reward-preview';
+  dialog.setAttribute('aria-label', 'Retrospectiva da Dominação');
+  dialog.innerHTML = `
+    <form method="dialog"><strong>Retrospectiva da Dominação</strong><button aria-label="Fechar">×</button></form>
+    <div class="recap-switch">
+      <button type="button" aria-pressed="true">Simulação</button>
+      <button type="button" aria-pressed="false">Partida atual</button>
+    </div>
+    <p></p>
+    <section></section>`;
+  const scenario = document.getElementById('previewRewardCount').value;
+  const demo = previewFriendRewards(scenario === 'full' ? 'full' : Number(scenario), friendMeldRules, computeTeamMeldScore, snapshot.players[1].name);
+  const panel = dialog.querySelector('section');
+  const [simulation, current] = dialog.querySelectorAll('.recap-switch button');
+  const refresh = (live) => {
+    simulation.setAttribute('aria-pressed', String(!live));
+    current.setAttribute('aria-pressed', String(live));
+    const source = live ? snapshot : demo;
+    dialog.querySelector('p').textContent = live ? 'Dados da mesa ao abrir a prévia. A partida continua.'
+      : scenario === 'full' ? 'Partida de exemplo · ' + demo.players[1].name + ' com duas amigas'
+      : source.dominationFriends[0].name + ' fechou a Limpa sem Monte nem Lixo. Carta protegida: ' +
+        source.players[0].hand.map(c => c.rank + c.suit).join(' · ');
+    panel.replaceChildren();
+    appendDominationRecap(panel, source, classifyMeldForUi, { preview: true });
+  };
+  simulation.onclick = () => refresh(false);
+  current.onclick = () => refresh(true);
+  refresh(false);
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+});
+
 window.stealCard = async (cardId) => {
   if (!dominationFeatureEnabled(state, 'vision')) return;
   if (!ensureMyTurn()) return;
@@ -15585,6 +15745,7 @@ window.stealCard = async (cardId) => {
   saveStateForUndo('stealCard');
 
   const card = p1.hand.splice(cardIndex, 1)[0];
+  recordDominationSteal(state, card, 'vision');
   p2.hand.push(card);
   sortHand(p2.hand);
 
@@ -15600,8 +15761,14 @@ window.stealCard = async (cardId) => {
   if (fromCardEl && toEl) {
     fromCardEl.style.visibility = 'hidden';
     if (toEl) toEl.style.visibility = 'hidden';
-    await flyRectToRect(card, getRect(fromCardEl), getRect(toEl), 'front');
-    if (toEl) toEl.style.visibility = '';
+    let landed = false;
+    try {
+      await flyRectToRect(card, getRect(fromCardEl), getRect(toEl), 'front', false, { steal: true });
+      landed = true;
+    } finally {
+      toEl.style.visibility = '';
+      if (!landed) fromCardEl.style.visibility = '';
+    }
   }
 
   // 🔥 NOVA REGRA: Bloqueia o morto defensivo e força compra do monte para manter o Escravo sob controle
@@ -15793,7 +15960,7 @@ function queueDevToolsMutation(action, args = [], options = {}) {
 }
 
 // Usar uma ferramenta que altera a partida torna seu resultado um teste, não uma vitória válida.
-for (const name of ['debugDraw5', 'debugDraw30', 'debugDiscard5', 'debugTakeTurn', 'debugAdvanceBossPhase', 'debugMeld', 'debugSetupDead', 'debugSetupWin', 'debugSetupReinforcement', 'debugEndGame', 'debugSetFriends', 'debugSetupVision', 'debugTogglePause', 'debugSetTableTheme', 'debugSetDeckTheme', 'debugRestartGame']) {
+for (const name of ['debugDraw5', 'debugMarkedCard', 'debugDraw30', 'debugDiscard5', 'debugTakeTurn', 'debugAdvanceBossPhase', 'debugMeld', 'debugSetupDead', 'debugSetupWin', 'debugSetupReinforcement', 'debugEndGame', 'debugSetFriends', 'debugSetupVision', 'debugTogglePause', 'debugSetTableTheme', 'debugSetDeckTheme', 'debugRestartGame']) {
   const action = window[name];
   if (typeof action !== 'function') continue;
   debugRawActions[name] = action;

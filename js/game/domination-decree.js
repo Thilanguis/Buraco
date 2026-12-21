@@ -54,3 +54,11 @@ export function applyDominationDecree(state, actorId = DOMINATOR_ID) {
   state.dominatorDiscardBlockTurn = state.turnNumber;
   return true;
 }
+
+export function decreeReactionSeconds(state, now = Date.now()) {
+  const action = state?.lastAction;
+  if (!action?.reactionUntil || action.type !== 'discard' || action.playerId !== DOMINATOR_ID
+      || !canUseDominationDecree(state) || action.card?.id !== state.discard.at(-1)?.id) return 0;
+  const ms = action.reactionUntil - now;
+  return ms > 0 && ms <= 3500 ? Math.min(3, Math.ceil(ms / 1000)) : 0;
+}

@@ -920,8 +920,8 @@
 #dominationFriendSpotlight .friend-spotlight-beam {
   animation: none;
 }
-@media (hover: hover) and (pointer: fine) {
-  #dominationFriendSpotlight.is-playing .friend-spotlight-beam {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body:not(.game-performance-lite) #dominationFriendSpotlight.is-playing .friend-spotlight-beam {
     animation: friend-stock-spotlight 10s ease-in-out infinite alternate;
   }
 }
@@ -959,31 +959,31 @@
   top: 24%;
   transform: translateX(-50%);
   display: grid;
-  gap: 9px;
+  gap: 5px;
   width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 22px 30px;
+  max-width: min(430px, 92vw);
+  overflow-wrap: anywhere;
+  padding: 13px 20px;
   box-sizing: border-box;
-  border: 1px solid #e6c879;
+  border: 1px solid #b28a59;
   border-radius: 16px;
-  background: linear-gradient(135deg, #29203af5, #10131ef5);
+  background: linear-gradient(115deg, #281220fa, #130e1bfa);
   color: #fff3d5;
-  box-shadow:
-    0 10px 50px #0009,
-    0 0 24px #e6c87933;
+  box-shadow: 0 5px 18px #0006;
   text-align: center;
   pointer-events: none;
 }
 .friend-notice strong {
-  font-size: clamp(16px, 2.5vw, 24px);
+  color: #ffe4a7;
+  font-size: clamp(13px, 1.1vw, 17px);
+}
+body:has(#scoreSection[style*="display: flex"]) .friend-notice {
+  display: none;
 }
 .friend-notice span {
   font-size: 12px;
   line-height: 1.5;
   color: #e9d9b7;
-}
-.friend-notice-extraTurn strong {
-  color: #fde68a;
 }
 .domination-friend-seat.friend-entering .opponent-label {
   animation: friend-seat-entry 750ms ease-out;
@@ -1003,14 +1003,56 @@
   border: 1px solid #b99755;
   border-radius: 16px;
   padding: 24px 18px 14px;
-  background: radial-gradient(ellipse at top, #31313e, #10121b 75%);
+  background: radial-gradient(ellipse at top, #421f32, #160f1a 74%);
   color: #fff3d5;
   text-align: center;
   box-shadow: 0 20px 70px #0008;
 }
 .friend-invitation > strong {
-  font-size: 16px;
+  display: block;
+  font-size: clamp(15px, 4.5vw, 20px);
+  color: #fff4e0;
 }
+.friend-call-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #efc98f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  margin-bottom: 9px;
+}
+.friend-call-state::before {
+  content: '';
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+.friend-call-state.connected { color: #83e2ba; }
+.friend-call-icon::before {
+  content: '';
+  width: 52%;
+  aspect-ratio: 1;
+  background: #341321;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2H4a2 2 0 0 0-2 2c0 9 9 18 18 18a2 2 0 0 0 2-2v-3l-6-3-2 2a15 15 0 0 1-6-6l2-2Z'/%3E%3Cpath d='M14 3q7 1 7 7M14 7q3 0 3 3' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.game-performance-lite) .friend-call-icon::before { animation: friendRing 1.2s ease-in-out 3; }
+  body:not(.game-performance-lite) .friend-call-icon::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid #ffe7ad;
+    border-radius: 50%;
+    animation: friendSignal 1.2s ease-out 3;
+  }
+}
+@keyframes friendRing { 10%,30% { transform: rotate(-12deg); } 20% { transform: rotate(12deg); } 40% { transform: none; } }
+@keyframes friendSignal { from { transform: scale(1); opacity: .9; } to { transform: scale(1.55); opacity: 0; } }
 .friend-invitation > p {
   min-height: 38px;
   margin-bottom: 0;
@@ -1053,9 +1095,9 @@
 .friend-wheel-label {
   position: absolute;
   color: #fff9e8;
-  font-size: clamp(10px, 2.3vw, 14px);
+  font-size: clamp(9px, min(3vw, 2.4dvh), 13px);
   font-weight: 800;
-  white-space: nowrap;
+  white-space: pre;
   text-shadow: 0 2px 3px #000b;
 }
 .friend-wheel-hub {
@@ -1069,6 +1111,28 @@
   color: #493018;
   font-size: 24px;
   box-shadow: 0 3px 8px #0008;
+}
+.friend-call-connected {
+  font-size: clamp(10px, min(3.5vw, 3dvh), 16px);
+  font-weight: 900;
+  background: radial-gradient(circle at 35% 25%, #254e46, #102522);
+  color: #b6ffe1;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .friend-presentation { padding: 6px; }
+  .friend-invitation {
+    display: grid;
+    width: min(540px, 100%);
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr auto 1fr;
+    align-items: center;
+    justify-items: center;
+    column-gap: 20px;
+    padding: 18px;
+  }
+  .friend-call-state { align-self: end; }
+  .friend-wheel-stage { grid-area: 1 / 1 / 4 / 2; width: min(220px, 40vw, 72dvh); margin: 0; }
+  .friend-invitation > p { align-self: start; }
 }
 @keyframes friend-seat-entry {
   from {
@@ -1410,4 +1474,192 @@
   .domination-decree-lock-frame.is-settling {
     animation: none;
   }
+}
+
+.dom-recap, .friend-reward-preview {
+  box-sizing: border-box;
+  text-align: left;
+  border-radius: 16px;
+  background: #19131e;
+  color: #fff4e6;
+  border: 1px solid #86633e;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.dom-recap summary { cursor: pointer; color: #ffdda1; font-weight: 700; }
+.dom-recap > details { border-top: 1px solid #ffffff1a; }
+.dom-recap > details summary { padding: 12px 0; color: #f2e6e0; }
+.dom-recap summary b { float: right; color: #ffda90; }
+.dom-recap small { display: block; font-size:12px; color:#ccbcca; line-height:1.5; margin:0 0 8px; }
+.dom-recap .recap-line { display:flex; gap:10px; align-items:center; justify-content:space-between; padding:6px 0; overflow-wrap:anywhere; }
+.dom-recap .recap-line b { text-align:right; color:#ffdda1; }
+.dom-recap > details > summary b { min-width:24px; text-align:center; border-radius:7px; background:#43283b; }
+.dom-recap .recap-person { background:#ffffff08; border-radius:8px; margin:4px 0; padding:0 10px; }
+.dom-recap .recap-person .recap-line { display:grid; grid-template-columns:minmax(70px,1fr) auto 20px; padding:8px 0; font-weight:700; }
+.dom-recap > details { container-type:inline-size; }
+.dom-recap > details[open] { padding-bottom:10px; }
+.dom-recap > details summary { display:flex; align-items:center; gap:10px; list-style:none; overflow-wrap:anywhere; }
+.dom-recap summary::-webkit-details-marker { display:none; }
+.dom-recap > details summary::before {
+  content:""; width:6px; height:6px; flex:none; margin:0 3px;
+  border:solid #dcaf71; border-width:0 1.5px 1.5px 0; transform:rotate(-45deg);
+}
+.dom-recap > details details > summary::before { order:2; }
+.dom-recap > details details[open] > summary::before,
+.dom-recap > details[open] > summary::before { transform:translateY(-2px) rotate(45deg); }
+.dom-recap summary b { margin-left:auto; }
+.dom-recap summary:focus-visible { outline:2px solid #ffce84; outline-offset:2px; border-radius:6px; }
+.dom-recap > details > details {
+  position:relative; margin:7px 0 0 22px; padding:0 12px;
+  border:1px solid #ffffff12; background:#251c2b; border-radius:10px;
+}
+.dom-recap > details > details::before {
+  content:""; position:absolute; left:-16px; top:-9px; width:15px; height:30px;
+  border:solid #a97a50; border-width:0 0 1px 1px; border-bottom-left-radius:8px;
+}
+.dom-recap > details > details:not(:last-child)::after {
+  content:""; position:absolute; left:-16px; top:0; bottom:-2px; border-left:1px solid #a97a50;
+}
+.dom-recap > details > details summary { min-height:42px; padding:0; color:#f0d7b5; font-size:12px; }
+.dom-recap > details > details[open] { padding-bottom:8px; border-color:#906744; background:#211924; }
+.dom-recap > details > details[open] summary { border-bottom:1px solid #ffffff12; margin-bottom:7px; }
+.dom-recap > details > details summary b { color:#ffdfaa; }
+@media (hover:hover) { .dom-recap > details > details:hover { border-color:#bf915c; } }
+.dom-recap .recap-line small { margin:2px 0 0; }
+.dom-recap .recap-note { margin:10px 0; border-left:2px solid #e5ac65; background:#f9af4c0d; padding:8px 10px; font-size:12px; color:#ffe0ad; line-height:1.55; overflow-wrap:anywhere; }
+.dom-recap .recap-melds {
+  width:100%; table-layout:fixed; border-spacing:0; border-radius:10px; overflow:hidden;
+  background:#ffffff06; color:#fff4e6; font-size:12px; text-align:center;
+}
+.dom-recap .recap-melds :is(th, td) { padding:9px 0; font-weight:700; text-align:center; }
+.dom-recap .recap-melds thead th { font-size:11px; background:#ffffff08; white-space:nowrap; }
+.dom-recap .recap-melds th:first-child { width:25%; text-align:left; padding-left:8px; overflow-wrap:anywhere; }
+.dom-recap .recap-melds :is(th,td):nth-child(5) { width:19%; }
+.dom-recap .recap-melds :is(th,td):last-child { color:#ffdc99; border-left:1px solid #ffffff12; }
+.dom-recap .recap-melds tbody :is(th,td) { border-top:1px solid #ffffff0c; }
+.dom-recap .recap-zero { color:#897c90; font-weight:400; }
+@container (max-width:330px) {
+  .dom-recap .recap-melds thead th { font-size:10px; }
+  .dom-recap .recap-melds th:first-child { width:23%; padding-left:4px; }
+}
+.dom-recap .tier-limpa { color:#85edb8; }
+.dom-recap .tier-suja { color:#ff9fa6; }
+.dom-recap .tier-real { color:#ffda79; }
+.dom-recap .tier-asas { color:#cbb1ff; }
+.dom-recap .recap-line .recap-cards { flex-wrap:wrap; justify-content:flex-end; }
+.dom-recap .recap-empty { color:#b9a9b7; }
+.dom-recap .recap-cards { display:flex; gap:4px; align-items:center; }
+.dom-recap .recap-cards span { padding:4px; min-width:20px; white-space:nowrap; text-align:center; background:#fff8f1; color:#171320; border-radius:4px; font:bold 15px/1.3 system-ui; }
+.dom-recap .recap-cards .red-suit { color:#b3153b; }
+.friend-reward-preview { margin:auto; width:min(416px,94vw); max-height:90dvh; overflow:auto; padding:18px; }
+.friend-reward-preview::backdrop { background:#08040bbe; }
+.friend-reward-preview form { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.friend-reward-preview form strong { font-size:15px; color:#ffdda1; }
+.friend-reward-preview :is(button,select) { width:auto; min-height:36px; padding:6px 12px; border:0; border-radius:8px; background:#362c39; color:white; }
+.friend-reward-preview form button { font:22px/1 system-ui; }
+.friend-reward-preview .recap-switch { display:grid; grid-template-columns:1fr 1fr; padding:4px; margin:14px 0; border-radius:11px; background:#0e0b12; }
+.friend-reward-preview .recap-switch button[aria-pressed=false] { background:transparent; color:#cbbdca; }
+.friend-reward-preview .recap-switch button[aria-pressed=true] { background:#663047; color:#ffe9be; }
+.friend-reward-preview p { color:#d6c6d1; margin:8px 0; }
+.friend-reward-preview .dom-recap { padding:0; border:0; }
+.fly-card.dom-steal-flight { z-index: 100001; pointer-events: none; }
+.fly-card.dom-steal-flight > .dom-kiss { transform-origin: center; }
+.dom-kiss {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+  flex: none;
+  pointer-events: none;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.8' fill='%23230b19' stroke='%23ffe4a4' stroke-width='2'/%3E%3Cg transform='rotate(-20 16 16)'%3E%3Cpath fill='%23ff5374' d='M3 16Q8 14 12 10Q14 9 16 12Q18 9 20 10Q24 14 29 16Q22 15 16 17Q10 15 3 16'/%3E%3Cpath fill='%23fa315a' d='M4 17Q16 20 28 17Q16 30 4 17'/%3E%3Cpath stroke='%23ffc1cd' d='M12 20Q15 22 18 21' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+}
+:is(.carta, .discard-face, .fly-card) > .dom-kiss {
+  position: absolute;
+  left: 6%;
+  top: 53%;
+  width: clamp(12px, 22%, 21px);
+  height: auto;
+  aspect-ratio: 1;
+  z-index: 8;
+}
+.back > .dom-kiss { display: none; }
+#gameSection .meld-meta > button.dom-meld-info {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  pointer-events: auto;
+  cursor: pointer;
+  margin: -5px 0;
+  padding: 0 3px;
+  width: auto;
+  min-width: 24px;
+  min-height: 24px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #ffe4a4;
+  font: bold 10px/1.3 system-ui;
+}
+.dom-meld-info > span:not(.dom-kiss) {
+  background: #49172d;
+  border: 1px solid #c69063;
+  border-radius: 10px;
+  padding: 1px 5px;
+}
+.dom-meld-detail:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: min(290px, 85vw);
+  padding: 9px 13px;
+  border: 1px solid #ba9159;
+  border-radius: 10px;
+  color: #ffefd2;
+  background: #21111c;
+  font: 600 13px/1.4 system-ui;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.dom-highlight .dom-combination { color: #fff3ed; font-size: clamp(12px, 1vw, 15px); }
+.dom-highlight .dom-relay { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.dom-relay b {
+  display: grid;
+  place-items: center;
+  background: #571931;
+  border: 1px solid #ffc888;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  color: #fff1ce;
+}
+.dom-relay b:last-child { background: #f5cd8e; color: #311620; }
+.dom-relay i { width: 22px; height: 1px; background: #deb67d; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.game-performance-lite) .dom-relay > * {
+    animation: domPass .26s ease-out backwards;
+    animation-delay: calc(.17s + var(--step) * .095s);
+  }
+  @keyframes domPass {
+    from { opacity: 0; transform: translateX(-6px) scale(.88); }
+    to { opacity: 1; transform: none; }
+  }
+}
+/* Keep the actions centred when the invitation changes to its shorter receipt. */
+#gameSection .board[data-mode='1x1_dominacao'] .player-actions #callFriendBtn {
+  width: 136px !important;
+  max-width: 100%;
+}
+/* In short landscape windows keep both main piles on the same axis.
+   Guest piles flank them instead of scrolling out behind the player's hand. */
+@media (min-width: 580px) and (max-height: 520px) {
+  #gameSection .friend-present .board-middle {
+    grid-template-columns: repeat(4, max-content);
+    padding: 4px 0 8px;
+  }
+  #gameSection .friend-present #drawStockBtn { grid-area: 1 / 2; }
+  #gameSection .friend-present #drawDiscardBtn { grid-area: 1 / 3; }
+  #gameSection .friend-present #dominationFriendDiscard { grid-area: 1 / 4; }
+  .friend-notice { top: 12%; gap: 3px; padding: 8px 14px; }
 }

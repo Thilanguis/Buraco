@@ -1,4 +1,73 @@
-import { FRIEND_NAMES, activeDominationFriends, dominationFriends, grantDominationFriendExtraTurn, grantDominationFriendSharedBonus, drawDominadorSharedBonus, dominationFeatureEnabled } from './domination-friend.js';
+import { FRIEND_NAMES, activeDominationFriends, dominationFriends, grantDominationFriendExtraTurn, grantDominationFriendSharedBonus, drawDominadorSharedBonus, dominationFeatureEnabled, queueDominationFriendTurn, executeDominationFriendTurn, recordDominationLead } from './domination-friend.js';
+
+// Local end-of-turn snapshot. Never touch the room, its timers or its history.
+export function previewFriendRewards(count, rules, score, owner = 'Dominador') {
+  if (!['full', 1, 2, 3, 4].includes(count)) throw new RangeError('Escolha de 1 a 4 cartas.');
+  const cards = (ranks, suit) => ranks.map(rank => ({ id: 'preview_' + rank + suit, rank, suit, joker: false }));
+  const demo = {
+    mode: '1x1_dominacao', variant: 'fechado', turnNumber: 1, currentPlayer: 1,
+    dominationOptions: { friendCapacity: 2, plus: true },
+    players: [
+      { id: 0, teamId: 0, name: 'Escravo', hand: cards(['3','6','9','Q'].slice(0, count), '♥') },
+      { id: 1, teamId: 1, name: owner, hand: cards(['K'], '♠') },
+    ],
+    teams: [{ id: 0, melds: [] }, { id: 1, melds: [] }],
+    stock: [], discard: [], deadPiles: [[], []], deadChunksTaken: [1, 1],
+    dominationFriends: [], dominationFriendShared: { stock: [], discard: [], rewardedMeldTiers: {}, bonusIds: [] },
+    domRecap: { steals: 0, perfect: 0, combos: 0, peak: 0, recovery: 0 },
+  };
+  const names = FRIEND_NAMES.filter(name => name !== owner);
+  setDebugFriends(demo, 2, { id: 'preview', name: names[0], companionName: names[1], stock: [], hand: [] }, rules);
+  const [author, partner] = demo.dominationFriends;
+  if (count === 'full') {
+    // Illustrative final board, isolated from the live room and the scarcity scenarios.
+    const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+    const examples = [
+      [8, owner, '♥', ['3','4','5','6','7','8','9'], 6],
+      [12, author.name, '♠', ['8','9','10','J','Q','K','A'], null],
+      [14, author.name, '♣', ranks, 12],
+      [19, partner.name, '♦', [...ranks,'A'], 13],
+      [23, owner, '♠', ['3','4','5','Joker','7','8','9'], 2],
+    ];
+    const stats = demo.domRecap;
+    stats.thefts = [];
+    for (const [turn, actor, suit, values, stolenIndex] of examples) {
+      const meld = cards(values, suit);
+      meld.forEach((c, i) => {
+        c.id += '_' + turn + '_' + i;
+        c.joker = c.rank === 'Joker';
+        const contributor = turn === 14 && i === 1 ? partner.name : i === 0 ? (actor === owner ? author.name : owner) : actor;
+        if (contributor !== owner) c.domAlly = contributor;
+      });
+      const guest = demo.dominationFriends.find(f => f.name === actor);
+      if (stolenIndex !== null) {
+        const stolen = meld[stolenIndex];
+        stolen.domStolen = true;
+        stats.thefts.push({ card: stolen.rank + suit, ...(guest
+          ? { source: 'friend', recipient: actor, trigger: author.name, kind: 'limpa', turn: 12 }
+          : { source: 'vision', turn: 6 }) });
+      }
+      demo.turnNumber = turn;
+      const prepared = rules.prepare(meld);
+      const index = demo.teams[1].melds.push(prepared) - 1;
+      grantDominationFriendExtraTurn(demo, guest ? 'friend' : 1, 'simple', rules.classify(prepared), index, guest?.id, [meld.at(-1)]);
+    }
+    stats.thefts.push({ source: 'bonus', trigger: partner.name, kind: 'asas', turn: 19, card: 'K♠' });
+    stats.thefts.sort((a,b) => a.turn - b.turn);
+    stats.steals = stats.thefts.length;
+    stats.peak = 1120;
+    stats.recovery = 480;
+    for (const f of demo.dominationFriends) f.turnsRemaining = 0;
+    return demo;
+  }
+  author.hand = cards(['3','4','5','6','7','8','9'], '♣');
+  partner.hand = cards(['4'], '♦');
+  queueDominationFriendTurn(demo, 1);
+  const turn = executeDominationFriendTurn(demo, author.pendingTurnId, rules);
+  if (!turn?.plays.some(play => play.newKind === 'limpa')) throw new Error('A prévia não formou a Limpa.');
+  recordDominationLead(demo, score);
+  return demo;
+}
 
 // Called only by the explicit Dev UI. Never changes the selected game capacity.
 export function setDebugFriends(state, count, invitation, rules) {
@@ -42,11 +111,25 @@ export function setDebugFriends(state, count, invitation, rules) {
   return true;
 }
 
-export function debugFriendMeld(state, friendId, meld, rules) {
-  const friend = activeDominationFriends(state).find(f => f.id === friendId);
+export function debugFriendMeld(state, friendId, meld, rules, scenario = 'solo') {
+  const active = activeDominationFriends(state);
+  if (scenario.startsWith('team') && !active.length) return null;
+  const friend = active.find(f => f.id === friendId);
   if (friendId && !friend) return null;
   const team = state.teams.find(t => t.id === state.players[1].teamId);
-  const meldIndex = team.melds.push(structuredClone(meld)) - 1;
+  // Credit only the synthetic cards. The selected actor plays the final card.
+  const cards = structuredClone(meld);
+  const contributors = [friend];
+  if (scenario === 'team' || scenario === 'team-stolen') {
+    contributors.unshift(...active.filter(f => f !== friend));
+    if (friend) contributors.unshift(null); // Dominador
+  }
+  cards.forEach((card, i) => {
+    const actor = contributors[Math.floor(i * contributors.length / cards.length)];
+    if (actor) card.domAlly = actor.name;
+  });
+  if (scenario.endsWith('-stolen') && cards.length) cards[0].domStolen = true;
+  const meldIndex = team.melds.push(cards) - 1;
   const kind = rules.classify(meld);
   grantDominationFriendExtraTurn(state, friendId ? 'friend' : 1, 'simple', kind, meldIndex, friendId);
   const steps = [];

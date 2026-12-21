@@ -15,6 +15,7 @@ export const FRIEND_EXTRA_TURN_MP3 = Object.freeze({
 
 export function friendNoticeSound(event) {
   if (event.type === 'arrival') return null;
+  if (event.type === 'highlight') return FRIEND_MP3.extraTurn;
   // Restore the original laugh for both friends and the Dominador.
   // Personalized recordings remain on disk but are not used by notices.
   return FRIEND_MP3[event.type];
@@ -86,6 +87,7 @@ export function createFriendSoundQueue({
         if (ticket !== generation || options.signal?.aborted) return;
         if (enabled()) await waitForCanastras();
         if (ticket !== generation || options.signal?.aborted) return;
+        if (options.isCurrent && !options.isCurrent()) return;
         // A cancelled visual must not release the next sound before this one ends.
         await Promise.allSettled([Promise.resolve().then(onStart), play(source, options)]);
       }).catch(() => {}).finally(() => {

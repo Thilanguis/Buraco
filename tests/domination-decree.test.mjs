@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import {
+  decreeReactionSeconds,
   applyDominationDecree,
   canUseDominationDecree,
   dominationDecreeEnabled,
@@ -192,4 +193,13 @@ test('integração remove Busca da interface e bloqueia humano/BOT antes da cole
   assert.ok(Number(worker.match(/CACHE_NAME = 'buraco-v(\d+)'/)?.[1]) >= 276, 'Decree assets remain in the current release');
   assert.match(worker, /\.\/js\/game\/domination-decree\.js/);
   assert.doesNotMatch(worker, /\.\/js\/game\/domination-search\.js/);
+});
+
+test('reação compartilha prazo no reload, expira e libera imediatamente após o bloqueio', () => {
+  const s = state({ lastAction: { type: 'discard', playerId: 1, card: { id: 'd1' }, reactionUntil: 4000 } });
+  assert.deepEqual([1000, 2000, 3999, 4000].map(now => decreeReactionSeconds(structuredClone(s), now)), [3, 2, 1, 0]);
+  assert.equal(decreeReactionSeconds({...s, hasDrawnThisTurn:true}, 1200), 0);
+  assert.ok(applyDominationDecree(s));
+  assert.equal(decreeReactionSeconds(s, 1200), 0);
+  assert.ok(isDominationDiscardDecreeActive(s));
 });

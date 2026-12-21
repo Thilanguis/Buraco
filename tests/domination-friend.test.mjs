@@ -5,7 +5,30 @@ import nativeVm from 'node:vm';
 import { createActionGate, pauseBlocksPlay } from '../js/game/match-control.js';
 import { cleanDominationMelds, dominationOpeningCards, dominationStockEndgame } from '../js/game/domination-strategy.js';
 import { isPlausibleSequenceTriple, planPairIndexesWithTop, plannerFingerprint } from '../js/game/bot-planner.js';
-import { debugFriendMeld } from '../js/game/domination-dev-tools.js';
+import { debugFriendMeld, previewFriendRewards } from '../js/game/domination-dev-tools.js';
+
+test('prévia completa mostra as quatro categorias, autoria e roubos de todos', () => {
+  const demo = previewFriendRewards('full', rules, null, 'Biel');
+  const stats = demo.domRecap;
+  assert.deepEqual(Object.values(stats.closed).map(e => e.kind), ['limpa','limpa','real','asas','suja']);
+  assert.deepEqual(stats.finishes.map(e => e.actor), ['Biel','Bruna','Nathalia']);
+  assert.equal(stats.steals, 5);
+  assert.equal(stats.combos, 5);
+});
+
+test('DevTools simula o fim com duas amigas, reservando a última carta', () => {
+  for (const count of [1, 2, 3, 4]) {
+    const demo = previewFriendRewards(count, rules, () => ({ total: 0 }));
+    const [author, partner] = demo.dominationFriends;
+    assert.equal(demo.players[0].hand.length, 1);
+    assert.equal(demo.domRecap.steals, count - 1);
+    const events = demo.domRecap.thefts || [];
+    assert.deepEqual(events.map(e => e.recipient || 'Dominador'), [author.name, partner.name, 'Dominador'].slice(0, count - 1));
+    assert.ok(events.every(e => e.trigger === author.name && e.kind === 'limpa'));
+    assert.equal(demo.domRecap.perfect, 0);
+  }
+});
+import { recordDominationLead, recordDominationSteal } from '../js/game/domination-friend.js';
 import { classifyMeldForUi, isWildcard, normalizeMeldOrder, optimizeMeld } from '../js/game/played-meld.js';
 // Isolated app handlers still require the real shared pause/action dependencies.
 const vm = { ...nativeVm, createContext: (context) => nativeVm.createContext({
@@ -39,7 +62,7 @@ import {
   dominationFeatureEnabled,
   shouldBotCallDominationFriend,
 } from '../js/game/domination-friend.js';
-import { renderDominationFriend, friendWheelSegments, playDominationFriendTimeline, createFriendNoticeTracker, friendSpotlightGeometry } from '../js/game/domination-friend-ui.js';
+import { renderDominationFriend, friendWheelSegments, playDominationFriendTimeline, createFriendNoticeTracker, friendSpotlightGeometry, describeDominationHighlight } from '../js/game/domination-friend-ui.js';
 import { opponentSeats } from '../js/game/opponent-seats.js';
 import { cardFrontHTML, suitClass, deckFaceClass } from '../js/game/card-face.js';
 import { findVisionOpportunity, createVisionHintEvaluator } from '../js/game/domination-vision-hint.js';
@@ -893,7 +916,7 @@ test('bot Dominador respeita opcoes, chama amiga e rouba uma vez por partida', a
         dominationFeatureEnabled,
         canCallDominationFriend,
         shouldBotCallDominationFriend,
-        friendMeldRules: rules,
+        friendMeldRules: rules, recordDominationSteal,
         performDominationFriendCall: async (id, bot) => {
           assert.equal(id, 1);
           assert.equal(bot, true);
@@ -910,6 +933,8 @@ test('bot Dominador respeita opcoes, chama amiga e rouba uma vez por partida', a
       assert.equal(calls, friend ? 1 : 0);
       assert.equal(actions.length, vision ? 2 : 0);
       assert.equal(state.players[0].hand.length, vision ? 2 : 4);
+      assert.equal(state.players[1].hand.filter(c => c.domStolen).length, vision ? 2 : 0);
+      assert.ok(actions.every(a => a.card.domStolen));
       assert.equal(state.hasDrawnThisTurn, vision);
       if (vision) {
         assert.equal(state.partialDraw, false);
@@ -969,7 +994,7 @@ test('Visao do bot retoma compra parcial e repoe mao vazia sem pegar morto', asy
     dominationFeatureEnabled,
     canCallDominationFriend,
     shouldBotCallDominationFriend,
-    friendMeldRules: rules,
+    friendMeldRules: rules, recordDominationSteal,
     sortHand() {},
     ensureCardId() {},
     packCard: (card) => ({ ...card }),
@@ -1685,6 +1710,8 @@ test('canastra feita com lixo mantem bonus dos dois mas nao concede compra compl
       ['drawDiscard', 'meldExtend'],
     );
     assert.equal(result.steps.filter((s) => s.type === 'drawStock' && s.reason === 'canastra').flatMap((s) => s.cards).length, Math.min(1, size));
+    assert.equal(result.steps.filter(s => s.type === 'friendSteal').length, 0);
+    assert.equal(state.players[0].hand.length, 1);
     assert.equal(result.steps.filter((s) => s.type === 'drawStock' && s.reason === 'turn').flatMap((s) => s.cards).length, 0);
     assert.equal(result.steps.filter((s) => s.type === 'dominatorBonus').flatMap((s) => s.cards).length, 1);
     assert.equal(state.dominationFriends[0].extraTurns, 1);
@@ -1803,6 +1830,7 @@ test('IA nunca suja jogo limpo, prefere alimentar e evolui Real para As-a-As', (
   assert.equal(rules.classify(state.teams[1].melds[0]), 'asas');
   assert.equal(event.plays[0].meldIndex, 0);
   assert.equal(state.dominationFriends[0].hand.length, 0);
+  assert.equal(event.steps.some(s => s.type === 'friendSteal'), false);
   assert.equal(state.dominationFriendShared.discard.length, 1);
 });
 
@@ -2148,6 +2176,59 @@ test('fluxo real do Dominador concede +1 por categoria nova, sem mudar compras o
   assert.equal(JSON.stringify(restored), before);
 });
 
+test('Roubo perfeito exige carta roubada na contribuição e conta uma vez por categoria', () => {
+  const s = game();
+  s.domRecap = {perfect:0, combos:0, peak:0, recovery:0};
+  const meld = cards(['3','4','5','6','7','8','9']);
+  meld[0].domStolen = true;
+  s.teams[1].melds = [meld];
+  grantDominationFriendExtraTurn(s,1,'simple','limpa',0,null,[meld[6]]);
+  assert.equal(s.dominationHighlight, undefined);
+  const before = structuredClone(s);
+  for (let i=0;i<2;i++) grantDominationFriendExtraTurn(s,1,'simple','limpa',0,null,[meld[0]]);
+  assert.equal(s.domRecap.perfect,1);
+  assert.equal(before.domRecap.perfect,0);
+  assert.deepEqual(s.dominationHighlight.stolen,['3♣']);
+  for (const lead of [970,560,780]) recordDominationLead(s, t => ({total: t.id ? lead : 0}));
+  assert.equal(s.domRecap.peak,970);
+  assert.equal(s.domRecap.recovery,410);
+});
+
+test('DevTools sem amiga ativa não cria canastra individual no lugar de combinação', () => {
+  const state = game();
+  const size = state.teams[1].melds.length;
+  for (const scenario of ['team', 'team-stolen']) {
+    assert.equal(debugFriendMeld(state, null, cards(['4','5','6','7','8','9','10']), rules, scenario), null);
+    assert.equal(state.teams[1].melds.length, size);
+  }
+});
+
+test('DevTools identifica a combinação, a finalizadora e o roubo sem criar outro bônus', () => {
+  for (const scenario of ['team', 'team-stolen', 'solo', 'solo-stolen']) {
+    for (const actor of [0, 1, 2]) {
+      const state = twoFriends();
+      state.friendRevision = 10;
+      const tracker = createFriendNoticeTracker();
+      tracker.collect(state);
+      const friends = state.dominationFriends;
+      const finisher = friends[actor - 1];
+      const original = cards(['4','5','6','7','8','9','10']);
+      const turns = friends.map(f => f.turnsRemaining);
+      debugFriendMeld(state, finisher?.id, original, rules, scenario);
+      state.friendRevision++;
+      const events = tracker.collect(state).filter(e => e.type === 'extraTurn');
+      assert.equal(events.length, 1);
+      const event = events[0];
+      assert.equal(event.actorName, finisher?.name || state.players[1].name || 'Dominador');
+      assert.equal(event.highlight?.partners.length || 0, scenario.startsWith('team') ? 2 : 0);
+      assert.deepEqual(event.highlight?.stolen || [], scenario.endsWith('stolen') ? ['4♣'] : []);
+      assert.deepEqual(friends.map(f => f.turnsRemaining), turns.map(t => t + 1));
+      assert.ok(original.every(c => !c.domStolen && !c.domAlly));
+      assert.deepEqual(tracker.collect(state), []);
+    }
+  }
+});
+
 test('DevTools concede o mesmo bonus ao Dominador e a amiga fora do turno dela', async () => {
   for (const [kind, count] of [
     ['limpa', 1],
@@ -2202,6 +2283,7 @@ test('DevTools concede o mesmo bonus ao Dominador e a amiga fora do turno dela',
     assert.equal(friend.turnsRemaining, before.dominationFriends[0].turnsRemaining + 1);
     assert.equal(friend.pendingTurnId, null);
     assert.equal(friend.lastExecutedTurnId, null);
+    assert.equal(friend.events.find(e => e.type === 'extraTurn').highlight, undefined, 'DevTools padrão não inventa participação');
     const bonus = friend.events.find((event) => event.type === 'cardBonus');
     assert.equal(bonus.kind, kind);
     assert.equal(bonus.cards.length, count);
@@ -2438,6 +2520,10 @@ test('conquista da amiga na despedida prolonga presenca e persiste uma unica vez
     const event = result.steps.find((step) => step.friendEvent)?.friendEvent;
     assert.equal(event.kind, kind);
     assert.equal(event.playerId, 'friend');
+    assert.ok(event.highlight.encore);
+    assert.deepEqual(event.highlight.partners, ['Dominador']);
+    assert.ok(state.teams[1].melds[0].some(c => c.domAlly === event.actorName));
+    assert.match(describeDominationHighlight(event.highlight).join(' '), /ia embora/);
     const restored = JSON.parse(JSON.stringify(state));
     const saved = JSON.stringify(restored);
     assert.equal(executeDominationFriendTurn(restored, result.turnId, rules), null);
@@ -2587,4 +2673,106 @@ test('bonus animado mostra uma carta em qualquer categoria e atualiza contadores
     assert.deepEqual(view.dominationFriends[0].hand, state.dominationFriends[0].hand);
     assert.deepEqual(view.dominationFriendShared.stock, state.dominationFriendShared.stock);
   }
+});
+
+test('beijo acompanha a cópia roubada e a conquista só aparece após confirmação, uma vez por cliente', () => {
+  const s = game();
+  s.friendRevision = 6;
+  const watchers = [createFriendNoticeTracker(), createFriendNoticeTracker()];
+  const stolen = { id: '7a', rank: '7', suit: '♥', domStolen: true };
+  const twin = { id: '7b', rank: '7', suit: '♥' };
+  assert.match(cardFrontHTML(stolen), /dom-kiss/);
+  assert.doesNotMatch(cardFrontHTML(twin), /dom-kiss/);
+  const pack = new Function('ensureCardId', 'ITEM_DEFINITIONS', appFunction('packCard') + ';return packCard;')(() => {}, {});
+  assert.equal(pack(stolen).domStolen, true);
+  for (const t of watchers) t.collect(s);
+  const before = structuredClone(s);
+  s.teams[1].melds = [[stolen], [twin]];
+  grantDominationFriendExtraTurn(s, 1, 'simple', 'limpa', 1);
+  assert.equal(s.dominationHighlight, undefined);
+  grantDominationFriendExtraTurn(s, 1, 'simple', 'limpa', 0);
+  for (const t of watchers) assert.deepEqual(t.collect(s), []);
+  s.friendRevision++;
+  for (const t of watchers) {
+    const notices = t.collect(structuredClone(s));
+    assert.equal(notices.length, 1);
+    assert.match(describeDominationHighlight(notices[0])[0], /Limpa com 7♥/);
+    assert.deepEqual(t.collect(s), []);
+  }
+  assert.deepEqual(createFriendNoticeTracker().collect(s), []);
+  for (const t of watchers) assert.deepEqual(t.collect({...before, lastAction:{type:'undoMove'}}), []);
+  grantDominationFriendExtraTurn(s, 1, 'limpa', 'real', 0);
+  s.friendRevision++;
+  assert.equal(watchers[0].collect(s)[0].kind, 'real');
+});
+
+test('duas amigas e Dominadora compartilham um aviso, sem creditar quem só recebeu turno', () => {
+  const s = twoFriends();
+  s.friendRevision = 2;
+  const [first, second] = s.dominationFriends;
+  s.players[1].name = 'Luana';
+  s.teams[1].melds = [[{domAlly:first.name}, {domAlly:first.name}, {domStolen:true, rank:'9', suit:'♠'}]];
+  const tracker = createFriendNoticeTracker();
+  tracker.collect(s);
+  grantDominationFriendExtraTurn(s, 1, 'simple', 'limpa', 0);
+  assert.deepEqual(tracker.collect(s), []);
+  s.friendRevision++;
+  const [event] = tracker.collect(s);
+  assert.equal(event.recipients.length, 2);
+  assert.deepEqual(event.highlight.partners, [first.name]);
+  assert.deepEqual(event.highlight.stolen, ['9♠']);
+  s.teams[1].melds[0].push({domAlly:second.name});
+  grantDominationFriendExtraTurn(s, 'friend', 'limpa', 'real', 0, second.id);
+  const result = tracker.collect(s);
+  assert.equal(result.length, 1);
+  assert.deepEqual(result[0].highlight.partners, [first.name, 'Luana']);
+  assert.equal(result[0].highlight.actor, second.name);
+  assert.deepEqual(tracker.collect(s), []);
+});
+
+test('bônus sem Monte com Lixo inútil distingue beneficiária, autora e roubo do Dominador', async () => {
+  for (const available of [0, 1, 2, 3]) {
+    const s = twoFriends();
+    s.variant = 'fechado';
+    s.domRecap = { steals: 0, perfect: 0, combos: 0 };
+    s.stock = [];
+    s.deadPiles = [[], []];
+    s.players[0].hand = cards(Array(available + 1).fill('K'), '♥', 'victim');
+    s.dominationFriendShared.stock = [];
+    s.dominationFriendShared.discard = cards(['4'], '♦', 'unusable');
+    const [first, second] = s.dominationFriends;
+    first.hand = cards(['3','4','5','6','7','8','9'], '♣', 'natural');
+    second.hand = [];
+    queueDominationFriendTurn(s, 1);
+    const view = structuredClone(s);
+    const event = executeDominationFriendTurn(s, first.pendingTurnId, rules);
+    assert.equal(s.domRecap.steals, available);
+    assert.equal(s.players[0].hand.length, 1);
+    const events = s.domRecap.thefts || [];
+    assert.deepEqual(events.map(e => e.source), ['friend','friend','bonus'].slice(0, available));
+    assert.ok(events.every(e => e.trigger === first.name));
+    assert.deepEqual(events.filter(e => e.recipient).map(e => e.recipient), [first.name, second.name].slice(0, available));
+    await playDominationFriendTimeline(view, event, { animate: async () => {}, render() {}, isActive: () => true });
+    assert.deepEqual(view.players[0].hand, s.players[0].hand);
+    const transferred = event.steps.flatMap(step => step.cards || []).filter(c => c.domStolen && c.id.startsWith('victim'));
+    assert.equal(new Set(transferred.map(c => c.id)).size, available);
+    assert.equal(executeDominationFriendTurn(s, event.turnId, rules), null);
+  }
+});
+
+test('Lixo aproveitável pela segunda amiga preserva a mão do Escravo para o bônus dela', () => {
+  const s = twoFriends();
+  s.variant = 'fechado';
+  s.domRecap = { steals: 0, perfect: 0, combos: 0 };
+  s.players[0].hand = cards(['J','J','J'], '♥', 'victim');
+  s.dominationFriendShared.stock = [];
+  s.dominationFriendShared.discard = cards(['4'], '♦', 'useful');
+  const [first, second] = s.dominationFriends;
+  first.hand = cards(['3','4','5','6','7','8','9'], '♣', 'natural');
+  second.hand = cards(['5','6'], '♦', 'pair');
+  queueDominationFriendTurn(s, 1);
+  const event = executeDominationFriendTurn(s, first.pendingTurnId, rules);
+  assert.deepEqual(event.steps.filter(e => e.type === 'friendSteal').map(e => e.friendId), [first.id]);
+  assert.equal(s.players[0].hand.length, 2);
+  assert.equal(s.dominationFriendShared.discard[0].id, 'useful_0');
 });

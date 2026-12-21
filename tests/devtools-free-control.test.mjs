@@ -235,6 +235,19 @@ test('manual lab BOT alone may run during debug pause; permission expires on tak
   ctx.window.devToolsMutationActive=true;controller.abort();assert.equal(manual.canRunDuringDebugPause(),false);
 });
 
+test('carta de teste marcada passa do Monte ao Dominador sem consumir a Visão',async()=>{
+  const {w,api}=setup('1x1_dominacao');
+  const s=api.state(), card=s.stock.at(-1);
+  await w.debugMarkedCard();
+  assert.equal(s.stock.length,99);
+  assert.equal(s.players[1].hand.at(-1),card);
+  assert.equal(card.domStolen,true);
+  assert.deepEqual([...s.boughtCardIds],[card.id]);
+  assert.equal(s.players[0].hand.length,15);
+  assert.equal(s.currentPlayer,1);
+  assert.ok(s.historyTest);
+});
+
 test('all top-level mutation buttons/selects are covered; opening/closing the panel never freezes gameplay',()=>{
   const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');

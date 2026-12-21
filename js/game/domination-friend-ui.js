@@ -25,15 +25,18 @@ export function createFriendNoticeTracker() {
       if (state?.mode !== '1x1_dominacao') return [];
       const key = state.friendGameId || 'legacy-domination';
       const events = dominationFriends(state).flatMap((friend) => friend.events || []);
+      const highlight = state.dominationHighlight;
+      if (highlight && highlight.revision <= state.friendRevision) events.push(highlight);
       if (key !== gameKey) {
         gameKey = key;
         seen = new Set(events.map((event) => event.id));
         return []; // Reload: prime saved events, do not replay old announcements.
       }
       const fresh = events.filter((event) => {
+        if (event.highlight?.revision > state.friendRevision) return false;
         if (seen.has(event.id) || (deferArrival && event.type === 'arrival')) return false;
         seen.add(event.id);
-        return true;
+        return state.lastAction?.type !== 'undoMove' && (event.type !== 'highlight' || event.revision === state.friendRevision);
       });
       const groups = new Map();
       const notices = [];
@@ -162,12 +165,18 @@ function syncFriendSeatClearance(panel, side = 'left') {
   seatClearanceBinding.update();
 }
 
+function spotlightPath(origin, x, end, spread) {
+  return `M ${origin - 9} -30 L ${origin + 9} -30 L ${x + spread} ${end} L ${x - spread} ${end} Z`;
+}
+
 export function friendSpotlightGeometry(rect, width) {
   const x = rect.left + rect.width / 2;
   const y = rect.top + rect.height * 0.65;
   const origin = Math.max(24, Math.min(width - 24, x - width * 0.22));
-  const spread = Math.min(125, Math.max(65, rect.width * 1.25));
-  return { x, y, origin, spread, path: `M ${origin - 9} -30 L ${origin + 9} -30 L ${x + spread} ${y} Q ${x} ${y + 35} ${x - spread} ${y} Z` };
+  const spread = Math.min(185, Math.max(74, rect.width * 1.85));
+  const radius = Math.min(118, Math.max(54, rect.height * .95));
+  const end = y + radius * .78;
+  return { x, y, origin, spread, radius, end, path: spotlightPath(origin, x, end, spread) };
 }
 
 function syncFriendSpotlight(stock, playing) {
@@ -185,14 +194,20 @@ function syncFriendSpotlight(stock, playing) {
     overlay.setAttribute('aria-hidden', 'true');
     overlay.innerHTML = `<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="friendBeamFade" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#fff6df" stop-opacity="0"/>
-          <stop offset=".5" stop-color="#fff6df" stop-opacity=".14"/>
-          <stop offset="1" stop-color="#fff6df" stop-opacity="0"/>
+        <linearGradient id="friendBeamFade" gradientUnits="userSpaceOnUse" x1="-1" x2="1" y1="0" y2="0">
+          <stop stop-color="#fff3d0" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#fff3d0" stop-opacity=".13"/>
+          <stop offset="1" stop-color="#fff3d0" stop-opacity="0"/>
         </linearGradient>
-        <radialGradient id="friendBeamPool"><stop stop-color="#fff1c2" stop-opacity=".20"/><stop offset="1" stop-color="#fff1c2" stop-opacity="0"/></radialGradient>
+        <linearGradient id="friendBeamDepth" x2="0" y2="1">
+          <stop stop-color="white" stop-opacity=".06"/>
+          <stop offset=".63" stop-color="white"/>
+          <stop offset="1" stop-color="white" stop-opacity="0"/>
+        </linearGradient>
+        <mask id="friendBeamEdges" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#friendBeamDepth)"/></mask>
+        <radialGradient id="friendBeamPool"><stop stop-color="#fff1c2" stop-opacity=".22"/><stop offset=".55" stop-color="#ffda97" stop-opacity=".09"/><stop offset="1" stop-color="#ffda97" stop-opacity="0"/></radialGradient>
       </defs>
-      <path class="friend-spotlight-beam" fill="url(#friendBeamFade)"/>
+      <path class="friend-spotlight-beam" fill="url(#friendBeamFade)" mask="url(#friendBeamEdges)"/>
       <ellipse fill="url(#friendBeamPool)"/>
     </svg>`;
     document.getElementById('gameSection').append(overlay);
@@ -219,15 +234,18 @@ function syncFriendSpotlight(stock, playing) {
       // Bound the layer to the beam instead of rasterizing a blurred fullscreen SVG.
       overlay.style.left = `${left}px`;
       overlay.style.width = `${right - left}px`;
-      overlay.style.height = `${Math.max(1, screen.y + 90)}px`;
+      overlay.style.height = `${Math.max(1, screen.y + screen.radius + 2)}px`;
       const geometry = { ...screen, x: screen.x - left, origin: screen.origin - left };
-      geometry.path = `M ${geometry.origin - 9} -30 L ${geometry.origin + 9} -30 L ${geometry.x + geometry.spread} ${geometry.y} Q ${geometry.x} ${geometry.y + 35} ${geometry.x - geometry.spread} ${geometry.y} Z`;
-      beam.setAttribute('d', geometry.path);
+      // Align the gradient with the cone, then fade into the full oval below the card.
+      const slope = (geometry.x - geometry.origin) / Math.max(1, geometry.end + 30);
+      overlay.querySelector('#friendBeamFade').setAttribute('gradientTransform',
+        `matrix(${geometry.spread * .8} 0 ${slope} 1 ${geometry.origin + 30 * slope} 0)`);
+      beam.setAttribute('d', spotlightPath(geometry.origin, geometry.x, geometry.end, geometry.spread));
       beam.style.transformOrigin = `${geometry.origin}px 0px`;
       pool.setAttribute('cx', geometry.x);
       pool.setAttribute('cy', geometry.y);
-      pool.setAttribute('rx', geometry.spread * 1.3);
-      pool.setAttribute('ry', '65');
+      pool.setAttribute('rx', geometry.spread);
+      pool.setAttribute('ry', geometry.radius);
       overlay.classList.add('is-playing');
     };
     const schedule = () => {
@@ -237,6 +255,8 @@ function syncFriendSpotlight(stock, playing) {
     observer?.observe(stock);
     const board = document.querySelector('#gameSection > .board');
     if (board) observer?.observe(board);
+    const melds = board?.querySelector?.('.board-melds');
+    if (melds) observer?.observe(melds);
     window.addEventListener('resize', schedule);
     window.addEventListener('scroll', schedule, true);
     spotlightBinding = {
@@ -303,7 +323,7 @@ export function renderDominationFriend(state, playerId) {
     const remaining = remainingFriendCalls(state);
     button.hidden = !(enabled && playerId === 1);
     button.disabled = !canCallDominationFriend(state, playerId);
-    button.textContent = !remaining ? (dominationFriends(state).length > 1 ? '✓ CHAMADAS' : '✓ CHAMADA') : remaining === 2 ? '📞 CHAMAR AMIGAS' : '📞 CHAMAR AMIGA';
+    button.textContent = !remaining ? (dominationFriends(state).length > 1 ? '✓ CHAMADAS' : '✓ CHAMADA') : remaining === 2 ? 'CHAMAR AMIGAS' : 'CHAMAR AMIGA';
   }
   const shared = state?.dominationFriendShared;
   const playing = friends.some((friend) => !!friend.pendingTurnId);
@@ -395,7 +415,7 @@ function createWheel(segments) {
   wheel.setAttribute('aria-hidden', 'true');
   const rotor = document.createElement('div');
   rotor.className = 'friend-wheel-rotor';
-  const colors = ['#82363f', '#215e50', '#283d70'];
+  const colors = ['#873552', '#47253f', '#622441'];
   rotor.style.background = `conic-gradient(${segments.map((segment, index) => `${colors[index % colors.length]} ${segment.start}deg ${segment.end}deg`).join(',')})`;
   for (const segment of segments) {
     const label = document.createElement('span');
@@ -404,14 +424,14 @@ function createWheel(segments) {
     label.style.left = `${50 + Math.sin(radians) * 31}%`;
     label.style.top = `${50 - Math.cos(radians) * 31}%`;
     label.style.transform = `translate(-50%, -50%) rotate(${segment.center}deg)`;
-    label.textContent = segment.value;
+    label.textContent = segment.value.replace(' e ', '\n& ');
     rotor.append(label);
   }
   const hub = document.createElement('span');
   hub.className = 'friend-wheel-hub';
-  hub.textContent = '★';
+  hub.className += ' friend-call-icon';
   wheel.append(rotor, hub);
-  return { wheel, rotor };
+  return { wheel, rotor, hub };
 }
 
 export async function dealDominationFriendCards(friend, isActive, { fly, impact, rect }) {
@@ -460,12 +480,12 @@ export async function playDominationFriendTimeline(view, result, { animate, rend
   for (let index = 0; index < steps.length; index++) {
     const step = { ...steps[index], friendId: steps[index].friendId || result.friendId || friend.id };
     if (!isActive()) return;
-    if (pace && step.type !== 'dominatorBonus' && !(step.type === 'drawStock' && step.reason === 'canastra')) {
+    const isBonusDraw = (entry) => entry?.type === 'dominatorBonus' || entry?.type === 'friendSteal' || (entry?.type === 'drawStock' && entry.reason === 'canastra');
+    if (pace && !isBonusDraw(step)) {
       const stage = index === 0 ? 'think' : step.type === 'discard' ? 'discard' : steps[index - 1].type.startsWith('draw') ? 'organize' : 'play';
       await pace(stage);
       if (!isActive()) return;
     }
-    const isBonusDraw = (entry) => entry?.type === 'dominatorBonus' || (entry?.type === 'drawStock' && entry.reason === 'canastra');
     if (isBonusDraw(step) && isBonusDraw(steps[index + 1])) {
       const ownerSteps = [];
       while (isBonusDraw(steps[index + 1])) ownerSteps.push(steps[++index]);
@@ -500,7 +520,7 @@ export async function playDominationFriendTimeline(view, result, { animate, rend
       render();
       continue;
     }
-    if (step.type === 'drawStock') {
+    if (step.type === 'drawStock' || step.type === 'friendSteal') {
       // Show the exact auxiliary purchase one card at a time, including each
       // canastra bonus; the hand/stock counters advance with the actual flights.
       for (const [drawIndex, card] of step.cards.entries()) {
@@ -508,7 +528,8 @@ export async function playDominationFriendTimeline(view, result, { animate, rend
         if (!isActive()) return;
         await animate({ ...step, cards: [card], drawIndex, drawTotal: step.cards.length });
         if (!isActive()) return;
-        shared.stock = shared.stock.filter((entry) => entry.id !== card.id);
+        if (card._isEndgameSteal) view.players[0].hand = view.players[0].hand.filter(entry => entry.id !== card.id);
+        else shared.stock = shared.stock.filter((entry) => entry.id !== card.id);
         getDominationFriend(view, step.friendId).hand.push({ ...card });
         render();
       }
@@ -524,6 +545,11 @@ export async function playDominationFriendTimeline(view, result, { animate, rend
       continue;
     }
     view.teams.find((team) => team.id === step.teamId).melds[step.meldIndex] = step.meld.map((card) => ({ ...card }));
+    if (step.highlight) {
+      // This is a detached view of a turn that the host already committed.
+      view.dominationHighlight = step.highlight;
+      view.friendRevision = step.highlight.revision;
+    }
     if (step.friendEvent) {
       for (const event of step.friendEvent.recipients || [step.friendEvent]) {
         const recipient = getDominationFriend(view, event.friendId || friend.id);
@@ -538,6 +564,217 @@ export async function playDominationFriendTimeline(view, result, { animate, rend
   }
 }
 
+export function appendDominationMeldBadges(meta, meld, ownerName, fallback) {
+  const stolen = [];
+  const allies = new Set();
+  let owner = false;
+  for (const card of meld) {
+    if (!card) continue;
+    if (card.domStolen) stolen.push(card.joker ? 'Joker' : card.rank + card.suit);
+    if (card.domAlly) allies.add(card.domAlly);
+    else if (!String(card.id).startsWith('friend_')) owner = true;
+  }
+  function badge(icon, description) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'dom-meld-info';
+    button.title = description;
+    button.setAttribute('aria-label', description);
+    const symbol = document.createElement('span');
+    if (icon) symbol.textContent = icon;
+    else symbol.className = 'dom-kiss';
+    button.append(symbol);
+    const tip = document.createElement('span');
+    tip.className = 'dom-meld-detail';
+    tip.hidden = true;
+    tip.textContent = description;
+    tip.setAttribute('popover', 'auto');
+    tip.onclick = ev => { ev.stopPropagation(); tip.hidePopover(); };
+    button.onclick = ev => {
+      ev.stopPropagation();
+      if (!tip.showPopover) return fallback(description);
+      tip.hidden = false;
+      tip.showPopover();
+      const rect = button.getBoundingClientRect();
+      tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, rect.left + rect.width / 2 - tip.offsetWidth / 2)) + 'px';
+      tip.style.top = (rect.top > tip.offsetHeight + 14 ? rect.top - tip.offsetHeight - 6 : rect.bottom + 6) + 'px';
+    };
+    meta.append(button, tip);
+  }
+  if (stolen.length) badge('', (stolen.length === 1 ? 'Carta roubada · ' : 'Cartas roubadas · ') + stolen.join(', '));
+  if (allies.size) {
+    const participants = [...allies];
+    if (owner) participants.unshift(ownerName || 'Dominador');
+    badge([...allies].map(name => name[0]).join('·'), (participants.length > 1 ? 'Em conjunto · ' : 'Amiga · ') + participants.join(' + '));
+  }
+}
+
+const achievementNames = { suja: 'Suja', limpa: 'Limpa', real: 'Real', asas: 'Ás-a-Ás' };
+
+export function appendDominationRecap(board, state, classify, { preview = false } = {}) {
+  const add = (parent, tag, text = '', cls = '') => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  };
+  const recap = add(board, preview ? 'div' : 'details', '', 'dom-recap');
+  if (!preview) {
+    add(recap, 'summary', 'Retrospectiva da Dominação');
+  }
+  const section = (title, count, parent = recap) => {
+    const details = add(parent, 'details');
+    const head = add(details, 'summary', title);
+    if (count != null) add(head, 'b', count);
+    return details;
+  };
+  const row = (parent, title, value) => {
+    const line = add(parent, 'div', '', 'recap-line');
+    add(line, 'span', title);
+    add(line, 'b', value);
+    return line;
+  };
+  const stats = state.domRecap;
+  const melds = state.teams[1].melds;
+  const friends = state.dominationFriends || [];
+  const owner = state.players?.[1]?.name || 'Dominador';
+  const people = [owner, ...friends.map(f => f.name)];
+  const note = (parent, text) => add(parent, 'div', text, 'recap-note');
+  const byPerson = (group, total, events, format) => {
+    const names = new Set([...people, ...events.flatMap(e => e.names)]);
+    const tiers = ['suja', 'limpa', 'real', 'asas'];
+    let body;
+    if (format === 'melds') {
+      const grid = add(group, 'table', '', 'recap-melds');
+      grid.setAttribute('aria-label', 'Canastras por jogador e categoria');
+      const headers = add(add(grid, 'thead'), 'tr');
+      add(headers, 'th', 'Jogador').scope = 'col';
+      for (const kind of tiers) add(headers, 'th', achievementNames[kind], 'tier-' + kind).scope = 'col';
+      add(headers, 'th', 'Total').scope = 'col';
+      body = add(grid, 'tbody');
+    }
+    for (const name of names) {
+      const items = events.filter(e => e.names.includes(name));
+      if (!items.length && events.length !== total) continue;
+      if (body) {
+        const tr = add(body, 'tr');
+        add(tr, 'th', name).scope = 'row';
+        for (const kind of tiers) {
+          const n = items.filter(e => e.kind === kind).length;
+          add(tr, 'td', n || '–', n ? 'tier-' + kind : 'recap-zero');
+        }
+        add(tr, 'td', items.length);
+        continue;
+      }
+      const person = add(group, 'div', '', 'recap-person');
+      const head = row(person, name, items.length);
+      if (!items.length) head.classList.add('recap-empty');
+      const chips = add(head, 'div', '', 'recap-cards');
+      head.insertBefore(chips, head.querySelector('b'));
+      for (const event of items) {
+        for (const card of event.cards || []) add(chips, 'span', card, /[♥♦]/.test(card) ? 'red-suit' : '');
+      }
+    }
+    if (total > events.length) row(group, 'Sem detalhes registrados', total - events.length);
+  };
+  const table = section('Desempenho da mesa');
+  if (stats) {
+    row(table, 'Maior vantagem · ' + owner, stats.peak + ' pts');
+    row(table, 'Maior reação · ' + (state.players?.[0]?.name || 'Escravo'), stats.recovery + ' pts');
+  }
+  for (const friend of friends) {
+    const count = melds.flat().filter(c => c.domAlly === friend.name).length;
+    const turns = friend.initialTurns + (friend.extraTurns || 0) - friend.turnsRemaining;
+    row(table, friend.name, [Number.isFinite(turns) && turns + (turns === 1 ? ' turno' : ' turnos'),
+      (stats || count) && count + (count === 1 ? ' carta na mesa' : ' cartas na mesa')].filter(Boolean).join(' · '));
+  }
+  add(table, 'small', stats ? 'Vantagem e reação usam os pontos da mesa antes do acerto final. A reação mede a desvantagem recuperada até o empate.' : 'Partida antiga. Apenas registros disponíveis na mesa.');
+  const marked = [], closed = [];
+  melds.forEach((meld, index) => {
+    const stolen = meld.filter(c => c.domStolen);
+    const kind = classify(meld).kind;
+    if (kind === 'simple') return;
+    const finish = stats?.closed?.[index];
+    const known = finish?.kind === kind && finish.actor && (!finish.anchor || meld.some(c => c.id === finish.anchor));
+    const label = achievementNames[kind] + (known ? ' · Turno ' + finish.turn : ' · Jogo ' + (index + 1));
+    closed.push({ kind, actor: known ? finish.actor : null, names: [known ? finish.actor : 'Sem autoria registrada'], label,
+      cards: stolen.map(c => c.joker ? 'Joker' : c.rank + c.suit) });
+    if (!stolen.length) return;
+    const byAuthor = new Map();
+    for (const c of stolen) {
+      const author = c.domAlly || (String(c.id).startsWith('friend_') ? 'Sem autoria registrada' : owner);
+      if (!byAuthor.has(author)) byAuthor.set(author, []);
+      byAuthor.get(author).push(c.joker ? 'Joker' : c.rank + c.suit);
+    }
+    marked.push({ names: [...byAuthor.keys()], label: label + (known ? ' · Fechou ' + finish.actor : ''), byAuthor });
+  });
+  const canastras = section('Canastras realizadas', closed.length);
+  byPerson(canastras, closed.length, closed, 'melds');
+  const aces = closed.filter(e => e.kind === 'asas');
+  if (aces.length === 1 && aces[0].actor) note(canastras, aces[0].actor + ' fechou a única Ás-a-Ás da equipe.');
+  const kisses = section('Canastras com beijo', marked.length, canastras);
+  add(kisses, 'small', 'Cada canastra conta uma vez, mesmo com várias cartas roubadas.');
+  for (const event of marked) {
+    const line = row(kisses, event.label, '');
+    line.lastChild.className = 'recap-cards';
+    for (const [author, cards] of event.byAuthor) {
+      for (const card of cards) add(line.lastChild, 'span', card, /[♥♦]/.test(card) ? 'red-suit' : '').title = author;
+    }
+  }
+  if (!stats) return;
+  const plays = stats.teamPlays || [];
+  const joint = section('Conquistas em conjunto', stats.combos, canastras);
+  for (const e of plays) {
+    const line = row(joint, achievementNames[e.kind] + ' · ' + e.actor, 'T' + e.turn);
+    add(line.firstChild, 'small', 'Com ' + e.partners.join(' e '));
+  }
+  if (stats.combos > plays.length) row(joint, 'Sem detalhes registrados', stats.combos - plays.length);
+  const trio = plays.find(e => new Set([e.actor, ...e.partners]).size === 3);
+  if (trio) note(table, trio.actor + ', ' + trio.partners[0] + ' e ' + trio.partners[1] + ' formaram uma ' + achievementNames[trio.kind] + '.');
+  const thefts = stats.thefts || [];
+  const stolen = section('Cartas roubadas', stats.steals);
+  byPerson(stolen, stats.steals, thefts.map(e => ({names: [e.recipient || owner], cards: [e.card]})));
+  const finishes = stats.finishes || [];
+  if (finishes.length) {
+    const counts = new Map();
+    for (const e of finishes) counts.set(e.actor, (counts.get(e.actor) || 0) + 1);
+    const [actor, n] = [...counts].sort((a,b) => b[1] - a[1])[0];
+    if (n > 1) note(stolen, actor + ' usou cartas roubadas para fechar ou evoluir canastras em ' + n + ' jogadas.');
+    else note(stolen, finishes[0].actor + ' fechou uma ' + achievementNames[finishes[0].kind] + ' com ' + finishes[0].cards.join(' e ') + '.');
+  }
+  const perfect = section('Roubos perfeitos', stats.perfect, stolen);
+  add(perfect, 'small', 'A carta roubada entrou na jogada que fechou ou evoluiu a canastra.');
+  const trace = (parent, name, detail, cards) => {
+    const line = row(parent, name, '');
+    add(line.firstChild, 'small', detail);
+    line.lastChild.className = 'recap-cards';
+    for (const card of cards) add(line.lastChild, 'span', card, /[♥♦]/.test(card) ? 'red-suit' : '');
+  };
+  for (const e of finishes) trace(perfect, e.actor, 'Turno ' + e.turn + ' · ' + achievementNames[e.kind], e.cards);
+  if (stats.perfect > finishes.length) row(perfect, 'Sem detalhes registrados', stats.perfect - finishes.length);
+  const origins = section('Origem e turno dos roubos', stats.steals, stolen);
+  for (const e of thefts) {
+    const cause = e.source === 'vision' ? 'Visão e Roubo' : achievementNames[e.kind] + ' de ' + (e.trigger || owner);
+    trace(origins, e.recipient || owner, 'Turno ' + e.turn + ' · ' + cause, [e.card]);
+  }
+  if (stats.steals > thefts.length) row(origins, 'Sem origem registrada', stats.steals - thefts.length);
+}
+
+export function describeDominationHighlight(h) {
+  const lines = [];
+  if (h.encore) lines.push(`${h.actor} · Achou que eu já ia embora?`);
+  if (h.partners.length) {
+    const play = { suja: 'fechou a Suja', limpa: 'completou a Limpa', real: 'fez a Real', asas: 'conquistou a Ás-a-Ás' };
+    lines.push(`${h.actor} ${play[h.kind]} com ${h.partners.join(' e ')}`);
+  }
+  if (h.stolen.length) {
+    const quip = {suja:'Até assim você me ajuda.', limpa:'Obrigada pelo presente!', real:'Era exatamente o que faltava.', asas:'Você me deu uma Ás-a-Ás!'};
+    lines.push(`💋 ${achievementNames[h.kind]} com ${h.stolen.join(' e ')} · ${quip[h.kind]}`);
+  }
+  return lines;
+}
+
 export async function showDominationFriendNotice(event) {
   const notice = document.createElement('aside');
   notice.className = `friend-notice friend-notice-${event.type}`;
@@ -545,28 +782,69 @@ export async function showDominationFriendNotice(event) {
   notice.setAttribute('aria-live', 'polite');
   const title = document.createElement('strong');
   const detail = document.createElement('span');
-  if (event.type === 'extraTurn') {
-    const kind = { limpa: 'Limpa', real: 'Real', asas: 'Ás-a-Ás' }[event.kind];
+  const highlight = event.type === 'highlight' ? event : event.highlight;
+  if (event.type === 'highlight') {
+    title.textContent = event.stolen.length ? 'Canastra com carta roubada' : 'Jogada em conjunto';
+  } else if (event.type === 'extraTurn') {
+    const kind = achievementNames[event.kind];
     const recipients = event.recipients || [event];
-    title.textContent = `+1 TURNO PARA ${recipients.map((entry) => entry.name.toUpperCase()).join(' E ')}!`;
+    title.textContent = highlight?.partners.length ? 'Jogada em conjunto' : `${event.actorName} fez uma ${kind}`;
     const remaining = recipients.length === 1 ? `${event.turnsRemaining} turnos disponíveis` : recipients.map((entry) => `${entry.name}: ${entry.turnsRemaining} turnos`).join(' · ');
-    detail.textContent = `${event.actorName} fez ${kind} · ${remaining}`;
+    detail.textContent = `Bônus de +1 turno para ${recipients.map(entry => entry.name).join(' e ')}\n${remaining}`;
+    detail.style.whiteSpace = 'pre-line';
   } else {
-    title.textContent = event.type === 'arrival' ? `👠 ${event.name} entrou na mesa!` : `💋 ${event.name} se despediu!`;
-    detail.textContent = event.type === 'arrival' ? `${event.turnsRemaining} turnos para ajudar o Dominador` : 'Os jogos construídos continuam na mesa.';
+    title.textContent = event.type === 'arrival' ? `${event.name} entrou na mesa` : `${event.name} se despediu`;
+    detail.textContent = event.type === 'arrival' ? `${event.turnsRemaining} turnos para ajudar o Dominador` : 'Os jogos que ela ajudou a montar continuam na mesa.';
   }
-  notice.append(title, detail);
+  if (highlight?.stolen.length) title.textContent = 'Roubo perfeito';
+  notice.append(title);
+  if (highlight) {
+    notice.classList.add('dom-highlight');
+    if (highlight.partners.length) {
+      const relay = document.createElement('div');
+      relay.className = 'dom-relay';
+      relay.setAttribute('aria-hidden', 'true');
+      for (const name of [...highlight.partners, highlight.actor]) {
+        const initials = document.createElement('b');
+        initials.textContent = name.trim().replace(/^BOT\s+/i, '').split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
+        if (relay.childElementCount) relay.append(document.createElement('i'));
+        relay.append(initials);
+      }
+      [...relay.children].forEach((el, i) => el.style.setProperty('--step', i));
+      notice.append(relay);
+    }
+    for (const text of describeDominationHighlight(highlight)) {
+      const line = document.createElement('span');
+      line.className = 'dom-combination';
+      line.textContent = text;
+      notice.append(line);
+    }
+  }
+  if (detail.textContent) notice.append(detail);
   document.body.append(notice);
-  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('game-performance-lite');
+  if (highlight && !reduced) {
+    const meld = document.querySelector(`[data-meld-key="${Number(highlight.teamId)}:${Number(highlight.meldIndex)}"] .meld-meta`);
+    const seal = highlight.stolen.length && meld?.querySelector('.dom-kiss');
+    if (seal) {
+      seal.animate([
+        {transform:'translateY(0) scale(1)'},
+        {transform:'translateY(-27px) scale(2.8) rotate(-12deg)', offset:.28},
+        {transform:'translateY(-27px) scale(2.5) rotate(-6deg)', offset:.68},
+        {transform:'translateY(0) scale(1)'}
+      ], { duration: 980, easing: 'ease-in-out' });
+    } else meld?.animate([{ opacity: 1 }, { opacity: .55 }, { opacity: 1 }], { duration: 420, iterations: 2 });
+  }
+  const duration = Math.min(6600, Math.max(4300, 1300 + notice.textContent.length * 38));
   try {
     await notice.animate(
       [
         { opacity: 0, transform: reduced ? 'translate(-50%, 0)' : 'translate(-50%, 20px) scale(.92)' },
-        { opacity: 1, transform: 'translate(-50%, 0) scale(1)', offset: 0.12 },
-        { opacity: 1, transform: 'translate(-50%, 0) scale(1)', offset: 0.86 },
+        { opacity: 1, transform: 'translate(-50%, 0) scale(1)', offset: 220 / duration },
+        { opacity: 1, transform: 'translate(-50%, 0) scale(1)', offset: 1 - 360 / duration },
         { opacity: 0, transform: reduced ? 'translate(-50%, 0)' : 'translate(-50%, -10px) scale(1)' },
       ],
-      { duration: 3200, easing: 'ease-out', fill: 'both' },
+      { duration, easing: 'linear', fill: 'both' },
     ).finished;
   } finally {
     notice.remove();
@@ -594,13 +872,20 @@ export async function presentDominationFriend(invited, isActive, animations) {
   const stage = document.createElement('div');
   stage.className = 'friend-wheel-stage';
   const detail = document.createElement('p');
-  card.append(title, stage, detail);
+  const status = document.createElement('span');
+  status.className = 'friend-call-state';
+  status.textContent = 'Ligando';
+  card.append(status, title, stage, detail);
   overlay.append(card);
   document.body.append(overlay);
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const spin = async (segments, result) => {
-    const { wheel, rotor } = createWheel(segments);
+    const { wheel, rotor, hub } = createWheel(segments);
+    if (result !== names) {
+      hub.className = 'friend-wheel-hub friend-call-connected';
+      hub.textContent = initials;
+    }
     stage.replaceChildren(wheel);
     const selected = segments.find((segment) => segment.value === result);
     const stop = 360 * 5 + 360 - selected.center;
@@ -613,21 +898,30 @@ export async function presentDominationFriend(invited, isActive, animations) {
     } else {
       await pause(150);
     }
+    return hub;
   };
+  const initials = names.split(' e ').map(name => name[0]).join('·');
   let stopRouletteSound;
   try {
     stopRouletteSound = animations.startRouletteSound?.();
-    title.textContent = plural ? '📞 Chamando as amigas...' : '📞 Chamando uma amiga...';
-    detail.textContent = 'Quem vai entrar na mesa?';
-    await spin(friendWheelSegments(choices), names);
+    title.textContent = plural ? 'Chamando as amigas' : 'Chamando uma amiga';
+    detail.textContent = plural ? 'Quem vai atender?' : 'Quem vai entrar na mesa?';
+    const hub = await spin(friendWheelSegments(choices), names);
     if (!isActive()) return;
-    detail.textContent = `👠 ${names} ${plural ? 'atenderam' : 'atendeu'}!`;
+    status.className = 'friend-call-state connected';
+    status.textContent = 'Em linha';
+    hub.className = 'friend-wheel-hub friend-call-connected';
+    hub.textContent = initials;
+    title.textContent = names;
+    detail.textContent = plural ? 'As duas atenderam!' : 'Chamada atendida!';
     await pause(FRIEND_PRESENTATION_TIMING.resultMs);
-    title.textContent = plural ? 'Quantos turnos para as duas?' : 'Quanto tempo ela vai ficar?';
+    if (!isActive()) return;
+    status.textContent = plural ? 'Turnos por amiga' : 'Turnos na mesa';
     detail.textContent = '3 turnos · 20% | 4 turnos · 35% | 5 turnos · 45%';
     await spin(friendWheelSegments(['3 TURNOS', '4 TURNOS', '5 TURNOS'], [20, 35, 45]), `${friend.initialTurns} TURNOS`);
     if (!isActive()) return;
-    detail.textContent = `👠 ${names}: ${friend.initialTurns} turnos${plural ? ' para cada uma' : ''}!`;
+    status.textContent = 'Chamada concluída';
+    detail.textContent = `${friend.initialTurns} turnos${plural ? ' para cada uma' : ' na mesa'}`;
     await pause(FRIEND_PRESENTATION_TIMING.resultMs);
     stopRouletteSound?.();
     overlay.remove();
