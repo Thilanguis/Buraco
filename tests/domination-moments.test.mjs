@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {highestTurn, publicBoard, recordMoments, controlChange, controlLevel} from '../js/game/domination-moments.js';
+import {classifyMeldForUi} from '../js/game/played-meld.js';
+
+const cards = Array.from({length:8}, (_,i)=>({id:'c'+i, rank:String(i+3), suit:'♥'}));
+const score = team => ({total:team.melds.reduce((sum,m)=>sum+m.length*10+(classifyMeldForUi(m).kind==='limpa'?200:0),0)});
+function fixture() {
+  return {players:[{name:'A'},{name:'B'}],teams:[{melds:[]},{melds:[cards.slice(0,6)]}],turnNumber:9,domRecap:{}};
+}
+
+test('níveis, queda, virada e ausência de repetição dentro da faixa',()=>{
+  assert.deepEqual([299,300,800,1500,2500,3500,4500].map(controlLevel),[0,1,2,3,4,5,6]);
+  assert.equal(controlChange(350,490),null);
+  assert.equal(controlChange(1800,680).broken,true);
+  assert.equal(controlChange(1800,680).points,1120);
+  assert.equal(controlChange(420,-50).side,0);
+  assert.equal(controlChange(-300,-900).side,0);
+});
+
+test('melhor ganho desconta o jogo anterior e ignora snapshot duplicado e undo',()=>{
+  const state = fixture();
+  const before = publicBoard(state);
+  state.lastAction={id:'one',type:'meldExtend'};
+  state.teams[1].melds[0].push(cards[6]);
+  recordMoments(state,before,score);
+  recordMoments(state,before,score);
+  assert.equal(state.domRecap.timeline.length,2);
+  assert.equal(highestTurn(state.domRecap).gain,210);
+  assert.equal(highestTurn(state.domRecap).moves[0].rows[0].added.length,1);
+  const saved = structuredClone(state.domRecap);
+  state.lastAction={id:'u',type:'undoMove'};
+  recordMoments(state,before,score);
+  assert.deepEqual(state.domRecap,saved);
+});
+
+test('turno com duas jogadas supera virada isolada e perde o destaque se perder o bônus',()=>{
+  const s = fixture();
+  s.currentPlayer=1;
+  s.domRecap.bestTurn = {gain:215,actor:'Outra'};
+  const add = (id,card) => {
+    const before = publicBoard(s);
+    s.lastAction = {id,type:'meldExtend'};
+    s.teams[1].melds[0].push(card);
+    recordMoments(s,before,score);
+  };
+  add('one',cards[6]);
+  assert.equal(highestTurn(s.domRecap).gain,215);
+  add('two',cards[7]);
+  assert.equal(highestTurn(s.domRecap).gain,220);
+  const checkpoint = structuredClone(s);
+  add('three',{id:'j',joker:true});
+  assert.equal(highestTurn(s.domRecap).gain,215);
+  checkpoint.lastAction = {id:'undo',type:'undoMove'};
+  recordMoments(checkpoint,publicBoard(s),score);
+  assert.equal(highestTurn(checkpoint.domRecap).moves.length,2);
+  assert.equal(highestTurn(checkpoint.domRecap).gain,220);
+  s.turnNumber++;
+  add('four',{id:'last',rank:'Q',suit:'♥'});
+  assert.equal(s.domRecap.openTurn.gain,10);
+  assert.equal(highestTurn(s.domRecap).gain,215);
+});
+
+test('duas extensões da amiga no mesmo turno acumulam sem repetir bônus',()=>{
+  const state = fixture();
+  const before = publicBoard(state);
+  state.teams[1].melds[0]=cards;
+  state.lastAction={id:'two',friendResult:{name:'Bruna',steps:[7,8].map(n=>({type:'meldExtend',meldIndex:0,meld:cards.slice(0,n)}))}};
+  recordMoments(state,before,score);
+  const run = highestTurn(state.domRecap);
+  assert.equal(run.actor,'Bruna');
+  assert.equal(run.gain,220);
+  assert.deepEqual(run.moves.map(m=>m.gain),[210,10]);
+  assert.equal(run.board[1][0].length,6);
+  assert.equal(run.moves[1].rows[0].faces.length,8);
+  assert.equal(state.domRecap.control.lead,280);
+  assert.deepEqual(state.domRecap.timeline.at(-1),[9,280,'Bruna +220 pts',0,280,'assist']);
+});
+
+test('entrada inclui apenas as convidadas da chamada, sem repetir na apresentação',()=>{
+  const s = fixture();
+  const before = publicBoard(s);
+  s.dominationFriends = [{name:'Ana',callId:'old'},{name:'Bruna',callId:'new'},{name:'Nathalia',callId:'new'}];
+  s.lastAction = {type:'friendCall',id:'friend_call_new'};
+  recordMoments(s,before,score);
+  assert.deepEqual(s.domRecap.timeline.at(-1),[9,60,'Entrada · Bruna e Nathalia',0,60,'arrival']);
+  const arrived = publicBoard(s);
+  s.lastAction = {type:'friendTurn',id:'arrival',friendResult:{arrived:true,name:'Bruna'}};
+  recordMoments(s,arrived,score);
+  assert.equal(s.domRecap.timeline.length,2);
+});
+
+for (const [mode,ids] of Object.entries({'1x2':[0,1,1],'1x3':[0,1,1,1],'2x2':[0,1,0,1]})) {
+  test(mode+' registra placar por equipe e crédito individual em cada assento',()=>{
+    ids.forEach((side,i)=>{
+      const s = fixture();
+      delete s.domRecap;
+      s.mode = mode;
+      s.tableMoments = {};
+      s.players = ids.map((teamId,k)=>({teamId,name:'P'+k}));
+      s.currentPlayer = i;
+      const before = publicBoard(s);
+      s.teams[side].melds.push(cards.slice(0,3));
+      s.lastAction = {id:'new',type:'meldNew'};
+      recordMoments(s,before,score);
+      assert.deepEqual(s.tableMoments.timeline[0],[9,60,'',0,60]);
+      assert.deepEqual(s.tableMoments.timeline[1],[9,side?90:30,'P'+i+' +30 pts',side?0:30,side?90:60,'']);
+    });
+  });
+}
+
+test('turno da dupla mantém o recorde anterior se ele for maior e mantém apenas a mesa pública',()=>{
+  const s = fixture();
+  s.players.push({name:'C',teamId:0});
+  s.players[0].teamId = 0;
+  s.players[1].teamId = 1;
+  s.currentPlayer = 2;
+  delete s.domRecap;
+  s.tableMoments = {bestTurn:{gain:1000}};
+  const before = publicBoard(s);
+  s.lastAction = { id:'classic', type:'meldNew', playerId:2 };
+  s.teams[0].melds.push(cards.slice(0,7));
+  recordMoments(s,before,score);
+  assert.equal(highestTurn(s.tableMoments).gain,1000);
+  const play = s.tableMoments.openTurn;
+  assert.equal(play.gain,270);
+  assert.equal(play.actor,'C');
+  assert.deepEqual(play.scores,[0,60]);
+  assert.equal(play.board[0].length,0);
+  assert.equal(play.board[1][0].length,6);
+  assert.equal(s.tableMoments.control,undefined);
+});

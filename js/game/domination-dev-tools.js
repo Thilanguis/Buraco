@@ -57,6 +57,20 @@ export function previewFriendRewards(count, rules, score, owner = 'Dominador') {
     stats.steals = stats.thefts.length;
     stats.peak = 1120;
     stats.recovery = 480;
+    stats.timeline = [[1,0,'',0,0],[3,-165,'',165,0],[6,-165,'Roubo',165,0],[8,80,'',165,245],
+      [10,45,'',200,245],[10,45,'Entrada · '+author.name+' e '+partner.name,200,245,'arrival'],
+      [12,315,author.name+' +270 pts · Roubo',200,515,'assist'],[14,930,author.name+' +615 pts',200,1130,'assist'],
+      [16,810,'Lixo bloqueado',320,1130],[19,1935,partner.name+' +1125 pts · Ás-a-Ás · Roubo',320,2255,'assist'],
+      [21,1560,'',695,2255],[23,1700,'',695,2395]];
+    const diamonds = [...ranks,'A'].map(rank=>rank+'♦');
+    stats.bestTurn = { actor:partner.name, turn:19, gain:1125, scores:[320,1130], side:1, cardPoints:125,
+      board:[[['3♣','4♣','5♣','6♣','7♣','8♣','9♣'],['8♥','9♥','10♥','J♥'],['5♠','6♠','7♠','8♠','9♠']],
+        demo.teams[1].melds.slice(0,3).map(m=>m.map(c=>c.rank+c.suit))],
+      moves:[
+        {gain:245,cardPoints:45,rows:[{index:3,kind:'limpa',faces:diamonds.slice(2,9),added:[0,1,2,3,4,5,6]}]},
+        {gain:365,cardPoints:65,rows:[{index:3,kind:'real',faces:diamonds.slice(0,13),added:[0,1,9,10,11,12]}]},
+        {gain:515,cardPoints:15,rows:[{index:3,kind:'asas',faces:diamonds,added:[13]}]}
+      ] };
     for (const f of demo.dominationFriends) f.turnsRemaining = 0;
     return demo;
   }

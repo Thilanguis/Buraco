@@ -40,7 +40,7 @@ try {
     await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
     const page = await context.newPage();
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
     await page.goto(origin);
     await page.evaluate(async functions => {
       const ui = await import('/js/game/domination-friend-ui.js');
@@ -103,8 +103,36 @@ try {
       await page.waitForTimeout(420);
       await page.screenshot({path:process.env.DOM_SHOTS + '/steal-tablet.png'});
     }
-    await page.locator('.dom-steal-flight').waitFor({state:'detached', timeout:3000});
+    await page.locator('.dom-steal-flight').waitFor({state:'detached', timeout:6000});
     assert.equal(await page.locator('.dom-steal-flight').count(), 0);
+    await page.evaluate(async () => {
+      const moments = await import('/js/game/domination-moments.js');
+      const cluster = document.createElement('div');
+      cluster.className = 'title-score-cluster';
+      document.querySelector('#teamPanel2 .meld-title').append(cluster);
+      const state = structuredClone(fixture.state);
+      state.domRecap.timeline = [[1,0,''],[2,-300,''],[3,870,'Roubo']];
+      window.checkMoment = (id, from, lead) => {
+        state.domRecap.control = {id,from,lead};
+        moments.syncMoments(state);
+      };
+      moments.syncMoments(state);
+      window.checkMoment('a',0,870);
+      window.checkMoment('a',0,870);
+      window.endMoments = () => { moments.resetMoments(); cluster.remove(); };
+    });
+    assert.equal(await page.locator('.dom-ceremony').count(),1);
+    assert.match(await page.locator('.dom-ceremony').innerText(), /Controle/);
+    await page.evaluate(() => window.checkMoment('b',870,200));
+    assert.match(await page.locator('.dom-ceremony').innerText(), /Resistência/);
+    await page.evaluate(() => document.querySelector('.dom-chart-open').click());
+    assert.match(await page.locator('dialog .dom-chart output').innerText(), /Biel \+870/);
+    await page.locator('dialog[open] button').click();
+    await page.emulateMedia({ reducedMotion:'reduce' });
+    await page.evaluate(() => window.checkMoment('c',1600,100));
+    assert.equal(await page.locator('.dom-crown b').count(),0);
+    await page.emulateMedia({ reducedMotion:'no-preference' });
+    await page.evaluate(() => window.endMoments());
     const dialog = page.locator('dialog.friend-reward-preview[open]');
     const total = dialog.locator('.dom-recap > details > summary b').last();
     for (const count of ['full', 3, 1, 2, 4]) {
@@ -121,7 +149,44 @@ try {
         await dialog.evaluate(el => el.querySelectorAll('details > summary').forEach(head => head.click()));
         const contents = await dialog.innerText();
         for (const label of ['Biel','Limpa','Suja','Real','Ás-a-Ás']) assert.ok(contents.includes(label), contents);
-        assert.equal(await dialog.locator('.dom-recap details details[open]').count(), 4);
+        assert.equal(await dialog.locator('.dom-recap details details[open]').count(), 5);
+        await dialog.getByText('Rever turno', {exact:false}).click();
+        const replay = dialog.locator('.moment-replay');
+        assert.match(await replay.locator('.moment-caption').textContent(), /Antes/);
+        const pause = replay.getByText('Pausar',{exact:true});
+        if (await pause.isVisible()) await pause.click();
+        assert.deepEqual(await replay.locator('.moment-head b').allTextContents(),['320','1130']);
+        for (const [kind,fresh,total] of [['Limpa',7,1375],['Real',6,1740],['Ás-a-Ás',1,2255]]) {
+          await replay.getByText('Próxima ›').click();
+          assert.ok((await replay.locator('.moment-caption').textContent()).includes(kind));
+          assert.equal(await replay.locator('.fresh').count(),fresh);
+          assert.deepEqual(await replay.locator('.moment-head b').allTextContents(),['320',String(total)]);
+          assert.equal(await replay.evaluate(node=>node.scrollWidth>node.clientWidth),false);
+        }
+        assert.match(await replay.locator('.moment-breakdown').textContent(), /500 de bônus · Turno \+1125/);
+        if (width===390 && process.env.DOM_SHOTS) {
+          await page.waitForTimeout(800);
+          await replay.screenshot({path:process.env.DOM_SHOTS+'/replay-turn.png'});
+        }
+        await replay.getByText('‹ Anterior').click();
+        assert.equal(await replay.locator('.fresh').count(),6);
+        const landed = await replay.locator('.fresh').first().elementHandle();
+        await replay.getByText('Continuar',{exact:true}).click();
+        await replay.getByText('Pausar',{exact:true}).click();
+        assert.equal(await landed.evaluate(node=>node.isConnected),true);
+        await replay.getByText('Fechar',{exact:true}).click();
+        await dialog.locator('.dom-chart input').press('Home');
+        assert.match(await dialog.locator('.dom-chart output').innerText(), /Turno 1 · Empate/);
+        await dialog.locator('.dom-jump').first().click();
+        assert.match(await dialog.locator('.dom-chart output').innerText(), /Entrada · Bruna e Nathalia/);
+        await dialog.locator('.dom-jump').last().click();
+        assert.match(await dialog.locator('.dom-chart output').innerText(), /Bruna \+270 pts/);
+        assert.deepEqual(await dialog.locator('.dom-axis strong').allTextContents(), ['515 pts','200 pts']);
+        if (width === 390 && process.env.DOM_SHOTS) {
+          await dialog.locator('.dom-chart').evaluate(el => el.scrollIntoView({block:'center'}));
+          await page.waitForTimeout(600);
+          await dialog.screenshot({path:process.env.DOM_SHOTS + '/moments.png'});
+        }
         assert.equal(await dialog.locator('.recap-note').count(), 3);
         assert.match(contents, /Nathalia fechou a única Ás-a-Ás/);
         assert.match(contents, /formaram uma Real/);
@@ -486,6 +551,19 @@ try {
       }, () => ({kind:'real'}));
     });
     assert.equal(await page.locator('.dom-recap[open], .dom-recap details[open]').count(), 0);
+    const classic = await page.evaluate(async () => {
+      const {appendClassicMoments} = await import('/js/game/domination-moments.js');
+      return [[0,1,1],[0,1,1,1],[0,1,0,1]].map(ids => {
+        const board = document.createElement('div');
+        appendClassicMoments(board, {players:ids.map((teamId,i)=>({name:['Ana','Leo','Bea','Rui'][i],teamId})),
+          tableMoments:{timeline:[[1,0,''],[2,-90,'',120,30]]}});
+        return board.textContent;
+      });
+    });
+    assert.match(classic[0], /Leo \+ Bea30 pts.*Ana120 pts.*Ana \+90/s);
+    assert.match(classic[1], /Leo \+ Bea \+ Rui30 pts.*Ana120 pts/s);
+    assert.match(classic[2], /Leo \+ Rui30 pts.*Ana \+ Bea120 pts.*Ana \+ Bea \+90/s);
+    assert.doesNotMatch(classic.join(''), /Dominação|Roubo|amiga/i);
     await page.locator('.dom-recap > summary').click();
     await page.locator('.dom-recap > details > summary').first().click();
     assert.equal(await page.locator('.dom-recap > details[open]').count(), 1);

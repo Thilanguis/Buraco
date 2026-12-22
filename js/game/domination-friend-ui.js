@@ -1,6 +1,7 @@
 import { dominationFriends, activeDominationFriends, getDominationFriend, remainingFriendCalls, canCallDominationFriend, isDominationFriendTurn, isDominationFriendEndgame, FRIEND_NAMES, FRIEND_PRESENTATION_TIMING } from './domination-friend.js';
 import { OPPONENT_SEAT_IDS, renderOpponentBacks } from './opponent-seats.js';
 import { cardFrontHTML, suitClass, deckFaceClass } from './card-face.js';
+import { appendMoments } from './domination-moments.js';
 
 // The wheel only presents the already persisted result; it never rolls again.
 export function friendWheelSegments(values, weights = values.map(() => 1)) {
@@ -710,6 +711,7 @@ export function appendDominationRecap(board, state, classify, { preview = false 
     marked.push({ names: [...byAuthor.keys()], label: label + (known ? ' · Fechou ' + finish.actor : ''), byAuthor });
   });
   const canastras = section('Canastras realizadas', closed.length);
+  appendMoments(table, state);
   byPerson(canastras, closed.length, closed, 'melds');
   const aces = closed.filter(e => e.kind === 'asas');
   if (aces.length === 1 && aces[0].actor) note(canastras, aces[0].actor + ' fechou a única Ás-a-Ás da equipe.');

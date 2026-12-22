@@ -142,6 +142,7 @@ import {
   dominationFeatureEnabled,
 } from './js/game/domination-friend.js';
 import { recordDominationLead, recordDominationSteal, takeDominationBonusCard } from './js/game/domination-friend.js';
+import { publicBoard, recordMoments, syncMoments, resetMoments, levels, controlLevel, appendClassicMoments } from './js/game/domination-moments.js';
 import { renderDominationFriend, appendDominationRecap, presentDominationFriend, playDominationFriendTimeline, createFriendNoticeTracker, showDominationFriendNotice, appendDominationMeldBadges } from './js/game/domination-friend-ui.js';
 import { opponentSeats, OPPONENT_SEAT_IDS, renderOpponentBacks } from './js/game/opponent-seats.js';
 import { cardFrontHTML, suitClass, deckFaceClass } from './js/game/card-face.js';
@@ -997,6 +998,7 @@ function invalidateGameSession({ stopMedia = true } = {}) {
   friendActionPresentations.clear();
   document.getElementById('dominationFriendPresentation')?.remove();
   window.isClosingGame = true;
+  resetMoments();
   updateVisionAlert('', false);
   updateDecreeAlert('', false);
   clearBotDominationDecreeSchedule();
@@ -3116,9 +3118,13 @@ async function saveFriendOperation(operation, { allowDebugPause = false } = {}) 
     if (!snapshot.exists() || !snapshot.data().stateJson) return null;
     const latest = normalizeDominationFriends(JSON.parse(snapshot.data().stateJson));
     if (latest.mode !== '1x1_dominacao' || latest.friendGameId !== gameIdentity || latest.finished || latest.surrender?.active || (pauseBlocksPlay(latest) && !(allowDebugPause && isDebugMode && window.devToolsMutationActive)) || (latest.debugPaused && !(allowDebugPause && isDebugMode))) return null;
+    const previousBoard = latest.domRecap && publicBoard(latest);
     const result = operation(latest);
     if (!result) return null;
-    if (latest.domRecap) recordDominationLead(latest, computeTeamMeldScore);
+    if (latest.domRecap) {
+      recordMoments(latest, previousBoard, computeTeamMeldScore);
+      recordDominationLead(latest, computeTeamMeldScore);
+    }
     latest.friendRevision = (latest.friendRevision || 0) + 1;
     const saveHistory = latest.finished ? await prepareMatchHistory(transaction, latest) : () => {};
     if (gameplayEpoch !== (window.devToolsGameplayEpoch || 0) || sessionId !== window.gameSessionId || window.isClosingGame) return null;
@@ -3422,7 +3428,10 @@ async function commitState() {
               && evaluateDominationDecreeThreat(proposal)) {
             action.reactionUntil = Date.now() + 3000;
           }
-          if (proposal.domRecap) recordDominationLead(proposal, computeTeamMeldScore);
+          if (proposal.domRecap) {
+            recordMoments(proposal, publicBoard(latest, true), computeTeamMeldScore);
+            recordDominationLead(proposal, computeTeamMeldScore);
+          }
           proposal.friendRevision = (latest.friendRevision || 0) + 1;
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
@@ -3448,6 +3457,14 @@ async function commitState() {
             state.lastAction.reactionUntil = saved.state.lastAction.reactionUntil;
           }
           if (state.domRecap) state.domRecap = saved.state.domRecap;
+          if (state.finished && state.domRecap && resultPresented) {
+            const recap = document.querySelector('#scoreSection .dom-recap');
+            if (recap) {
+              const updated = document.createDocumentFragment();
+              appendDominationRecap(updated, state, classifyMeldForUi);
+              recap.replaceWith(updated);
+            }
+          }
         }
       } else {
         const localState = state;
@@ -3467,6 +3484,7 @@ async function commitState() {
             const latestRevision = latest.classicStateRevision || 0;
             if (latestRevision !== expectedRevision) return { accepted: false, state: latest };
             proposal.classicStateRevision = latestRevision + 1;
+            if (proposal.tableMoments) recordMoments(proposal, publicBoard(latest, true), computeTeamMeldScore);
           }
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
@@ -3487,11 +3505,18 @@ async function commitState() {
         if (state === localState) {
           if (bossMode) state.bossStateRevision = proposal.bossStateRevision;
           else state.classicStateRevision = proposal.classicStateRevision;
+          if (proposal.tableMoments) {
+            state.tableMoments = proposal.tableMoments;
+            if (state.finished && resultPresented) appendClassicMoments(document.getElementById('scoreBoard'), state);
+          }
         }
       }
     }
     try {
-      if (state?.mode === '1x1_dominacao' && (state.friendUsed || state.dominationHighlight)) syncDominationFriendNotices();
+      if (state?.mode === '1x1_dominacao') {
+        syncMoments(state, playControlCue);
+        if (state.friendUsed || state.dominationHighlight) syncDominationFriendNotices();
+      }
       if (state?.boss?.id && state.matchStartedAt != null) {
         confirmBossImmersionState(state, true);
       } else if (state?.finished) playConfirmedClassicFinish(state);
@@ -4236,6 +4261,7 @@ async function startGame(mode, names, variant, pixKeys = [], dominationOptions =
     newState.domRecap = { steals: 0, peak: 0, recovery: 0, perfect: 0, combos: 0 };
     newState.friendGameId = crypto.randomUUID();
   }
+  if (['1x1','1x2','1x3','2x2','1x1_duploMorto'].includes(mode)) newState.tableMoments = {};
   if (isBossMode(mode)) {
     newState.boss = initialBoss;
     beginBossTurn(newState, { first: true, now: Date.now() });
@@ -9206,6 +9232,20 @@ function renderBossResult() {
   section.style.display = 'flex';
 }
 
+function playControlCue(broken, level) {
+  if (!audioCtx || !audioUnlocked || isSystemMuted()) return;
+  const t = audioCtx.currentTime;
+  if (broken) {
+    playTone(190, t, .21, .045, 'triangle');
+    playTone(1170, t + .29, .11, .024);
+    playTone(330, t + .32, .25, .04, 'triangle');
+  } else {
+    playTone(440, t, .19, .035);
+    playTone(660, t + .09, .26, .03);
+    playTone(880, t + .18, .28 + level * .04, .032);
+  }
+}
+
 function renderAll() {
   if (!state) return;
   if (bossReinforcementFlight && (bossReinforcementFlight.match !== state.matchStartedAt || state.lastAction?.type === 'undoMove'
@@ -9663,6 +9703,7 @@ function renderAll() {
   }
 
   // Canastra first, then its extra-turn announcement/MP3, on every client.
+  if (!friendPlayback && state.mode === '1x1_dominacao') syncMoments(state, playControlCue);
   syncDominationFriendNotices();
 
   // reativa os carrinhos do tema arcade sem loop bugado
@@ -10924,35 +10965,9 @@ function renderMelds() {
 
   // --- SISTEMA DE DOMINAÇÃO ---
   const diff = Math.abs(s1 - s2);
-  let level = 0;
-  let statusText = 'Equilibrado';
-  let glowColor = '#4ade80';
-
-  if (diff >= 300 && diff <= 799) {
-    level = 1;
-    statusText = 'Pressão';
-    glowColor = '#d4af37';
-  } else if (diff >= 800 && diff <= 1499) {
-    level = 2;
-    statusText = 'Controle';
-    glowColor = '#facc15';
-  } else if (diff >= 1500 && diff <= 2499) {
-    level = 3;
-    statusText = 'Dominação';
-    glowColor = '#eab308';
-  } else if (diff >= 2500 && diff <= 3499) {
-    level = 4;
-    statusText = 'Controle Absoluto';
-    glowColor = '#facc15';
-  } else if (diff >= 3500 && diff <= 4499) {
-    level = 5;
-    statusText = 'Humilhação Total';
-    glowColor = '#f97316';
-  } else if (diff >= 4500) {
-    level = 6;
-    statusText = 'Falência';
-    glowColor = '#fb2d5c';
-  } // Carmesim Elegante
+  const level = controlLevel(diff);
+  const statusText = levels[level];
+  const glowColor = ['#4ade80','#d4af37','#facc15','#eab308','#facc15','#f97316','#fb2d5c'][level];
 
   const panel1 = document.getElementById('teamPanel1');
   const panel2 = document.getElementById('teamPanel2');
@@ -11459,7 +11474,7 @@ function renderScores(scores, winner) {
     const summary = { ...state, domRecap: state.domRecap && { ...state.domRecap } };
     if (summary.domRecap) recordDominationLead(summary, computeTeamMeldScore);
     appendDominationRecap(board, summary, classifyMeldForUi);
-  }
+  } else if (state.tableMoments) appendClassicMoments(board, state);
 }
 
 let turnScopedMessage = null;
