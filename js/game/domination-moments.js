@@ -1,3 +1,4 @@
+import {cardFrontHTML, deckFaceClass, suitClass} from './card-face.js';
 import { classifyMeldForUi } from './played-meld.js';
 
 export const levels = ['Equilibrado', 'Pressão', 'Controle', 'Dominação', 'Controle Absoluto', 'Humilhação Total', 'Falência'];
@@ -14,14 +15,31 @@ export function controlChange(before, after) {
   return null;
 }
 
+function piles(state) {
+  if (!state.stock || !state.discard) return null;
+  return {stock:state.stock.length, discard:state.discard.length,
+    top:state.discard.length ? encodeCard(state.discard.at(-1)) : '',
+    dead:state.deadChunksTaken?.slice() || []};
+}
+
 // Only public melds are copied. The old board is transient, never written to the room.
 export function publicBoard(state, immutableSource = false) {
-  return { turn:state.turnNumber, actor:state.currentPlayer, action:state.lastAction?.id,
+  return { piles:piles(state), turn:state.turnNumber, actor:state.currentPlayer, action:state.lastAction?.id,
     teams:state.teams.map(t => immutableSource ? t.melds.slice() : t.melds.map(m => m.map(c => ({...c})))) };
 }
 
 const labels = { friendCall:'Entrada das amigas', dominationDecree:'Lixo bloqueado', stealCard:'Roubo', asas:'Ás-a-Ás' };
 const face = c => c.joker ? '★' : c.rank + c.suit;
+const encodeCard = c => face(c) + (c.back==='blue'?'b':'') + (c.domStolen?'!':'');
+function replayCard(parent,code,extra='') {
+  const match = /^(★|(?:[2-9]|10|[JQKA])[♥♦♣♠])(b?)(!?)$/.exec(code);
+  if (!match) return el(parent,'div','', '—');
+  const [,value,blue,stolen] = match;
+  const card = {joker:value==='★',rank:value.slice(0,-1),suit:value.at(-1),back:blue?'blue':'red',domStolen:!!stolen};
+  const node = el(parent,'div','carta mini '+deckFaceClass(card)+' '+suitClass(card)+' '+extra);
+  node.innerHTML = cardFrontHTML(card);
+  return node;
+}
 const teamName = (state, side) => state.players.filter(p => p.teamId === side).map(p => p.name).join(' + ') || state.players[side].name;
 
 export function recordMoments(state, before, score) {
@@ -51,7 +69,8 @@ export function recordMoments(state, before, score) {
       if (run && run.gain > (stats.bestTurn?.gain || 0)) stats.bestTurn = run;
       const actor = state.players[before.actor ?? a.playerId];
       run = stats.openTurn = {key, side, turn:before.turn, actor:friend || (actor?.teamId === side ? actor.name : teamName(state,side)),
-        scores:start, board:before.teams.map(team => team.map(m => m.map(face))), moves:[], gain:0, cardPoints:0};
+        scores:start, piles:before.piles, board:before.teams.map(team => team.map(m => m.map(encodeCard))),
+        categories:before.teams.map(team=>team.map(m=>classifyMeldForUi(m).kind)), moves:[], gain:0, cardPoints:0};
     }
     const previous = changes.map(({index}) => before.teams[side][index] || []);
     const prior = score({melds:previous});
@@ -63,9 +82,9 @@ export function recordMoments(state, before, score) {
       const kind = classifyMeldForUi(meld).kind;
       if (kind === 'asas' && classifyMeldForUi(previous[i]).kind !== kind)
         marker = marker ? marker + ' · Ás-a-Ás' : 'Ás-a-Ás';
-      return {index,kind,faces:meld.map(face),added:meld.flatMap((c,k)=>ids.has(c.id)?[]:[k])};
+      return {index,kind,award:kind!=='simple' && kind!==classifyMeldForUi(previous[i]).kind && next.total>prior.total,faces:meld.map(encodeCard),added:meld.flatMap((c,k)=>ids.has(c.id)?[]:[k])};
     });
-    run.moves.push({rows,gain,cardPoints,type});
+    run.moves.push({rows,gain,cardPoints,type,piles:friend ? before.piles : piles(state)});
     run.gain += gain;
     run.cardPoints += cardPoints;
   }
@@ -84,6 +103,11 @@ export function recordMoments(state, before, score) {
       });
       record(side,changes,a.type);
     });
+  }
+  if (state.finished && stats.openTurn) {
+    const best = highestTurn(stats);
+    if (best) stats.bestTurn = best;
+    delete stats.openTurn;
   }
   // Legacy entries contain just the turn, margin and event.
   const history = stats.timeline ||= [[before.turn,from,'',...start]];
@@ -200,24 +224,42 @@ export function highestTurn(stats) {
 }
 
 const kinds = {simple:'Jogo', suja:'Suja', limpa:'Limpa', real:'Real', asas:'Ás-a-Ás'};
+let activeReplay, audioSource;
+export function setReplayAudio(source) { audioSource = source; }
+
 function replayTable(parent,state,play,kind) {
-  const modal = el(parent,'dialog','moment-replay');
-  modal.setAttribute('aria-label',play.moves ? 'Rever turno' : 'Rever jogada');
-  const head = el(modal,'div','moment-head');
-  el(head,'strong','',play.actor + ' · ' + kind + (play.turn ? ' · Turno '+play.turn : ''));
-  const close = el(head,'button','','Fechar');
+  activeReplay?.close();
+  const table = document.getElementById('gameSection');
+  const modal = activeReplay = el(document.body,'dialog','moment-replay');
+  if (table) {
+    const css = getComputedStyle(table);
+    modal.style.backgroundImage = 'linear-gradient(#08081655,#08081688),'+css.backgroundImage;
+    modal.style.backgroundSize = 'cover,'+css.backgroundSize;
+    modal.style.backgroundPosition = 'center,'+css.backgroundPosition;
+  }
+  modal.setAttribute('aria-label','Rever turno');
+  const head = el(modal,'div','replay-heading');
+  el(head,'strong','', 'REPLAY  ·  '+play.actor + (play.turn ? ' · Turno '+play.turn : '')+' · +'+play.gain+' pts');
+  const close = el(head,'button','','Sair');
   close.type = 'button';
   close.onclick = () => modal.close();
   const field = el(modal,'div','moment-board');
+  const stacks = el(modal,'div','replay-piles');
+  const dock = el(modal,'div','replay-dock');
   const moves = play.moves || [{gain:play.gain,cardPoints:play.cardPoints,rows:[{
     index:play.index,kind:play.kind,faces:play.cards.map(c=>c.face),added:play.cards.flatMap((c,k)=>c.added?[k]:[])
   }]}];
   const signed = n => (n > 0 ? '+' : '') + n;
-  const summary = el(modal,'div','moment-caption');
-  const detail = el(modal,'div','moment-breakdown');
-  modal.insertBefore(summary,field);
-  modal.insertBefore(detail,field);
-  const controls = el(modal,'div','moment-controls');
+  const summary = el(dock,'div','moment-caption');
+  const detail = el(dock,'div','moment-breakdown');
+  const range = el(dock,'input','');
+  range.type='range';
+  range.min=0;
+  range.max=moves.length;
+  range.setAttribute('aria-label','Posição no turno');
+  range.oninput = () => draw(Number(range.value),false);
+  const controls = el(dock,'div','moment-controls');
+  let speed=1, sound;
   const button = (text,fn) => {
     const btn = el(controls,'button','',text);
     btn.type = 'button';
@@ -227,8 +269,17 @@ function replayTable(parent,state,play,kind) {
   let timer, step = -1, playing = false;
   const prev = button('‹ Anterior',()=>draw(step-1,false));
   const pause = button('Pausar',()=>draw(step === moves.length ? 0 : step,!playing));
-  const next = button('Próxima ›',()=>draw(step+1,false));
-  function draw(i,auto) {
+  const next = button('Próxima ›',()=>draw(step+1,false,true));
+  const rate = button('1×',()=>{
+    speed = speed===4 ? .5 : speed*2;
+    rate.textContent = String(speed).replace('.',',')+'×';
+    if (playing) draw(step,true);
+  });
+  rate.setAttribute('aria-label','Velocidade de reprodução');
+  function draw(i,auto,audible=false) {
+    sound?.pause();
+    range.value=i;
+    range.setAttribute('aria-valuetext',i+' de '+moves.length);
     clearTimeout(timer);
     const sameFrame = step === i;
     step = i;
@@ -237,14 +288,18 @@ function replayTable(parent,state,play,kind) {
     next.disabled = i === moves.length;
     pause.textContent = playing ? 'Pausar' : next.disabled ? 'Repetir' : 'Continuar';
     if (playing) timer = setTimeout(() => {
-      if (modal.isConnected && modal.open) draw(i+1,true);
-    }, i ? 2600 : 1500);
+      if (modal.isConnected && modal.open) draw(i+1,true,true);
+    }, (i ? 2600 : 1500)/speed);
     if (sameFrame) return;
     const move = moves[i-1];
     const board = play.board.map(team=>team.slice());
+    const categories = play.board.map((team,side)=>team.map((_,k)=>play.categories?.[side]?.[k]));
     let total = 0;
     for (let j=0;j<i;j++) {
-      for (const row of moves[j].rows) board[play.side][row.index] = row.faces;
+      for (const row of moves[j].rows) {
+        board[play.side][row.index] = row.faces;
+        categories[play.side][row.index] = row.kind;
+      }
       total += moves[j].gain;
     }
     summary.textContent = 'Antes do turno · Pontos na mesa';
@@ -256,29 +311,102 @@ function replayTable(parent,state,play,kind) {
       detail.textContent = signed(move.cardPoints)+' das cartas'+(bonus ? ' · '+signed(bonus)+' de bônus' : '')+
         ' · Turno '+signed(total)+' pts';
     }
+    if (audible && move) {
+      const award=move.rows.find(r=>r.award ?? (r.kind!=='simple' && move.gain>move.cardPoints));
+      sound = audioSource?.(award?.kind);
+      if (sound) sound.play().catch(()=>{});
+    }
+    stacks.replaceChildren();
+    const info = move?.piles || play.piles;
+    if (info) {
+      const stock = el(stacks,'div','');
+      el(stock,'div',info.stock ? 'carta mini back back-red' : 'replay-empty');
+      el(stock,'small','','Monte · '+info.stock);
+      const discard = el(stacks,'div','');
+      if (info.top) replayCard(discard,info.top);
+      else el(discard,'div','replay-empty');
+      el(discard,'small','','Lixo · '+info.discard);
+    }
+    modal.querySelector('.floating-score')?.remove();
     field.replaceChildren();
     for (const side of [0,1]) {
       const active = side === play.side;
       const panel = el(field,'div',active?'moment-team active':'moment-team');
       const heading = el(panel,'div','moment-head',teamName(state,side));
+      if (info?.dead?.length) el(heading,'small','','Mortos · '+(info.dead[side]||0));
       el(heading,'b','',play.scores[side] + (active ? total : 0));
       if (!board[side].length) el(panel,'small','', 'Sem jogos na mesa');
       board[side].forEach((game,index)=>{
         const changed = active && move?.rows.find(r=>r.index===index);
-        const row = el(panel,'div',changed?'moment-meld changed':'moment-meld');
-        game.forEach((card,k) => {
-          const fresh = changed && changed.added.includes(k);
-          const node = el(row,'span', (fresh?'fresh ':'')+(/[♥♦]/.test(card)?'red':''),card);
-          if (fresh) node.style.animationDelay = k*28+'ms';
-        });
+        showReplayMeld(panel,game,categories[side][index],changed,speed);
       });
     }
     const row = field.querySelector('.changed');
-    if (row && field.scrollHeight > field.clientHeight) field.scrollTop = row.offsetTop - field.clientHeight/2;
+    if (row) {
+      row.scrollIntoView({block:'nearest',inline:'nearest'});
+      if (move.gain > 0 && !lite()) {
+        const rect = row.getBoundingClientRect();
+        const score = row.closest('.moment-team').querySelector('.moment-head b');
+        const target = score.getBoundingClientRect();
+        const x = rect.left+rect.width/2, y = rect.top+rect.height/2;
+        const points = el(modal,'div','floating-score','+'+move.gain);
+        Object.assign(points.style,{left:x+'px',top:y+'px'});
+        const timing = {delay:400/speed,duration:1200/speed,fill:'both'};
+        points.animate([
+          {transform:'translate(-50%,-20%) scale(.65)',opacity:0},
+          {transform:'translate(-50%,-70%) scale(1)',opacity:1,offset:.22},
+          {transform:'translate(-50%,-90%)',opacity:1,offset:.5},
+          {transform:'translate('+(target.left-x)+'px,'+(target.top-y)+'px) scale(.5)',opacity:0}
+        ],timing).finished.then(()=>points.remove(),()=>{});
+        score.animate([{color:'#4ade80',transform:'scale(1.2)'},{transform:'scale(1)'}],
+          {delay:1440/speed,duration:300/speed});
+      }
+    }
   }
-  modal.onclose = () => { clearTimeout(timer); modal.remove(); };
+  modal.onclose = () => {
+    clearTimeout(timer);
+    sound?.pause();
+    modal.remove();
+    if (activeReplay===modal) activeReplay=null;
+  };
   modal.showModal();
   draw(0,!lite());
+}
+
+function showReplayMeld(panel,game,kind,change,speed) {
+  const row = el(panel,'div',change?'moment-meld changed':'moment-meld');
+  const stack = kind==='asas';
+  const closed = kind && kind!=='simple' && !stack;
+  const cards = el(row,'div',stack?'replay-cards asas-stack':'replay-cards');
+  const animate = change && !lite();
+  const last = game.length-1;
+  const slots = closed ? last-1 : last;
+  row.style.setProperty('--spread',stack ? 1.12 : 1+slots*.36);
+  game.forEach((code,k)=>{
+    const fresh = change && change.added.includes(k);
+    if (stack && k<last) {
+      if (k<last-5) return;
+      const back = el(cards,'div','carta mini back '+(/b!?$/.test(code)?'back-blue':'back-red'));
+      back.style.setProperty('--stack-step',k-last+5);
+      return;
+    }
+    const card = replayCard(cards,code,fresh?'fresh':'');
+    if (stack) {
+      card.classList.add('asas-top');
+      card.style.setProperty('--stack-step',5);
+      if (animate) card.animate([{translate:'55% -18%',rotate:'14deg',opacity:0},{translate:'0 0',rotate:'0deg',opacity:1}],
+        {duration:460/speed,fill:'backwards',easing:'ease-out'});
+    } else if (closed && k===last) {
+      card.classList.add('canastra-fechada');
+      if (animate) card.animate([{rotate:'-90deg',translate:'20% -35%',opacity:0},{rotate:'4deg',opacity:1,offset:.8},{rotate:'0deg',translate:'0 0'}],
+        {delay:200/speed,duration:420/speed,fill:'backwards',easing:'ease-out'});
+    } else {
+      card.style.left='calc((100% - var(--rw)) * '+(k/Math.max(1,slots))+')';
+      if (fresh) card.style.animationDelay = k*20/speed+'ms';
+    }
+  });
+  if (stack) el(cards,'span','asas-stack-count',game.length+' cartas');
+  if (closed || stack) el(row,'span','meld-tag '+kind,kinds[kind]);
 }
 
 export function appendMoments(table, state) {
@@ -331,6 +459,7 @@ function clearBanner() {
 }
 export function resetMoments() {
   clearBanner();
+  activeReplay?.close();
   dialog?.remove();
   dialog = chartState = session = seen = null;
 }

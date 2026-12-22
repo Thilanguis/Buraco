@@ -1683,40 +1683,67 @@ body:has(#scoreSection[style*="display: flex"]) .friend-notice {
 .dom-axis.ahead { background:#ffffff09; border-radius:6px; }
 .dom-time { text-align:center; font-size:11px; color:#cbb4c7; margin:6px 0; }
 .dom-chart svg { background:linear-gradient(#ffcd7014, transparent 49%, transparent 51%, #ff66821a); }
-.moment-board { margin:10px 0; color:#fceede; font-size:12px; }
-.moment-caption { text-align:center; font-weight:700; color:#ffdb99; }
-.moment-team { background:#251e29; border:1px solid #ffffff12; border-radius:9px; padding:8px; margin-top:6px; }
-.moment-team.active { border-color:#b98950; }
-.moment-head { display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; }
-.moment-head b { color:#ffdf93; }
-.moment-meld { display:flex; flex-wrap:wrap; gap:2px; padding:4px 0; }
-.moment-meld span { font:700 13px/1.3 system-ui; color:#161320; background:#fff3eb; padding:4px; border-radius:4px; }
-.moment-meld .red { color:#a3203b; }
-.moment-meld .fresh { background:#ffda84; }
-@media (prefers-reduced-motion:no-preference) {
-  body:not(.game-performance-lite) .moment-meld .fresh { animation:moment-land .32s ease-out; }
+.moment-replay[open] {
+  --rw:clamp(43px,min(6vw,10vh),86px);
+  display:flex; flex-direction:column; align-items:center; gap:10px; margin:0; inset:0;
+  width:100%; height:100dvh; max-width:none; max-height:none; overflow:hidden;
+  padding: max(10px,env(safe-area-inset-top)) 3vw max(10px,env(safe-area-inset-bottom));
+  box-sizing:border-box; border:0; background-color:#130c19; color:#fff4dd; font-size:14px;
 }
-@keyframes moment-land { from { opacity:0; transform:translateY(9px) } }
+.moment-replay::backdrop { background:#08050c; }
+.replay-heading,.moment-head,.moment-controls,.replay-piles { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.replay-heading { width:min(100%,1040px); text-shadow:0 2px 4px black; color:#ffdc94; }
+.moment-board { display:flex; flex:1; min-height:0; width:100%; gap:10px; }
+.moment-team { flex:1; min-width:0; min-height:0; overflow:auto; background:#0e0812aa; border:1px solid #ffffff40; border-radius:12px; padding:0 10px 8px; }
+.moment-team.active { border-color:#f8c455; box-shadow:inset 0 0 18px #d297271a; }
+.moment-head { position:sticky; top:0; z-index:25; background:#180f19ef; padding:9px; margin:0 -10px 8px; font-weight:800; overflow-wrap:anywhere; }
+.moment-head small { margin-left:auto; color:#c9bcca; font-size:10px; white-space:nowrap; }
+.moment-head b { color:#ffda83; font-size:16px; }
+.moment-meld { display:inline-flex; flex-direction:column; align-items:center; vertical-align:top; margin:5px 10px 6px 3px; width:calc(var(--rw)*var(--spread)); max-width:calc(100% - 14px); scroll-margin-top:54px; }
+.moment-meld .meld-tag { margin:7px 0 0; white-space:nowrap; font-weight:700; }
+.moment-meld .asas-stack-count { white-space:nowrap; left:5px; padding:2px; }
+.replay-cards { position:relative; width:100%; height:calc(var(--rw)*1.48); }
+.moment-replay .carta.mini,.replay-empty { flex:none; margin:0; width:var(--rw); height:calc(var(--rw)*1.48); pointer-events:none; position:relative; }
+.moment-meld .replay-cards > .carta.mini { position:absolute; margin:0!important; }
+.moment-meld .replay-cards > .carta.mini.canastra-fechada { top:50%; left:50%; }
+.moment-meld .fresh { outline:2px solid #ffda65; box-shadow:0 0 12px #ffae3280; }
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.game-performance-lite) .moment-meld .fresh:not(.canastra-fechada,.asas-top) { animation:moment-land .32s ease-out backwards; }
+}
+@keyframes moment-land { from { opacity:0; transform:translateY(44px) rotate(-5deg) } }
+.replay-piles { text-align:center; gap:24px; }
+.replay-piles:empty { display:none; }
+.replay-piles small { display:block; font-size:11px; background:#100c18db; border-radius:10px; margin-top:4px; padding:3px 7px; }
+.replay-piles .carta.mini { margin:auto; }
+.replay-dock { width:min(100%,510px); background:#130d18f5; border:1px solid #8a6842; border-radius:16px; padding:10px; box-sizing:border-box; text-align:center; }
+.replay-dock input[type=range] { width:100%; accent-color:#ffd781; margin:4px 0; height:24px; padding:0; }
+.moment-caption { font-weight:800; color:#ffdb99; }
+.moment-breakdown { color:#eee1d9; font-size:12px; margin-top:4px; }
+.moment-replay button { font-size:12px; color:#ffead1; background:#372433; padding:10px 8px; border-radius:8px; border:1px solid #ffffff18; cursor:pointer; }
+.moment-replay .replay-heading button { width:auto; flex:none; padding-inline:18px; }
+.moment-controls button { flex:1; white-space:nowrap; }
+.moment-controls button:disabled { opacity:.45; }
+.moment-controls button:nth-child(2) { background:#ffda88; color:#231422; font-weight:bold; }
+@media (orientation:portrait) {
+  .moment-replay[open] { --rw:clamp(37px,4.7dvh,62px); }
+  .moment-replay .moment-meld { margin-block:3px; }
+  .moment-meld .meld-tag { margin-top:4px; }
+  .moment-board { flex-direction:column; }
+  .moment-team.active { flex:1.6; }
+  .moment-controls { gap:4px; }
+  .moment-replay button { font-size:11px; padding:10px 5px; }
+}
+@media (max-height:520px) {
+  .moment-replay[open] { gap:5px; padding-block:5px; }
+  .replay-piles { display:none; }
+  .replay-dock { padding:5px 10px; }
+  .moment-replay button { padding:6px; }
+  .replay-dock input[type=range] { height:18px; margin:2px 0; }
+}
 .dom-best { overflow-wrap:anywhere; }
 .dom-best button { font-size:12px; background:#54233d; color:#ffe4c4; padding:8px 16px; border:1px solid #b68854; border-radius:9px; }
 .dom-best small { display:block; margin:6px 0 12px; }
 .moment-swing { margin-top:10px; color:#ffda88; font-weight:700; }
-.dom-best dialog.moment-replay {
-  margin:auto; width:min(580px,95vw); max-height:94dvh; padding:14px; box-sizing:border-box;
-  border:1px solid #b88950; border-radius:16px; background:#160f1b; color:#ffdfa5;
-  font-size:14px; text-align:left; box-shadow:0 16px 60px #0009;
-}
-.moment-replay::backdrop { background:#07040be0; }
-.moment-replay .moment-head { align-items:center; }
-.moment-replay .moment-board { position:relative; max-height:max(90px,calc(94dvh - 205px)); overflow:auto; }
-.moment-replay .moment-breakdown { text-align:center; color:#eee1d9; font-size:12px; }
-.moment-replay .moment-controls button:disabled { opacity:.5; }
-.moment-replay .moment-controls button:nth-child(2) { background:#ffda88; color:#231422; }
-.moment-replay .moment-meld.changed { border-left:2px solid #ffda88; padding-left:4px; }
-.moment-replay .moment-caption { position:sticky; top:0; z-index:1; padding:9px 0; background:#160f1b; }
-.moment-replay .moment-meld span { padding:7px 4px; min-width:22px; text-align:center; font-size:15px; }
-.moment-replay .moment-controls { display:flex; gap:4px; }
-.moment-replay .moment-controls button { flex:1; padding:10px 2px; font-size:11px; color:#e3cede; background:#302535; border:0; }
 .dom-strip { display:flex; margin:14px 0; padding-right:12px; }
 .dom-strip span { box-sizing:border-box; flex:0 1 40px; min-width:0; margin-right:-12px; background:#eee5e1; color:#1b1624; border:1px solid #887988; border-radius:5px; height:51px; font:bold 13px/1 system-ui; text-align:left; padding:4px 2px; }
 .dom-strip span { white-space:pre; padding:3px 1px; }

@@ -36,6 +36,7 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {}) });
   for (const [width, height, touch] of [[3759, 1850, false], [1440, 1000, false], [1024, 768, true], [768, 1024, true], [390, 844, true], [844, 390, true]]) {
+    if (process.env.DOM_PORTRAIT_ONLY === '1' && width > height) continue;
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
     await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
     const page = await context.newPage();
@@ -107,6 +108,11 @@ try {
     assert.equal(await page.locator('.dom-steal-flight').count(), 0);
     await page.evaluate(async () => {
       const moments = await import('/js/game/domination-moments.js');
+      window.replaySounds = [];
+      moments.setReplayAudio(kind=>({
+        play:async()=>window.replaySounds.push(kind),
+        pause:()=>window.replaySounds.push('stop')
+      }));
       const cluster = document.createElement('div');
       cluster.className = 'title-score-cluster';
       document.querySelector('#teamPanel2 .meld-title').append(cluster);
@@ -151,7 +157,9 @@ try {
         for (const label of ['Biel','Limpa','Suja','Real','Ás-a-Ás']) assert.ok(contents.includes(label), contents);
         assert.equal(await dialog.locator('.dom-recap details details[open]').count(), 5);
         await dialog.getByText('Rever turno', {exact:false}).click();
-        const replay = dialog.locator('.moment-replay');
+        const replay = page.locator('.moment-replay');
+        await replay.getByRole('button',{name:'Velocidade de reprodução'}).click();
+        assert.equal(await replay.locator('.moment-controls button').last().innerText(),'2×');
         assert.match(await replay.locator('.moment-caption').textContent(), /Antes/);
         const pause = replay.getByText('Pausar',{exact:true});
         if (await pause.isVisible()) await pause.click();
@@ -160,21 +168,38 @@ try {
           await replay.getByText('Próxima ›').click();
           assert.ok((await replay.locator('.moment-caption').textContent()).includes(kind));
           assert.equal(await replay.locator('.fresh').count(),fresh);
+          const changed = replay.locator('.moment-meld.changed');
+          assert.equal(await changed.locator('.meld-tag').innerText(),kind);
+          if (kind==='Ás-a-Ás') {
+            assert.equal(await changed.locator('.asas-top').count(),1);
+            assert.equal(await changed.locator('.asas-stack-count').innerText(),'14 cartas');
+          } else {
+            assert.equal(await changed.locator('.canastra-fechada').count(),1);
+          }
+          if (width===390 && process.env.DOM_SHOTS && kind==='Limpa') {
+            await page.waitForTimeout(950);
+            await replay.screenshot({path:process.env.DOM_SHOTS+'/replay-limpa.png'});
+          }
           assert.deepEqual(await replay.locator('.moment-head b').allTextContents(),['320',String(total)]);
           assert.equal(await replay.evaluate(node=>node.scrollWidth>node.clientWidth),false);
         }
         assert.match(await replay.locator('.moment-breakdown').textContent(), /500 de bônus · Turno \+1125/);
+        assert.deepEqual(await page.evaluate(()=>window.replaySounds),['limpa','stop','real','stop','asas']);
         if (width===390 && process.env.DOM_SHOTS) {
           await page.waitForTimeout(800);
           await replay.screenshot({path:process.env.DOM_SHOTS+'/replay-turn.png'});
         }
         await replay.getByText('‹ Anterior').click();
+        assert.equal(await page.evaluate(()=>window.replaySounds.at(-1)),'stop');
         assert.equal(await replay.locator('.fresh').count(),6);
         const landed = await replay.locator('.fresh').first().elementHandle();
         await replay.getByText('Continuar',{exact:true}).click();
         await replay.getByText('Pausar',{exact:true}).click();
         assert.equal(await landed.evaluate(node=>node.isConnected),true);
-        await replay.getByText('Fechar',{exact:true}).click();
+        await replay.locator('input').press('Home');
+        assert.equal(await replay.locator('.fresh').count(),0);
+        await replay.getByText('Sair',{exact:true}).click();
+        assert.equal(await dialog.isVisible(),true);
         await dialog.locator('.dom-chart input').press('Home');
         assert.match(await dialog.locator('.dom-chart output').innerText(), /Turno 1 · Empate/);
         await dialog.locator('.dom-jump').first().click();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v377';
+const CACHE_NAME = 'buraco-v379';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',

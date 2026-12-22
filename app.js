@@ -142,7 +142,7 @@ import {
   dominationFeatureEnabled,
 } from './js/game/domination-friend.js';
 import { recordDominationLead, recordDominationSteal, takeDominationBonusCard } from './js/game/domination-friend.js';
-import { publicBoard, recordMoments, syncMoments, resetMoments, levels, controlLevel, appendClassicMoments } from './js/game/domination-moments.js';
+import { setReplayAudio, publicBoard, recordMoments, syncMoments, resetMoments, levels, controlLevel, appendClassicMoments } from './js/game/domination-moments.js';
 import { renderDominationFriend, appendDominationRecap, presentDominationFriend, playDominationFriendTimeline, createFriendNoticeTracker, showDominationFriendNotice, appendDominationMeldBadges } from './js/game/domination-friend-ui.js';
 import { opponentSeats, OPPONENT_SEAT_IDS, renderOpponentBacks } from './js/game/opponent-seats.js';
 import { cardFrontHTML, suitClass, deckFaceClass } from './js/game/card-face.js';
@@ -2045,6 +2045,17 @@ async function movePickedWildToSelectedMeld() {
   await commitState();
   showMessage('✅ Coringa reposicionado com sucesso.');
 }
+
+setReplayAudio(kind => {
+  if (!audioUnlocked || isSystemMuted()) return;
+  const source = kind
+    ? TABLE_CANASTRA_SFX[normalizeTableTheme(state?.tableTheme || document.body.dataset.tableTheme)]?.[kind] || CANASTRA_SFX[kind]
+    : DECK_MOVE_SFX[normalizeDeckTheme(state?.deckTheme || document.body.dataset.deckTheme)] || sfxCardMove;
+  if (!source) return;
+  const clip = source.cloneNode();
+  clip.volume = source.volume;
+  return clip;
+});
 
 function playCanastraSfx(kind) {
   if (!audioUnlocked || isSystemMuted()) return;
@@ -12827,6 +12838,9 @@ onSnapshot(gameRef, async (snap) => {
 
     document.getElementById('gameSection').style.display = 'none';
     document.getElementById('scoreSection').style.display = 'none';
+    // Release replay handlers that close over the finished match.
+    document.querySelector('#scoreSection .dom-recap')?.remove();
+    resetMoments();
     document.getElementById('surrenderSection').style.display = 'none';
     document.getElementById('bossResultSection').style.display = 'none';
     document.getElementById('bossHud').style.display = 'none';

@@ -63,9 +63,10 @@ export function previewFriendRewards(count, rules, score, owner = 'Dominador') {
       [16,810,'Lixo bloqueado',320,1130],[19,1935,partner.name+' +1125 pts · Ás-a-Ás · Roubo',320,2255,'assist'],
       [21,1560,'',695,2255],[23,1700,'',695,2395]];
     const diamonds = [...ranks,'A'].map(rank=>rank+'♦');
-    stats.bestTurn = { actor:partner.name, turn:19, gain:1125, scores:[320,1130], side:1, cardPoints:125,
+    stats.bestTurn = { actor:partner.name, turn:19, gain:1125, piles:{stock:18,discard:6,top:'7♣',dead:[1,1]}, scores:[320,1130], side:1, cardPoints:125,
       board:[[['3♣','4♣','5♣','6♣','7♣','8♣','9♣'],['8♥','9♥','10♥','J♥'],['5♠','6♠','7♠','8♠','9♠']],
         demo.teams[1].melds.slice(0,3).map(m=>m.map(c=>c.rank+c.suit))],
+      categories:[['limpa','simple','simple'],['limpa','limpa','real']],
       moves:[
         {gain:245,cardPoints:45,rows:[{index:3,kind:'limpa',faces:diamonds.slice(2,9),added:[0,1,2,3,4,5,6]}]},
         {gain:365,cardPoints:65,rows:[{index:3,kind:'real',faces:diamonds.slice(0,13),added:[0,1,9,10,11,12]}]},

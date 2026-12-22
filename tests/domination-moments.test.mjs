@@ -77,6 +77,24 @@ test('duas extensões da amiga no mesmo turno acumulam sem repetir bônus',()=>{
   assert.deepEqual(state.domRecap.timeline.at(-1),[9,280,'Bruna +220 pts',0,280,'assist']);
 });
 
+test('fim conserva só o melhor turno, baralho e beijo sem copiar o Monte ou a mão',()=>{
+  const s = fixture();
+  s.stock = [{id:'hidden-stock'}];
+  s.players[0].hand = [{id:'hidden-hand'}];
+  s.discard = [{rank:'J',suit:'♣',back:'blue'}];
+  const before = publicBoard(s);
+  s.teams[1].melds[0].push({...cards[6],back:'blue',domStolen:true});
+  s.lastAction = {id:'last',type:'meldExtend'};
+  s.finished = true;
+  recordMoments(s,before,score);
+  assert.equal(s.domRecap.openTurn,undefined);
+  const run = s.domRecap.bestTurn;
+  assert.equal(run.piles.top,'J♣b');
+  assert.equal(run.piles.stock,1);
+  assert.equal(run.moves[0].rows[0].faces.at(-1),'9♥b!');
+  assert.doesNotMatch(JSON.stringify(run),/hidden/);
+});
+
 test('entrada inclui apenas as convidadas da chamada, sem repetir na apresentação',()=>{
   const s = fixture();
   const before = publicBoard(s);
