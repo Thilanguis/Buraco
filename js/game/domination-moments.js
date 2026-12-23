@@ -1,5 +1,5 @@
 import {cardFrontHTML, deckFaceClass, suitClass} from './card-face.js';
-import { classifyMeldForUi } from './played-meld.js';
+import { el, kinds, meldKind, teamName, recordTableMelds, appendTableRecap } from './table-recap.js';
 
 export const levels = ['Equilibrado', 'Pressão', 'Controle', 'Dominação', 'Controle Absoluto', 'Humilhação Total', 'Falência'];
 export function controlLevel(lead) {
@@ -24,35 +24,76 @@ function piles(state) {
 
 // Only public melds are copied. The old board is transient, never written to the room.
 export function publicBoard(state, immutableSource = false) {
-  return { piles:piles(state), turn:state.turnNumber, actor:state.currentPlayer, action:state.lastAction?.id,
+  return { battle:state.boss && {
+      hp:state.boss.hp, round:state.boss.roundNumber, phase:state.boss.phase,
+      events:new Set((state.boss.eventLog || []).map(e=>e.actionId))
+    }, piles:piles(state), turn:state.turnNumber, actor:state.currentPlayer, action:state.lastAction?.id,
     teams:state.teams.map(t => immutableSource ? t.melds.slice() : t.melds.map(m => m.map(c => ({...c})))) };
 }
 
 const labels = { friendCall:'Entrada das amigas', dominationDecree:'Lixo bloqueado', stealCard:'Roubo', asas:'Ás-a-Ás' };
 const face = c => c.joker ? '★' : c.rank + c.suit;
-const encodeCard = c => face(c) + (c.back==='blue'?'b':'') + (c.domStolen?'!':'');
+export const encodeCard = c => face(c) + (c.back==='blue'?'b':'') +
+  (!c.domStolen ? '' : c.domStealSource==='vision' ? '!v' : ['friend','bonus'].includes(c.domStealSource) ? '!c' : '!');
 function replayCard(parent,code,extra='') {
-  const match = /^(★|(?:[2-9]|10|[JQKA])[♥♦♣♠])(b?)(!?)$/.exec(code);
+  const match = /^(★|(?:[2-9]|10|[JQKA])[♥♦♣♠])(b?)(![vc]?)?$/.exec(code);
   if (!match) return el(parent,'div','', '—');
   const [,value,blue,stolen] = match;
   const card = {joker:value==='★',rank:value.slice(0,-1),suit:value.at(-1),back:blue?'blue':'red',domStolen:!!stolen};
+  card.domStealSource = stolen==='!v' ? 'vision' : stolen==='!c' ? 'bonus' : undefined;
   const node = el(parent,'div','carta mini '+deckFaceClass(card)+' '+suitClass(card)+' '+extra);
   node.innerHTML = cardFrontHTML(card);
   return node;
 }
-const teamName = (state, side) => state.players.filter(p => p.teamId === side).map(p => p.name).join(' + ') || state.players[side].name;
+// A single play can hit a subordinate and transfer part of the damage to the boss.
+// Exclude the final strike, which is resolved separately even in the same commit.
+function meldDamage(events) {
+  let damage = 0, auxiliary = 0;
+  for (const e of events) {
+    if (e.type === 'daggerTransfer') damage += e.amount;
+    if (e.type !== 'bossDamage') continue;
+    if (e.targetId && e.targetId !== 'boss') auxiliary += e.appliedDamage;
+    else damage += e.appliedDamage;
+  }
+  return {damage,auxiliary};
+}
+function damageText({damage,auxiliary}) {
+  return damage+' de dano ao chefe'+(auxiliary ? ' · '+auxiliary+' em auxiliares' : '');
+}
+
+function recordBattle(stats,state,before,events,hit) {
+  const boss = state.boss;
+  const initial = before.battle;
+  const history = stats.timeline ||= [[before.turn,initial.hp,'',initial.round,initial.phase]];
+  const tags = [];
+  if (events.some(e=>e.type==='bossDamage')) {
+    const actor = state.players[before.actor]?.name;
+    if (actor) tags.push(actor+' · '+damageText(hit));
+  }
+  if (events.some(e=>e.reborn)) tags.push('Renascimento');
+  if (events.some(e=>e.type==='finalStrike')) tags.push('Ataque final');
+  if (state.lastAction.type==='bossReinforcement') tags.push('Reforço');
+  if (boss.phase!==initial.phase) tags.push('Fase '+boss.phase);
+  if (boss.hp!==initial.hp || boss.roundNumber!==initial.round || tags.length || state.finished) {
+    history.push([before.turn,boss.hp,tags.join(' · '),boss.roundNumber,boss.phase]);
+  }
+}
 
 export function recordMoments(state, before, score) {
   const stats = state.domRecap || state.tableMoments;
   const a = state.lastAction;
   if (!stats || !before || !a?.id || a.type === 'undoMove' || a.id === before.action || a.id === stats.lastMoment) return;
   stats.lastMoment = a.id;
+  // The laboratory can play for another seat without passing the turn.
+  if (a.type === 'debugMeld' && Number.isInteger(a.playerId)) before = {...before,actor:a.playerId};
   const points = melds => score({melds}).total;
   const start = before.teams.map(points);
   const end = state.teams.map(t => points(t.melds));
   const from = start[1] - start[0];
   const lead = end[1] - end[0];
 
+  const events = state.boss ? (state.boss.eventLog || []).filter(e=>e.actionId && !before.battle.events.has(e.actionId)) : [];
+  const hit = state.boss && meldDamage(events);
   const steps = a.friendResult?.steps || [];
   const friend = a.friendResult?.name;
   let marker = labels[a.type] || '';
@@ -64,13 +105,15 @@ export function recordMoments(state, before, score) {
   const key = friend ? 'friend:' + (a.friendResult.turnId || a.id) : before.turn + ':' + before.actor;
   function record(side, changes, type) {
     if (!changes.length) return;
+    recordTableMelds(state,before,side,changes);
     let run = stats.openTurn;
     if (run?.key !== key || run.side !== side) {
       if (run && run.gain > (stats.bestTurn?.gain || 0)) stats.bestTurn = run;
       const actor = state.players[before.actor ?? a.playerId];
       run = stats.openTurn = {key, side, turn:before.turn, actor:friend || (actor?.teamId === side ? actor.name : teamName(state,side)),
         scores:start, piles:before.piles, board:before.teams.map(team => team.map(m => m.map(encodeCard))),
-        categories:before.teams.map(team=>team.map(m=>classifyMeldForUi(m).kind)), moves:[], gain:0, cardPoints:0};
+        ...(state.boss ? {hp:before.battle.hp,damage:0,auxiliary:0} : {}),
+        categories:before.teams.map(team=>team.map(m=>meldKind(state,m))), moves:[], gain:0, cardPoints:0};
     }
     const previous = changes.map(({index}) => before.teams[side][index] || []);
     const prior = score({melds:previous});
@@ -79,12 +122,18 @@ export function recordMoments(state, before, score) {
     const cardPoints = (next.meldPoints ?? gain) - (prior.meldPoints ?? 0);
     const rows = changes.map(({index,meld},i) => {
       const ids = new Set(previous[i].map(c=>c.id));
-      const kind = classifyMeldForUi(meld).kind;
-      if (kind === 'asas' && classifyMeldForUi(previous[i]).kind !== kind)
+      const kind = meldKind(state,meld);
+      const oldKind = meldKind(state,previous[i]);
+      if (kind === 'asas' && oldKind !== kind)
         marker = marker ? marker + ' · Ás-a-Ás' : 'Ás-a-Ás';
-      return {index,kind,award:kind!=='simple' && kind!==classifyMeldForUi(previous[i]).kind && next.total>prior.total,faces:meld.map(encodeCard),added:meld.flatMap((c,k)=>ids.has(c.id)?[]:[k])};
+      return {index,kind,award:kind!=='simple' && kind!==oldKind && score({melds:[meld]}).total>score({melds:[previous[i]]}).total,faces:meld.map(encodeCard),added:meld.flatMap((c,k)=>ids.has(c.id)?[]:[k])};
     });
     run.moves.push({rows,gain,cardPoints,type,piles:friend ? before.piles : piles(state)});
+    if (state.boss) {
+      run.damage += hit.damage;
+      run.auxiliary += hit.auxiliary;
+      Object.assign(run.moves.at(-1), {...hit,hp:state.boss.hp});
+    }
     run.gain += gain;
     run.cardPoints += cardPoints;
   }
@@ -98,7 +147,7 @@ export function recordMoments(state, before, score) {
       const changes = [];
       team.melds.forEach((meld,index)=>{
         const base = before.teams[side][index];
-        if (!base || base.length !== meld.length || meld.some((c,k)=>c.id !== base[k].id || face(c)!==face(base[k])))
+        if (!base || base.length !== meld.length || meld.some((c,k)=>c.id !== base[k].id || face(c)!==face(base[k]) || !!c.forceNatural!==!!base[k].forceNatural || !!c.forceWild!==!!base[k].forceWild))
           changes.push({index,meld});
       });
       record(side,changes,a.type);
@@ -108,6 +157,10 @@ export function recordMoments(state, before, score) {
     const best = highestTurn(stats);
     if (best) stats.bestTurn = best;
     delete stats.openTurn;
+  }
+  if (state.boss) {
+    recordBattle(stats,state,before,events,hit);
+    return;
   }
   // Legacy entries contain just the turn, margin and event.
   const history = stats.timeline ||= [[before.turn,from,'',...start]];
@@ -129,13 +182,6 @@ export function recordMoments(state, before, score) {
   if (state.domRecap && lead !== from) stats.control = { id:a.id, from, lead };
 }
 
-function el(parent, tag, cls, text) {
-  const node = document.createElement(tag);
-  node.className = cls;
-  if (text != null) node.textContent = text;
-  parent.append(node);
-  return node;
-}
 const lite = () => document.body.classList.contains('game-performance-lite') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function graph(parent, state) {
@@ -144,29 +190,30 @@ function graph(parent, state) {
   if (!data.length) return el(parent,'p','', 'A evolução aparece após a primeira jogada confirmada.');
   const box = el(parent,'div','dom-chart');
   box.dataset.moment = stats.lastMoment || '';
-  const names = [teamName(state,0), teamName(state,1)];
+  const battle = state.boss;
+  const names = battle ? [state.teams[1].name,'Vida do chefe'] : [teamName(state,0), teamName(state,1)];
   const top = el(box,'div','dom-axis');
   const colors = {arrival:'#d6a2ff',assist:'#58ebce'};
   const max = Math.max(100,...data.map(p => Math.abs(p[1])));
   const x = i => 6 + i * 308 / Math.max(1,data.length - 1);
-  const y = value => 59 - value * 49 / max;
+  const y = battle ? hp => 108 - hp * 98 / Math.max(max,battle.maxHp || 0) : value => 59 - value * 49 / max;
   const path = data.map((p,i) => (i ? 'L':'M') + x(i) + ' ' + y(p[1])).join('');
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 320 118');
   svg.setAttribute('aria-hidden','true');
   const id = 'lead' + (++chartId);
   svg.innerHTML = `<defs><linearGradient id="${id}" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(1 118)"><stop offset=".5" stop-color="#ffcf77"/><stop offset=".5" stop-color="#ff778c"/></linearGradient></defs>
-    <path d="M6 59H314" stroke="#927f8a" stroke-dasharray="3 4"/>
-    <path d="${path}" fill="none" stroke="url(#${id})" stroke-width="2.3" stroke-linejoin="round"/>
-    ${data.map((p,i) => p[2] && (!state.tableMoments || p[2].includes('Ás-a-Ás')) ? `<circle cx="${x(i)}" cy="${y(p[1])}" r="${p[5]?3.6:2.8}" fill="${colors[p[5]] || '#fff'}" stroke="#211525"/>` : '').join('')}
+    ${battle ? '' : '<path d="M6 59H314" stroke="#927f8a" stroke-dasharray="3 4"/>'}
+    <path d="${path}" fill="none" stroke="${battle ? '#ffcf77' : `url(#${id})`}" stroke-width="2.3" stroke-linejoin="round"/>
+    ${data.map((p,i) => p[2] && (battle ? /Renascimento|Ataque final|Reforço|Fase /.test(p[2]) : !state.tableMoments || p[2].includes('Ás-a-Ás')) ? `<circle cx="${x(i)}" cy="${y(p[1])}" r="${p[5]?3.6:2.8}" fill="${colors[p[5]] || '#fff'}" stroke="#211525"/>` : '').join('')}
     <line y1="4" y2="114" stroke="#fff" opacity=".4"/><circle r="4.5" fill="#231320" stroke="white" stroke-width="2"/>`;
   box.append(svg);
   const bottom = el(box,'div','dom-axis lower');
   const scores = [bottom,top].map((axis,side) => {
-    el(axis,'span','',(side ? '↑ ' : '↓ ') + names[side]);
+    el(axis,'span','',(battle ? '' : side ? '↑ ' : '↓ ') + names[side]);
     return el(axis,'strong','');
   });
-  const legend = el(box,'div','dom-time','Pontos na mesa');
+  const legend = el(box,'div','dom-time',battle?'Vida restante ao longo da batalha':'Pontos na mesa');
   for (const [tag,title] of [['arrival','Entrada'],['assist','Ajuda']]) {
     const indices = data.flatMap((p,i) => p[5] === tag ? [i] : []);
     if (!indices.length) continue;
@@ -187,16 +234,22 @@ function graph(parent, state) {
   const update = () => {
     const i = Number(slider.value);
     const [turn,lead,event] = data[i];
-    scores.forEach((node,side) => {
-      const value = data[i][3+side];
-      node.textContent = Number.isFinite(value) ? value + ' pts' : '';
-    });
     const line = svg.querySelector('line');
     line.setAttribute('x1',x(i)); line.setAttribute('x2',x(i));
     svg.lastElementChild.setAttribute('cx',x(i)); svg.lastElementChild.setAttribute('cy',y(lead));
-    top.classList.toggle('ahead', lead > 0);
-    bottom.classList.toggle('ahead', lead < 0);
-    readout.textContent = (turn ? 'Turno ' + turn : 'Jogada ' + (i+1)) + ' · ' + (lead ? names[lead > 0 ? 1 : 0] + ' +' + Math.abs(lead) + ' pts' : 'Empate') + (event ? ' · ' + event : '');
+    if (battle) {
+      scores[1].textContent = lead + ' / ' + battle.maxHp + ' HP';
+      scores[0].textContent = 'Fase ' + data[i][4];
+      readout.textContent = 'Rodada '+data[i][3] + (event ? ' · '+event : '');
+    } else {
+      scores.forEach((node,side) => {
+        const value = data[i][3+side];
+        node.textContent = Number.isFinite(value) ? value + ' pts' : '';
+      });
+      top.classList.toggle('ahead', lead > 0);
+      bottom.classList.toggle('ahead', lead < 0);
+      readout.textContent = (turn ? 'Turno ' + turn : 'Jogada ' + (i+1)) + ' · ' + (lead ? names[lead > 0 ? 1 : 0] + ' +' + Math.abs(lead) + ' pts' : 'Empate') + (event ? ' · ' + event : '');
+    }
     slider.setAttribute('aria-valuetext', [top.textContent,bottom.textContent,readout.textContent].join(' · '));
   };
   slider.oninput = update;
@@ -212,10 +265,9 @@ let chartId = 0;
 export function appendClassicMoments(board,state) {
   if (!board) return;
   board.querySelector('.classic-moments')?.remove();
-  if (!state.tableMoments?.timeline?.length) return;
   const section = el(board,'details','dom-recap classic-moments');
-  el(section,'summary','', 'Momentos da partida');
-  appendMoments(section,state);
+  el(section,'summary','',state.boss ? 'Retrospectiva da batalha' : 'Retrospectiva da partida');
+  appendTableRecap(section,state,appendMoments);
 }
 
 export function highestTurn(stats) {
@@ -223,7 +275,6 @@ export function highestTurn(stats) {
   return run && run.gain > (stats.bestTurn?.gain || 0) ? run : stats?.bestTurn;
 }
 
-const kinds = {simple:'Jogo', suja:'Suja', limpa:'Limpa', real:'Real', asas:'Ás-a-Ás'};
 let activeReplay, audioSource;
 export function setReplayAudio(source) { audioSource = source; }
 
@@ -329,7 +380,11 @@ function replayTable(parent,state,play,kind) {
     }
     modal.querySelector('.floating-score')?.remove();
     field.replaceChildren();
-    for (const side of [0,1]) {
+    if (state.boss) {
+      const hp = move?.hp ?? play.hp;
+      detail.textContent = (move ? damageText(move)+' · ' : '') + 'Chefe · '+hp+' HP';
+    }
+    for (const side of (state.boss ? [0] : [0,1])) {
       const active = side === play.side;
       const panel = el(field,'div',active?'moment-team active':'moment-team');
       const heading = el(panel,'div','moment-head',teamName(state,side));
@@ -386,7 +441,7 @@ function showReplayMeld(panel,game,kind,change,speed) {
     const fresh = change && change.added.includes(k);
     if (stack && k<last) {
       if (k<last-5) return;
-      const back = el(cards,'div','carta mini back '+(/b!?$/.test(code)?'back-blue':'back-red'));
+      const back = el(cards,'div','carta mini back '+(/b(![vc]?)?$/.test(code)?'back-blue':'back-red'));
       back.style.setProperty('--stack-step',k-last+5);
       return;
     }
@@ -414,14 +469,15 @@ export function appendMoments(table, state) {
   const play = highestTurn(stats) || stats?.bestPlay;
   if (play) {
     const box = el(table,'div','dom-best');
-    el(box,'strong','', (play.moves ? 'Turno de maior pontuação' : 'Jogada anterior') + ' · +' + play.gain + ' pts');
+    el(box,'strong','', (play.moves ? (state.boss ? 'Melhor turno em pontos de mesa' : 'Turno de maior pontuação') : 'Jogada anterior') + ' · +' + play.gain + ' pts');
     const kind = play.moves ? play.moves.length + (play.moves.length === 1 ? ' jogada' : ' jogadas') : kinds[play.kind];
     el(box,'div','',play.actor + (play.turn ? ' · Turno ' + play.turn : '') + ' · ' + kind);
     if (play.board) {
       const bonus = play.gain - play.cardPoints;
       const margin = play.scores[play.side] - play.scores[1-play.side];
-      if (margin < 0 && margin + play.gain > 0) el(box,'div','moment-swing','Virada · '+(-margin)+' pts atrás → '+(margin+play.gain)+' pts à frente');
+      if (!state.boss && margin < 0 && margin + play.gain > 0) el(box,'div','moment-swing','Virada · '+(-margin)+' pts atrás → '+(margin+play.gain)+' pts à frente');
       el(box,'small','', '+' + play.cardPoints + ' das cartas' + (bonus ? ' · ' + (bonus>0?'+':'') + bonus + ' de bônus incremental' : ''));
+      if (state.boss) el(box,'div','moment-swing', damageText(play));
       const button = el(box,'button','', play.moves ? '↻ Rever turno' : '↻ Rever jogada');
       button.type = 'button';
       button.onclick = () => replayTable(box,state,play,kind);
@@ -445,7 +501,7 @@ export function appendMoments(table, state) {
     }
   if (stats?.timeline?.length) {
     const details = el(table,'details','dom-evolution');
-    el(details,'summary','', state.domRecap ? 'Evolução da Dominação' : 'Evolução do placar');
+    el(details,'summary','', state.domRecap ? 'Evolução da Dominação' : state.boss ? 'Evolução da batalha' : 'Evolução do placar');
     graph(details,state);
   }
 }

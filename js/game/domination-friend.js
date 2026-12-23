@@ -190,16 +190,20 @@ function canastraHighlight(state, index, kind, guest, added) {
   const actor = guest?.name || owner.name || 'Dominador';
   const partners = new Set();
   const stolen = [];
+  const sources = [];
   for (const card of meld) {
     if (!card) continue;
-    if (card.domStolen && (!added || added.some(c => c.id === card.id))) stolen.push(card.joker ? 'Joker' : card.rank + card.suit);
+    if (card.domStolen && (!added || added.some(c => c.id === card.id))) {
+      stolen.push(card.joker ? 'Joker' : card.rank + card.suit);
+      sources.push(card.domStealSource || 'unknown');
+    }
     // Older auxiliary cards have no reliable attribution.
     if (!card.domAlly && String(card.id).startsWith('friend_')) continue;
     if ((card.domAlly || null) !== (guest?.name || null)) partners.add(card.domAlly || owner.name || 'Dominador');
   }
   const encore = guest?.turnsRemaining === 1 && !!BONUS[kind];
   if (!partners.size && !stolen.length && !encore) return null;
-  return { actor, partners: [...partners], stolen, encore, kind, meldIndex: index, teamId: owner.teamId };
+  return { actor, partners: [...partners], stolen, sources, encore, kind, meldIndex: index, teamId: owner.teamId };
 }
 
 // Sample the same table scores as the HUD, only on a proposed synchronized state.
@@ -220,9 +224,14 @@ export function grantDominationFriendExtraTurn(state, playerId, oldKind, newKind
     if (meld?.length) {
       const closed = state.domRecap.closed ||= {};
       const previous = closed[meldIndex];
-      if (!previous || WEIGHT[previous.kind] < WEIGHT[newKind]) {
-        closed[meldIndex] = { actor: playerId === 'friend' ? friend.name : state.players[1].name,
-          kind: newKind, turn: state.turnNumber, anchor: meld.find(c => !c.joker && c.rank !== '2')?.id };
+      // A natural card stays in the same meld when a wildcard moves or a lower rank is added.
+      const same = previous?.anchor != null && meld.some(c => c.id === previous.anchor);
+      if (!previous || WEIGHT[previous.kind] < WEIGHT[newKind] || (previous.anchor != null && !same)) {
+        const stage = { actor: playerId === 'friend' ? friend.name : state.players[1].name,
+          kind: newKind, turn: state.turnNumber };
+        const anchor = same ? previous.anchor : meld.find(c => !c.joker && String(c.rank) !== '2')?.id;
+        const prior = same ? previous.stages || [{actor:previous.actor,kind:previous.kind,turn:previous.turn}] : [];
+        closed[meldIndex] = { ...stage, anchor, stages:[...prior,stage] };
       }
     }
   }
@@ -232,14 +241,15 @@ export function grantDominationFriendExtraTurn(state, playerId, oldKind, newKind
     const tiers = state.domRecap.tiers ||= {};
     if ((tiers[meldIndex] || 0) < WEIGHT[newKind]) {
       tiers[meldIndex] = WEIGHT[newKind];
+      const link = { meldIndex, anchor:state.domRecap.closed?.[meldIndex]?.anchor };
       if (highlight.stolen.length) {
         state.domRecap.perfect++;
-        (state.domRecap.finishes ||= []).push({ turn: state.turnNumber, actor: highlight.actor, kind: newKind, cards: highlight.stolen });
+        (state.domRecap.finishes ||= []).push({ ...link, turn: state.turnNumber, actor: highlight.actor, kind: newKind, cards: highlight.stolen, sources: highlight.sources });
       }
       if (highlight.partners.length) {
         state.domRecap.combos++;
         (state.domRecap.teamPlays ||= []).push({
-          turn: state.turnNumber, actor: highlight.actor, partners: highlight.partners, kind: newKind,
+          ...link, turn: state.turnNumber, actor: highlight.actor, partners: highlight.partners, kind: newKind,
         });
       }
     }
@@ -530,28 +540,30 @@ function chooseFriendDiscardPickup(state, friend, team, rules, farewell, checkUs
   return best.value > baseline + burden ? best : null;
 }
 
-export function recordDominationSteal(state, card, source, kind, trigger, recipient) {
+export function recordDominationSteal(state, card, source, kind, trigger, recipient, meldIndex) {
   card.domStolen = true;
+  card.domStealSource = source;
   const stats = state.domRecap;
   if (!stats) return;
   stats.steals = (stats.steals || 0) + 1;
   (stats.thefts ||= []).push({
     turn: state.turnNumber, card: card.joker ? 'Joker' : card.rank + card.suit,
-    source, kind, trigger, recipient
+    source, kind, trigger, recipient,
+    ...(Number.isInteger(meldIndex) ? {meldIndex, anchor:stats.closed?.[meldIndex]?.anchor} : {})
   });
 }
 
 // Recheck after every reward, even if all recipients animate together.
-export function takeDominationBonusCard(state, kind, trigger, recipient) {
+export function takeDominationBonusCard(state, kind, trigger, recipient, meldIndex) {
   const hand = state.players[0].hand;
   if (hand.length <= 1) return null;
   const [card] = hand.splice(Math.floor(Math.random() * hand.length), 1);
-  recordDominationSteal(state, card, recipient ? 'friend' : 'bonus', kind, trigger, recipient);
+  recordDominationSteal(state, card, recipient ? 'friend' : 'bonus', kind, trigger, recipient, meldIndex);
   card._isEndgameSteal = true;
   return card;
 }
 
-export function drawDominadorSharedBonus(state, count, kind, steps, rules, trigger) {
+export function drawDominadorSharedBonus(state, count, kind, steps, rules, trigger, meldIndex) {
   const owner = state.players[1];
   for (let i = 0; i < count; i++) {
     let recycledIndex = null;
@@ -571,7 +583,7 @@ export function drawDominadorSharedBonus(state, count, kind, steps, rules, trigg
     }
     const stolen = !state.stock.length;
     const card = stolen
-      ? takeDominationBonusCard(state, kind, trigger)
+      ? takeDominationBonusCard(state, kind, trigger, undefined, meldIndex)
       : state.stock.pop();
     if (!card) break;
     card._isEndgameSteal = stolen;
@@ -593,7 +605,7 @@ export function executeDominationFriendTurn(state, turnId, rules, { owner = 'loc
   if (!team) return null;
   const farewell = friend.turnsRemaining === 1 || isDominationFriendEndgame(state);
   const steps = [];
-  const draw = (count, kind = null, recipient = friend) => {
+  const draw = (count, kind = null, recipient = friend, meldIndex) => {
     const cards = [];
     for (let i = 0; i < count; i++) {
       let card = shared.stock.pop();
@@ -601,7 +613,7 @@ export function executeDominationFriendTurn(state, turnId, rules, { owner = 'loc
         if (!kind) break;
         if (shared.discard.length && chooseFriendDiscardPickup(state, recipient, team, rules,
           recipient.turnsRemaining === 1 || isDominationFriendEndgame(state), true)) break;
-        card = takeDominationBonusCard(state, kind, friend.name, recipient.name);
+        card = takeDominationBonusCard(state, kind, friend.name, recipient.name, meldIndex);
         if (!card) break;
       }
       recipient.hand.push(card);
@@ -670,11 +682,11 @@ export function executeDominationFriendTurn(state, turnId, rules, { owner = 'loc
       const previous = bonuses.get(chosen.meldIndex) || 0;
       const count = Math.max(0, BONUS[newKind] - previous);
       // The finisher claims the first available card.
-      draw(count, newKind);
+      draw(count, newKind, friend, chosen.meldIndex);
       for (const recipient of activeDominationFriends(state)) {
-        if (recipient.id !== friend.id) draw(count, newKind, recipient);
+        if (recipient.id !== friend.id) draw(count, newKind, recipient, chosen.meldIndex);
       }
-      drawDominadorSharedBonus(state, count, newKind, steps, rules, friend.name);
+      drawDominadorSharedBonus(state, count, newKind, steps, rules, friend.name, chosen.meldIndex);
       bonuses.set(chosen.meldIndex, Math.max(previous, BONUS[newKind]));
     }
   }

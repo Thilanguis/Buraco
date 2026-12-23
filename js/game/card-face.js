@@ -18,6 +18,15 @@ export function lunarCardAsset(card) {
   return suit && lunarRanks.has(String(card.rank)) ? `assets/lunar/${suit}-${card.rank}.webp` : '';
 }
 
+const visionSeal = { cls:'dom-kiss dom-vision', label:'Visão e Roubo' };
+const bonusSeal = { cls:'dom-kiss dom-bonus', label:'Roubo por canastra' };
+const legacySeal = { cls:'dom-kiss dom-untracked', label:'Origem não registrada' };
+export function stealSeal(source) {
+  if (source === 'vision') return visionSeal;
+  if (source === 'bonus' || source === 'friend') return bonusSeal;
+  return legacySeal;
+}
+
 export function cardFrontHTML(card) {
   if (!card) return '';
   // CSS activates the image only for this theme, including already-rendered faces.
@@ -26,7 +35,9 @@ export function cardFrontHTML(card) {
   // URLs in this custom property resolve relative to styles/lunar.css.
   const item = !card.castleItem?.consumed && ITEM_DEFINITIONS[card.castleItem?.type];
   const overlay = item ? `<img class="castle-item-overlay" src="${item.image}" alt="${item.label}" title="${item.label}" draggable="false">` : '';
-  const seal = card.domStolen ? '<span class="dom-kiss" role="img" aria-label="Carta roubada" title="Carta roubada"></span>' : '';
+  const mark = card.domStolen && stealSeal(card.domStealSource);
+  const label = mark === bonusSeal ? 'Bônus de canastra · Carta roubada da mão do adversário' : mark?.label;
+  const seal = mark ? `<span class="${mark.cls}" role="img" aria-label="${label}" title="${label}"></span>` : '';
   const art = (asset ? ['lunar', 'wwe', 'resident'].map(theme => `<span class="${theme}-card-art" data-card-art="${asset.split('/').pop().replace('.webp', '')}" aria-hidden="true" style="--${theme}-face: url('../${asset.replace('assets/lunar/', `assets/${theme}/`)}')"></span>`).join('') : '') + overlay + seal;
   if (card.joker) {
     return `${art}<div class="carta-canto top joker-label"><span class="card-rank">JOKER</span></div><div class="carta-meio joker-symbol">★</div><div class="carta-canto bottom joker-label"><span class="card-rank">JOKER</span></div>`;

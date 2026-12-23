@@ -655,7 +655,7 @@
             </select>
             <button type="button" id="previewFriendRewardsBtn" style="width:100%;background:#852046;margin-bottom:6px">Prévia da retrospectiva</button>
             <button type="button" id="previewStealBtn" style="width:100%;background:#852046;margin-bottom:6px">Prévia do roubo · Q♥ (temporária)</button>
-            <button type="button" onclick="debugMarkedCard()">+1 do Monte com beijo · Dominador</button>
+            <button type="button" onclick="debugMarkedCard()">+1 do Monte com selo da Visão · Dominador</button>
             <div style="display:flex;gap:6px">
               <button onclick="debugSetFriends(1)">Colocar 1 amiga</button>
               <button onclick="debugSetFriends(2)">Colocar 2 amigas</button>
@@ -992,7 +992,7 @@
                 id="powerBtn"
                 onclick="toggleStealMode()"
                 style="display: none; background: #a855f7; font-size: 10px; padding: 8px; font-weight: 900; box-shadow: 0 0 10px rgba(168, 85, 247, 0.6); border: 1px solid #d8b4fe; transition: all 0.3s">
-                👁️ ROUBAR MÃO
+                <i class="dom-kiss dom-vision" aria-hidden="true"></i> ROUBAR MÃO
               </button>
               <button id="endGameBtn" style="background: #333; font-size: 10px; padding: 8px">❌</button>
               <span id="bossSpecialSlot" class="boss-special-slot"></span>
@@ -1038,6 +1038,7 @@
               <blockquote id="bossFinalSpeech" class="boss-dialogue-presentation boss-final-dialogue"></blockquote>
             </div>
             <div id="bossResultStats" class="boss-result-stats"></div>
+            <div id="bossResultRecap"></div>
             <div class="boss-result-actions">
               <button id="bossRematchBtn" type="button">JOGAR NOVAMENTE</button>
               <button id="closeBossResultBtn" type="button">VOLTAR À MESA</button>

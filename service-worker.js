@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v379';
+const CACHE_NAME = 'buraco-v380';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',
@@ -61,6 +61,7 @@ const ASSETS = [
   './js/game/domination-dev-tools.js',
   './js/game/domination-friend-ui.js',
   './js/game/domination-moments.js',
+  './js/game/table-recap.js',
   './js/game/card-face.js',
   './js/game/domination-vision-hint.js',
   './js/game/domination-vision-alert.js',
@@ -264,7 +265,7 @@ self.addEventListener('fetch', (event) => {
       if (online.ok && online.status !== 206) cacheWrite = storeResponse(key, online.clone());
       return online;
     } catch (error) {
-      return (networkFirst && await readCached(key)) || unavailableResponse();
+      return (networkFirst && (await readCached(key))) || unavailableResponse();
     }
   })();
   // A resposta da navegação e dos módulos não depende da gravação no disco.

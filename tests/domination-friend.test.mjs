@@ -13,7 +13,53 @@ test('prévia completa mostra as quatro categorias, autoria e roubos de todos', 
   assert.deepEqual(Object.values(stats.closed).map(e => e.kind), ['limpa','limpa','real','asas','suja']);
   assert.deepEqual(stats.finishes.map(e => e.actor), ['Biel','Bruna','Nathalia']);
   assert.equal(stats.steals, 5);
-  assert.equal(stats.combos, 5);
+  assert.equal(stats.combos, 6);
+  assert.deepEqual(stats.closed[2].stages.map(e=>[e.turn,e.kind,e.actor]), [[13,'limpa','Biel'],[14,'real','Bruna']]);
+  assert.deepEqual(stats.closed[3].stages.map(e=>[e.turn,e.kind]), [[19,'limpa'],[19,'real'],[19,'asas']]);
+  assert.deepEqual(stats.finishes.map(e=>e.meldIndex),[0,2,3]);
+  assert.equal(stats.thefts.at(-1).anchor,stats.closed[3].anchor);
+  assert.equal(stats.peak,1935);
+  assert.equal(stats.recovery,375);
+  assert.deepEqual(stats.finishes.map(e=>e.sources),[['vision'],['friend'],['friend']]);
+});
+
+test('dois roubos perfeitos no mesmo jogo preservam a origem após inserir cartas à esquerda e recarregar',()=>{
+  const s=game();
+  s.domRecap={steals:0,perfect:0,combos:0};
+  const run = cards(['3','4','5','6','7','8','9']);
+  const other = cards(run.map(c=>c.rank),'♣','other');
+  s.teams[1].melds=[run,other];
+  recordDominationSteal(s,run.at(-1),'vision');
+  grantDominationFriendExtraTurn(s,1,'simple','limpa',0,null,[run.at(-1)]);
+  grantDominationFriendExtraTurn(s,1,'simple','limpa',1,null,other);
+  const saved=JSON.parse(JSON.stringify(s));
+  const extra=cards(['A','2','10','J','Q','K'],'♣','more');
+  recordDominationSteal(saved,extra.at(-1),'bonus','limpa');
+  saved.teams[1].melds[0]=[...extra.slice(0,2),...run,...extra.slice(2)];
+  for (let i=0;i<2;i++) grantDominationFriendExtraTurn(saved,1,'limpa','real',0,null,extra);
+  const {perfect,finishes,closed}=saved.domRecap;
+  assert.equal(perfect,2);
+  assert.deepEqual(finishes.map(e=>e.anchor),[run[0].id,run[0].id]);
+  assert.deepEqual(closed[0].stages.map(e=>e.kind),['limpa','real']);
+  assert.notEqual(closed[0].anchor,closed[1].anchor);
+  assert.equal(closed[1].stages.length,1);
+});
+
+test('cartas iguais mantêm selos independentes na mão, no transporte e no fechamento',()=>{
+  const s=game();
+  s.domRecap={steals:0,perfect:0,combos:0};
+  const pack = new Function('ensureCardId', 'ITEM_DEFINITIONS', appFunction('packCard') + ';return packCard;')(() => {}, {});
+  const a={id:'A1',rank:'A',suit:'♥'}, b={...a,id:'A2'};
+  recordDominationSteal(s,a,'vision');
+  recordDominationSteal(s,b,'bonus','limpa');
+  assert.match(cardFrontHTML(pack(a)),/dom-vision/);
+  assert.match(cardFrontHTML(pack(b)),/dom-bonus/);
+  assert.match(cardFrontHTML({ ...a, domStealSource:undefined }),/dom-untracked/);
+  s.teams[1].melds=[[a,...cards(['2','3','4','5','6','7','8','9','10','J','Q','K'],'♥'),b]];
+  grantDominationFriendExtraTurn(s,1,'real','asas',0,null,[b]);
+  assert.deepEqual(s.domRecap.finishes[0].sources,['bonus']);
+  assert.equal(s.domRecap.steals,2);
+  assert.equal(s.domRecap.perfect,1);
 });
 
 test('DevTools simula o fim com duas amigas, reservando a última carta', () => {
@@ -2755,9 +2801,39 @@ test('bônus sem Monte com Lixo inútil distingue beneficiária, autora e roubo 
     await playDominationFriendTimeline(view, event, { animate: async () => {}, render() {}, isActive: () => true });
     assert.deepEqual(view.players[0].hand, s.players[0].hand);
     const transferred = event.steps.flatMap(step => step.cards || []).filter(c => c.domStolen && c.id.startsWith('victim'));
+    assert.ok(transferred.every(c=>cardFrontHTML(c).includes('dom-bonus')));
     assert.equal(new Set(transferred.map(c => c.id)).size, available);
     assert.equal(executeDominationFriendTurn(s, event.turnId, rules), null);
   }
+});
+
+test('bônus misto da amiga anima o Monte de costas e o roubo com o mesmo selo da mão', async () => {
+  const state = twoFriends();
+  const friend = state.dominationFriends[0];
+  const stock = cards(['4'],'♣','stock')[0];
+  const stolen = cards(['A'],'♣','victim')[0];
+  state.dominationFriendShared.stock = [stock];
+  state.players[0].hand = [stolen];
+  const flights = [], messages = [];
+  const ctx = vm.createContext({
+    state, window:{gameSessionId:1}, myPlayerIndex:1, getDominationFriend,
+    document:{querySelector:()=>({id:'stock'}),getElementById:()=>null},
+    getRect:node=>node, opponentAnchorRect:id=>({id}), impactAtRect(){},
+    showMessage:message=>messages.push(message),
+    flyRectToRect:async (card,from,to,face)=>flights.push({card,from:from.id,face})
+  });
+  vm.runInContext('async '+appFunction('playRemoteAction'),ctx);
+  const bonus = {...stolen,_isEndgameSteal:true,domStealSource:'friend',domStolen:true};
+  await playDominationFriendTimeline(state,{friendId:friend.id,steps:[
+    {type:'drawStock',playerId:'friend',reason:'canastra',kind:'real',cards:[stock,bonus]}
+  ]},{animate:ctx.playRemoteAction,render(){},isActive:()=>true});
+  assert.deepEqual(flights.map(f=>[f.from,f.face]),[['stock','back'],[0,'front']]);
+  assert.match(messages[0],/1 carta do Monte/);
+  assert.match(messages[1],/roubou da mão/);
+  assert.match(cardFrontHTML(flights[1].card),/dom-bonus/);
+  assert.equal(cardFrontHTML(flights[1].card),cardFrontHTML(friend.hand.at(-1)));
+  await ctx.playRemoteAction({type:'dominatorBonus',playerId:1,drawnCards:[{...stolen,_isEndgameSteal:true}]});
+  assert.match(cardFrontHTML(flights.at(-1).card),/dom-bonus/);
 });
 
 test('Lixo aproveitável pela segunda amiga preserva a mão do Escravo para o bônus dela', () => {

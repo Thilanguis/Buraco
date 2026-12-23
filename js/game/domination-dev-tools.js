@@ -1,5 +1,7 @@
 import { FRIEND_NAMES, activeDominationFriends, dominationFriends, grantDominationFriendExtraTurn, grantDominationFriendSharedBonus, drawDominadorSharedBonus, dominationFeatureEnabled, queueDominationFriendTurn, executeDominationFriendTurn, recordDominationLead } from './domination-friend.js';
 
+import { encodeCard } from './domination-moments.js';
+
 // Local end-of-turn snapshot. Never touch the room, its timers or its history.
 export function previewFriendRewards(count, rules, score, owner = 'Dominador') {
   if (!['full', 1, 2, 3, 4].includes(count)) throw new RangeError('Escolha de 1 a 4 cartas.');
@@ -36,36 +38,50 @@ export function previewFriendRewards(count, rules, score, owner = 'Dominador') {
       meld.forEach((c, i) => {
         c.id += '_' + turn + '_' + i;
         c.joker = c.rank === 'Joker';
-        const contributor = turn === 14 && i === 1 ? partner.name : i === 0 ? (actor === owner ? author.name : owner) : actor;
+        const contributor = turn === 14 && i >= 2 && i <= 8 ? owner :
+          turn === 14 ? (i === 1 ? partner.name : actor) : i === 0 ? (actor === owner ? author.name : owner) : actor;
         if (contributor !== owner) c.domAlly = contributor;
       });
       const guest = demo.dominationFriends.find(f => f.name === actor);
       if (stolenIndex !== null) {
         const stolen = meld[stolenIndex];
         stolen.domStolen = true;
+        stolen.domStealSource = guest ? 'friend' : 'vision';
         stats.thefts.push({ card: stolen.rank + suit, ...(guest
-          ? { source: 'friend', recipient: actor, trigger: author.name, kind: 'limpa', turn: 12 }
+          ? { source: 'friend', recipient: actor, trigger: author.name, kind: 'limpa', turn: 12, meldIndex:1, anchor:stats.closed[1].anchor }
           : { source: 'vision', turn: 6 }) });
       }
-      demo.turnNumber = turn;
-      const prepared = rules.prepare(meld);
-      const index = demo.teams[1].melds.push(prepared) - 1;
-      grantDominationFriendExtraTurn(demo, guest ? 'friend' : 1, 'simple', rules.classify(prepared), index, guest?.id, [meld.at(-1)]);
+      const index = demo.teams[1].melds.length;
+      let oldKind = 'simple';
+      function play(at, player, cards, added) {
+        demo.turnNumber = at;
+        const prepared = rules.prepare(cards);
+        demo.teams[1].melds[index] = prepared;
+        const kind = rules.classify(prepared);
+        grantDominationFriendExtraTurn(demo, player ? 'friend' : 1, oldKind, kind, index, player?.id, added);
+        oldKind = kind;
+      }
+      if (turn === 14) play(13,null,meld.slice(2,9),meld.slice(2,9));
+      if (turn === 19) {
+        play(turn,guest,meld.slice(2,9),meld.slice(2,9));
+        play(turn,guest,meld.slice(0,13),[...meld.slice(0,2),...meld.slice(9,13)]);
+      }
+      play(turn,guest,meld,[meld.at(-1)]);
     }
-    stats.thefts.push({ source: 'bonus', trigger: partner.name, kind: 'asas', turn: 19, card: 'K♠' });
+    stats.thefts.push({ source: 'bonus', trigger: partner.name, kind: 'asas', turn: 19, card: 'K♠', meldIndex:3, anchor:stats.closed[3].anchor });
     stats.thefts.sort((a,b) => a.turn - b.turn);
     stats.steals = stats.thefts.length;
-    stats.peak = 1120;
-    stats.recovery = 480;
     stats.timeline = [[1,0,'',0,0],[3,-165,'',165,0],[6,-165,'Roubo',165,0],[8,80,'',165,245],
       [10,45,'',200,245],[10,45,'Entrada · '+author.name+' e '+partner.name,200,245,'arrival'],
-      [12,315,author.name+' +270 pts · Roubo',200,515,'assist'],[14,930,author.name+' +615 pts',200,1130,'assist'],
+      [12,315,author.name+' +270 pts · Roubo',200,515,'assist'],[13,560,'',200,760],[14,930,author.name+' +370 pts',200,1130,'assist'],
       [16,810,'Lixo bloqueado',320,1130],[19,1935,partner.name+' +1125 pts · Ás-a-Ás · Roubo',320,2255,'assist'],
       [21,1560,'',695,2255],[23,1700,'',695,2395]];
+    for (const [,lead] of stats.timeline) recordDominationLead(demo, team => ({ total:team.id ? lead : 0 }));
     const diamonds = [...ranks,'A'].map(rank=>rank+'♦');
+    diamonds[13] += '!c';
     stats.bestTurn = { actor:partner.name, turn:19, gain:1125, piles:{stock:18,discard:6,top:'7♣',dead:[1,1]}, scores:[320,1130], side:1, cardPoints:125,
       board:[[['3♣','4♣','5♣','6♣','7♣','8♣','9♣'],['8♥','9♥','10♥','J♥'],['5♠','6♠','7♠','8♠','9♠']],
-        demo.teams[1].melds.slice(0,3).map(m=>m.map(c=>c.rank+c.suit))],
+        demo.teams[1].melds.slice(0,3).map(m=>m.map(encodeCard))],
       categories:[['limpa','simple','simple'],['limpa','limpa','real']],
       moves:[
         {gain:245,cardPoints:45,rows:[{index:3,kind:'limpa',faces:diamonds.slice(2,9),added:[0,1,2,3,4,5,6]}]},
@@ -143,7 +159,10 @@ export function debugFriendMeld(state, friendId, meld, rules, scenario = 'solo')
     const actor = contributors[Math.floor(i * contributors.length / cards.length)];
     if (actor) card.domAlly = actor.name;
   });
-  if (scenario.endsWith('-stolen') && cards.length) cards[0].domStolen = true;
+  if (scenario.endsWith('-stolen') && cards.length) {
+    cards[0].domStolen = true;
+    cards[0].domStealSource = cards[0].domAlly ? 'friend' : 'vision';
+  }
   const meldIndex = team.melds.push(cards) - 1;
   const kind = rules.classify(meld);
   grantDominationFriendExtraTurn(state, friendId ? 'friend' : 1, 'simple', kind, meldIndex, friendId);
@@ -151,7 +170,7 @@ export function debugFriendMeld(state, friendId, meld, rules, scenario = 'solo')
   let friendBonus = null;
   if (dominationFeatureEnabled(state, 'plus') && ['limpa', 'real', 'asas'].includes(kind)) {
     friendBonus = grantDominationFriendSharedBonus(state, 1, kind, 1, meldIndex);
-    drawDominadorSharedBonus(state, 1, kind, steps, rules);
+    drawDominadorSharedBonus(state, 1, kind, steps, rules, undefined, meldIndex);
     // The live reward handler must see the bonus already granted by DevTools.
     // Persist the same-turn guard with the match so reload cannot draw twice.
     (state.dominationTurnTracking ||= {})[`${team.id}:${meldIndex}`] = {

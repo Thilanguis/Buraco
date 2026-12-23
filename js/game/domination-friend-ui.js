@@ -1,6 +1,7 @@
 import { dominationFriends, activeDominationFriends, getDominationFriend, remainingFriendCalls, canCallDominationFriend, isDominationFriendTurn, isDominationFriendEndgame, FRIEND_NAMES, FRIEND_PRESENTATION_TIMING } from './domination-friend.js';
 import { OPPONENT_SEAT_IDS, renderOpponentBacks } from './opponent-seats.js';
-import { cardFrontHTML, suitClass, deckFaceClass } from './card-face.js';
+import { cardFrontHTML, suitClass, deckFaceClass, stealSeal } from './card-face.js';
+import { categoryGrid } from './table-recap.js';
 import { appendMoments } from './domination-moments.js';
 
 // The wheel only presents the already persisted result; it never rolls again.
@@ -524,10 +525,11 @@ export async function playDominationFriendTimeline(view, result, { animate, rend
     if (step.type === 'drawStock' || step.type === 'friendSteal') {
       // Show the exact auxiliary purchase one card at a time, including each
       // canastra bonus; the hand/stock counters advance with the actual flights.
+      const stockTotal = step.cards.filter(c => !c._isEndgameSteal).length;
       for (const [drawIndex, card] of step.cards.entries()) {
         if (pace && drawIndex > 0) await pace('card');
         if (!isActive()) return;
-        await animate({ ...step, cards: [card], drawIndex, drawTotal: step.cards.length });
+        await animate({ ...step, cards: [card], drawIndex, drawTotal: step.cards.length, stockTotal });
         if (!isActive()) return;
         if (card._isEndgameSteal) view.players[0].hand = view.players[0].hand.filter(entry => entry.id !== card.id);
         else shared.stock = shared.stock.filter((entry) => entry.id !== card.id);
@@ -565,17 +567,21 @@ export async function playDominationFriendTimeline(view, result, { animate, rend
   }
 }
 
-export function appendDominationMeldBadges(meta, meld, ownerName, fallback) {
-  const stolen = [];
+export function appendDominationMeldBadges(meta, meld, ownerName, fallback, victimName) {
+  const stolen = new Map();
   const allies = new Set();
   let owner = false;
   for (const card of meld) {
     if (!card) continue;
-    if (card.domStolen) stolen.push(card.joker ? 'Joker' : card.rank + card.suit);
+    if (card.domStolen) {
+      const seal = stealSeal(card.domStealSource);
+      if (!stolen.has(seal)) stolen.set(seal, []);
+      stolen.get(seal).push(card.joker ? 'Joker' : card.rank + card.suit);
+    }
     if (card.domAlly) allies.add(card.domAlly);
     else if (!String(card.id).startsWith('friend_')) owner = true;
   }
-  function badge(icon, description) {
+  function badge(icon, description, seal) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'dom-meld-info';
@@ -583,7 +589,7 @@ export function appendDominationMeldBadges(meta, meld, ownerName, fallback) {
     button.setAttribute('aria-label', description);
     const symbol = document.createElement('span');
     if (icon) symbol.textContent = icon;
-    else symbol.className = 'dom-kiss';
+    else symbol.className = seal.cls;
     button.append(symbol);
     const tip = document.createElement('span');
     tip.className = 'dom-meld-detail';
@@ -602,7 +608,13 @@ export function appendDominationMeldBadges(meta, meld, ownerName, fallback) {
     };
     meta.append(button, tip);
   }
-  if (stolen.length) badge('', (stolen.length === 1 ? 'Carta roubada · ' : 'Cartas roubadas · ') + stolen.join(', '));
+  for (const [seal, cards] of stolen) {
+    const label = seal === stealSeal() ? (cards.length === 1 ? 'Carta roubada' : 'Cartas roubadas') : seal.label;
+    const origin = seal === stealSeal('bonus')
+      ? 'Bônus de canastra · Roubo da mão ' + (victimName ? 'de ' + victimName : 'do adversário')
+      : label;
+    badge('', origin + ' · ' + cards.join(', '), seal);
+  }
   if (allies.size) {
     const participants = [...allies];
     if (owner) participants.unshift(ownerName || 'Dominador');
@@ -642,47 +654,51 @@ export function appendDominationRecap(board, state, classify, { preview = false 
   const owner = state.players?.[1]?.name || 'Dominador';
   const people = [owner, ...friends.map(f => f.name)];
   const note = (parent, text) => add(parent, 'div', text, 'recap-note');
+  const chip = (parent, card, source, author) => {
+    const seal = stealSeal(source);
+    const node = add(parent, 'span', card, /[♥♦]/.test(card) ? 'red-suit' : '');
+    const description = [card, seal.label, author].filter(Boolean).join(' · ');
+    node.title = description;
+    node.setAttribute('aria-label', description);
+    add(node, 'i', '', seal.cls).setAttribute('aria-hidden','true');
+  };
+  const legend = (parent, sources) => {
+    if (!sources.length) return;
+    const group = add(parent, 'div', '', 'recap-legend');
+    const seals = sources.map(stealSeal);
+    for (const seal of [stealSeal('vision'),stealSeal('bonus'),stealSeal()]) {
+      const count = seals.filter(s => s === seal).length;
+      if (!count) continue;
+      const item = add(group, 'div');
+      add(item,'i','',seal.cls).setAttribute('aria-hidden','true');
+      add(item,'span',seal.label);
+      add(item,'b',count);
+    }
+  };
   const byPerson = (group, total, events, format) => {
     const names = new Set([...people, ...events.flatMap(e => e.names)]);
-    const tiers = ['suja', 'limpa', 'real', 'asas'];
-    let body;
-    if (format === 'melds') {
-      const grid = add(group, 'table', '', 'recap-melds');
-      grid.setAttribute('aria-label', 'Canastras por jogador e categoria');
-      const headers = add(add(grid, 'thead'), 'tr');
-      add(headers, 'th', 'Jogador').scope = 'col';
-      for (const kind of tiers) add(headers, 'th', achievementNames[kind], 'tier-' + kind).scope = 'col';
-      add(headers, 'th', 'Total').scope = 'col';
-      body = add(grid, 'tbody');
-    }
-    for (const name of names) {
-      const items = events.filter(e => e.names.includes(name));
-      if (!items.length && events.length !== total) continue;
-      if (body) {
-        const tr = add(body, 'tr');
-        add(tr, 'th', name).scope = 'row';
-        for (const kind of tiers) {
-          const n = items.filter(e => e.kind === kind).length;
-          add(tr, 'td', n || '–', n ? 'tier-' + kind : 'recap-zero');
-        }
-        add(tr, 'td', items.length);
-        continue;
-      }
+    const rows = [...names].map(name=>({name,items:events.filter(e=>e.names.includes(name))}))
+      .filter(row=>row.items.length || events.length===total);
+    if (format === 'melds') return categoryGrid(group,rows);
+    for (const {name,items} of rows) {
       const person = add(group, 'div', '', 'recap-person');
       const head = row(person, name, items.length);
       if (!items.length) head.classList.add('recap-empty');
       const chips = add(head, 'div', '', 'recap-cards');
       head.insertBefore(chips, head.querySelector('b'));
       for (const event of items) {
-        for (const card of event.cards || []) add(chips, 'span', card, /[♥♦]/.test(card) ? 'red-suit' : '');
+        for (const card of event.cards || []) chip(chips, card, event.source);
       }
     }
     if (total > events.length) row(group, 'Sem detalhes registrados', total - events.length);
   };
   const table = section('Desempenho da mesa');
   if (stats) {
-    row(table, 'Maior vantagem · ' + owner, stats.peak + ' pts');
-    row(table, 'Maior reação · ' + (state.players?.[0]?.name || 'Escravo'), stats.recovery + ' pts');
+    const opponent = state.players?.[0]?.name || 'Escravo';
+    const scores = add(table,'div','','recap-margin');
+    add(scores, 'small', 'Placar da mesa antes do acerto final');
+    row(scores, 'Maior vantagem de ' + owner, stats.peak + ' pts');
+    row(scores, opponent + ' reduziu a diferença em até', stats.recovery + ' pts');
   }
   for (const friend of friends) {
     const count = melds.flat().filter(c => c.domAlly === friend.name).length;
@@ -690,7 +706,7 @@ export function appendDominationRecap(board, state, classify, { preview = false 
     row(table, friend.name, [Number.isFinite(turns) && turns + (turns === 1 ? ' turno' : ' turnos'),
       (stats || count) && count + (count === 1 ? ' carta na mesa' : ' cartas na mesa')].filter(Boolean).join(' · '));
   }
-  add(table, 'small', stats ? 'Vantagem e reação usam os pontos da mesa antes do acerto final. A reação mede a desvantagem recuperada até o empate.' : 'Partida antiga. Apenas registros disponíveis na mesa.');
+  if (!stats) add(table, 'small', 'Partida antiga. Apenas registros disponíveis na mesa.');
   const marked = [], closed = [];
   melds.forEach((meld, index) => {
     const stolen = meld.filter(c => c.domStolen);
@@ -698,46 +714,94 @@ export function appendDominationRecap(board, state, classify, { preview = false 
     if (kind === 'simple') return;
     const finish = stats?.closed?.[index];
     const known = finish?.kind === kind && finish.actor && (!finish.anchor || meld.some(c => c.id === finish.anchor));
-    const label = achievementNames[kind] + (known ? ' · Turno ' + finish.turn : ' · Jogo ' + (index + 1));
-    closed.push({ kind, actor: known ? finish.actor : null, names: [known ? finish.actor : 'Sem autoria registrada'], label,
-      cards: stolen.map(c => c.joker ? 'Joker' : c.rank + c.suit) });
+    const path = {meldIndex:index, kind, actor:known ? finish.actor : null,
+      turn:known ? finish.turn : null, stages:known ? finish.stages || [finish] : [], stolen};
+    closed.push({ kind, actor: known ? finish.actor : null, names: [known ? finish.actor : 'Sem autoria registrada'] });
     if (!stolen.length) return;
-    const byAuthor = new Map();
-    for (const c of stolen) {
-      const author = c.domAlly || (String(c.id).startsWith('friend_') ? 'Sem autoria registrada' : owner);
-      if (!byAuthor.has(author)) byAuthor.set(author, []);
-      byAuthor.get(author).push(c.joker ? 'Joker' : c.rank + c.suit);
-    }
-    marked.push({ names: [...byAuthor.keys()], label: label + (known ? ' · Fechou ' + finish.actor : ''), byAuthor });
+    marked.push(path);
   });
   const canastras = section('Canastras realizadas', closed.length);
   appendMoments(table, state);
   byPerson(canastras, closed.length, closed, 'melds');
   const aces = closed.filter(e => e.kind === 'asas');
   if (aces.length === 1 && aces[0].actor) note(canastras, aces[0].actor + ' fechou a única Ás-a-Ás da equipe.');
-  const kisses = section('Canastras com beijo', marked.length, canastras);
-  add(kisses, 'small', 'Cada canastra conta uma vez, mesmo com várias cartas roubadas.');
-  for (const event of marked) {
-    const line = row(kisses, event.label, '');
-    line.lastChild.className = 'recap-cards';
-    for (const [author, cards] of event.byAuthor) {
-      for (const card of cards) add(line.lastChild, 'span', card, /[♥♦]/.test(card) ? 'red-suit' : '').title = author;
+  const kisses = section('Canastras com cartas roubadas', marked.length, canastras);
+  add(kisses, 'small', 'Conta uma vez por canastra na mesa final. Os selos indicam como cada carta foi roubada.');
+  legend(kisses,marked.flatMap(e=>e.stolen.map(c=>c.domStealSource)));
+  const plays = stats?.teamPlays || [];
+  const finishes = stats?.finishes || [];
+  const identity = index => {
+    const suit = melds[index]?.find(c=>!c.joker && String(c.rank)!=='2')?.suit;
+    return 'Jogo ' + (index+1) + (suit ? ' · '+suit : '');
+  };
+  // Never join old entries by name, rank, suit or turn. Two decks can produce identical runs.
+  const linked = e => e.anchor != null && Number.isInteger(e.meldIndex) &&
+    stats?.closed?.[e.meldIndex]?.anchor === e.anchor && melds[e.meldIndex]?.some(c=>c.id===e.anchor);
+  function showPath(parent, entry, mode, events = []) {
+    const {meldIndex,stages} = entry;
+    const expandable = stages.length > 1;
+    const box = add(parent,expandable?'details':'div','','recap-path');
+    const head = expandable ? add(box,'summary') : box;
+    const line = row(head,'','');
+    const title = line.firstChild;
+    const chips = line.lastChild;
+    chips.className = 'recap-cards';
+    if (Number.isInteger(meldIndex)) add(title,'span',identity(meldIndex),'recap-id');
+    if (events.length > 1) {
+      add(title,'span',events.length + (mode === 'perfect' ? ' roubos perfeitos' : ' conquistas em conjunto'));
+    } else {
+      const name = achievementNames[entry.kind];
+      add(title,'span',name + (entry.turn != null ? ' · T'+entry.turn : ''),'tier-'+entry.kind);
+      if (entry.actor) add(title,'small','Fechada por '+entry.actor);
+    }
+    if (mode === 'final') {
+      for (const c of entry.stolen) chip(chips,c.joker?'Joker':c.rank+c.suit,c.domStealSource,c.domAlly || (String(c.id).startsWith('friend_') ? '' : owner));
+    } else if (mode === 'perfect') {
+      for (const e of events) e.cards.forEach((card,i)=>chip(chips,card,e.sources?.[i]));
+    } else if (!expandable) add(title,'small','Com cartas de '+events[0].partners.join(' e '));
+    if (!expandable) return;
+    add(title,'span',stages.map(s=>achievementNames[s.kind]).join(' → '),'recap-stages');
+    const steps = add(box,'div','','recap-steps');
+    for (const stage of stages) {
+      const match = e => linked(e) && e.meldIndex===meldIndex && e.kind===stage.kind && e.turn===stage.turn;
+      const team = plays.find(match);
+      const perfect = finishes.find(match);
+      const item = row(steps,'T'+stage.turn+' · '+achievementNames[stage.kind],'');
+      item.firstChild.className = 'tier-'+stage.kind;
+      add(item.firstChild,'small',stage.actor + (team ? ' com '+team.partners.join(' e ') : ''));
+      if (perfect) {
+        item.lastChild.className='recap-cards';
+        perfect.cards.forEach((card,i)=>chip(item.lastChild,card,perfect.sources?.[i]));
+        add(item.firstChild,'small','Roubo perfeito');
+      }
     }
   }
-  if (!stats) return;
-  const plays = stats.teamPlays || [];
-  const joint = section('Conquistas em conjunto', stats.combos, canastras);
-  for (const e of plays) {
-    const line = row(joint, achievementNames[e.kind] + ' · ' + e.actor, 'T' + e.turn);
-    add(line.firstChild, 'small', 'Com ' + e.partners.join(' e '));
+  function showEvents(parent, events, mode) {
+    const groups = new Map();
+    for (const e of events) {
+      const key = linked(e) ? e.meldIndex : e;
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(e);
+    }
+    for (const [key,items] of groups) {
+      const known = Number.isInteger(key);
+      const stages = known ? stats.closed[key].stages || items : items;
+      showPath(parent,{...items[0], meldIndex:known ? key : undefined, stages},mode,items);
+    }
   }
+  for (const event of marked) showPath(kisses,event,'final');
+  if (!stats) return;
+  const joint = section('Conquistas em conjunto', stats.combos, canastras);
+  showEvents(joint,plays,'joint');
   if (stats.combos > plays.length) row(joint, 'Sem detalhes registrados', stats.combos - plays.length);
   const trio = plays.find(e => new Set([e.actor, ...e.partners]).size === 3);
-  if (trio) note(table, trio.actor + ', ' + trio.partners[0] + ' e ' + trio.partners[1] + ' formaram uma ' + achievementNames[trio.kind] + '.');
+  if (trio) note(joint, trio.actor + ' fechou a ' + achievementNames[trio.kind] + ' com cartas de ' + trio.partners.join(' e ') + '.');
   const thefts = stats.thefts || [];
   const stolen = section('Cartas roubadas', stats.steals);
-  byPerson(stolen, stats.steals, thefts.map(e => ({names: [e.recipient || owner], cards: [e.card]})));
-  const finishes = stats.finishes || [];
+  if (stats.steals) add(stolen,'small','Cartas retiradas da mão de ' + (state.players?.[0]?.name || 'Escravo') + '.');
+  legend(stolen,thefts.map(e=>e.source));
+  byPerson(stolen, stats.steals, thefts.map(e => ({names: [e.recipient || owner], cards: [e.card], source:e.source})));
+
   if (finishes.length) {
     const counts = new Map();
     for (const e of finishes) counts.set(e.actor, (counts.get(e.actor) || 0) + 1);
@@ -747,18 +811,18 @@ export function appendDominationRecap(board, state, classify, { preview = false 
   }
   const perfect = section('Roubos perfeitos', stats.perfect, stolen);
   add(perfect, 'small', 'A carta roubada entrou na jogada que fechou ou evoluiu a canastra.');
-  const trace = (parent, name, detail, cards) => {
+  const trace = (parent, name, detail, cards, sources) => {
     const line = row(parent, name, '');
     add(line.firstChild, 'small', detail);
     line.lastChild.className = 'recap-cards';
-    for (const card of cards) add(line.lastChild, 'span', card, /[♥♦]/.test(card) ? 'red-suit' : '');
+    cards.forEach((card,i)=>chip(line.lastChild,card,sources?.[i]));
   };
-  for (const e of finishes) trace(perfect, e.actor, 'Turno ' + e.turn + ' · ' + achievementNames[e.kind], e.cards);
+  showEvents(perfect,finishes,'perfect');
   if (stats.perfect > finishes.length) row(perfect, 'Sem detalhes registrados', stats.perfect - finishes.length);
   const origins = section('Origem e turno dos roubos', stats.steals, stolen);
   for (const e of thefts) {
-    const cause = e.source === 'vision' ? 'Visão e Roubo' : achievementNames[e.kind] + ' de ' + (e.trigger || owner);
-    trace(origins, e.recipient || owner, 'Turno ' + e.turn + ' · ' + cause, [e.card]);
+    const cause = achievementNames[e.kind] ? 'Bônus da ' + achievementNames[e.kind] + ' de ' + (e.trigger || owner) : stealSeal(e.source).label;
+    trace(origins, e.recipient || owner, 'Turno ' + e.turn + ' · ' + cause + (linked(e) ? ' · '+identity(e.meldIndex) : ''), [e.card],[e.source]);
   }
   if (stats.steals > thefts.length) row(origins, 'Sem origem registrada', stats.steals - thefts.length);
 }
@@ -772,7 +836,7 @@ export function describeDominationHighlight(h) {
   }
   if (h.stolen.length) {
     const quip = {suja:'Até assim você me ajuda.', limpa:'Obrigada pelo presente!', real:'Era exatamente o que faltava.', asas:'Você me deu uma Ás-a-Ás!'};
-    lines.push(`💋 ${achievementNames[h.kind]} com ${h.stolen.join(' e ')} · ${quip[h.kind]}`);
+    lines.push(`${achievementNames[h.kind]} com ${h.stolen.join(' e ')} · ${quip[h.kind]}`);
   }
   return lines;
 }
@@ -815,10 +879,19 @@ export async function showDominationFriendNotice(event) {
       [...relay.children].forEach((el, i) => el.style.setProperty('--step', i));
       notice.append(relay);
     }
-    for (const text of describeDominationHighlight(highlight)) {
+    const lines = describeDominationHighlight(highlight);
+    for (const [index,text] of lines.entries()) {
       const line = document.createElement('span');
       line.className = 'dom-combination';
       line.textContent = text;
+      if (highlight.stolen.length && index === lines.length-1) {
+        for (const mark of new Set((highlight.sources || []).map(stealSeal))) {
+          const icon = document.createElement('i');
+          icon.className = mark.cls;
+          icon.title = mark.label;
+          line.prepend(icon);
+        }
+      }
       notice.append(line);
     }
   }
@@ -827,7 +900,7 @@ export async function showDominationFriendNotice(event) {
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('game-performance-lite');
   if (highlight && !reduced) {
     const meld = document.querySelector(`[data-meld-key="${Number(highlight.teamId)}:${Number(highlight.meldIndex)}"] .meld-meta`);
-    const seal = highlight.stolen.length && meld?.querySelector('.dom-kiss');
+    const seal = highlight.stolen.length && meld?.querySelector('.'+stealSeal(highlight.sources?.[0]).cls.split(' ')[1]);
     if (seal) {
       seal.animate([
         {transform:'translateY(0) scale(1)'},

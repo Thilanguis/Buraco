@@ -99,13 +99,38 @@ try {
       app.slice(app.indexOf('const friendMeldRules ='), app.indexOf('const evaluateDominationVisionHint =')),
       appFunction('makeFlyEl'), appFunction('stealFlightFrames'), 'async ' + appFunction('flyRectToRect'),
       app.slice(app.indexOf('async function previewDominationSteal()'),app.indexOf('window.stealCard = async'))].join('\n'));
-    assert.equal(await page.locator('.dom-steal-flight .dom-kiss').count(), 1);
+    assert.equal(await page.locator('.dom-steal-flight .dom-vision').count(), 1);
     if (process.env.DOM_SHOTS && width === 1024) {
       await page.waitForTimeout(420);
       await page.screenshot({path:process.env.DOM_SHOTS + '/steal-tablet.png'});
     }
     await page.locator('.dom-steal-flight').waitFor({state:'detached', timeout:6000});
     assert.equal(await page.locator('.dom-steal-flight').count(), 0);
+    await page.evaluate(async source => {
+      const faces = await import('/js/game/card-face.js');
+      const deps = {...faces, state:fixture.state, myPlayerIndex:1, ANIM_MS:950,
+        getRect:el=>el.getBoundingClientRect(), opponentAnchorRect:fixture.opponentAnchorRect,
+        playCardMove(){}, impactAtRect(){}};
+      const play = new Function(...Object.keys(deps), source+';return playRemoteAction;')(...Object.values(deps));
+      const card = {rank:'A', suit:'♣', id:'bonus', back:'red', domStolen:true, domStealSource:'bonus', _isEndgameSteal:true};
+      fixture.bonusFlight = play({type:'dominatorBonus',kind:'limpa',playerId:1,drawnCards:[card]});
+      fixture.bonusFace = faces.cardFrontHTML(card);
+    }, [appFunction('makeFlyEl'), appFunction('stealFlightFrames'), 'async '+appFunction('flyRectToRect'),
+        'async '+appFunction('playRemoteAction')].join('\n'));
+    assert.equal(await page.locator('.dom-steal-flight .dom-bonus').count(),1);
+    assert.equal(await page.locator('.dom-steal-flight .dom-untracked').count(),0);
+    assert.ok(await page.locator('.dom-steal-flight').evaluate(el=>{
+      const hand = document.createElement('div');
+      hand.innerHTML = fixture.bonusFace;
+      return hand.innerHTML === el.innerHTML;
+    }));
+    if (process.env.DOM_SHOTS && width===1024) {
+      const flight = page.locator('.dom-steal-flight');
+      await flight.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>{a.pause();a.currentTime=470;}));
+      await flight.screenshot({path:process.env.DOM_SHOTS+'/bonus-flight.png'});
+      await flight.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.play()));
+    }
+    await page.evaluate(()=>fixture.bonusFlight);
     await page.evaluate(async () => {
       const moments = await import('/js/game/domination-moments.js');
       window.replaySounds = [];
@@ -155,7 +180,11 @@ try {
         await dialog.evaluate(el => el.querySelectorAll('details > summary').forEach(head => head.click()));
         const contents = await dialog.innerText();
         for (const label of ['Biel','Limpa','Suja','Real','Ás-a-Ás']) assert.ok(contents.includes(label), contents);
-        assert.equal(await dialog.locator('.dom-recap details details[open]').count(), 5);
+        assert.equal(await dialog.locator('.dom-recap > details > details[open]').count(), 5);
+        const paths = dialog.locator('details.recap-path[open]');
+        assert.equal(await paths.count(), 6);
+        assert.match(await paths.first().innerText(), /Jogo 3 · ♣[\s\S]*T13 · Limpa[\s\S]*Biel[\s\S]*T14 · Real[\s\S]*Bruna/);
+        assert.equal(await paths.nth(1).locator('.recap-steps > .recap-line').count(), 3);
         await dialog.getByText('Rever turno', {exact:false}).click();
         const replay = page.locator('.moment-replay');
         await replay.getByRole('button',{name:'Velocidade de reprodução'}).click();
@@ -184,6 +213,8 @@ try {
           assert.equal(await replay.evaluate(node=>node.scrollWidth>node.clientWidth),false);
         }
         assert.match(await replay.locator('.moment-breakdown').textContent(), /500 de bônus · Turno \+1125/);
+        assert.equal(await replay.locator('.moment-meld.changed .dom-bonus').count(),1);
+        assert.equal(await replay.locator('.moment-board .dom-vision').count(),1);
         assert.deepEqual(await page.evaluate(()=>window.replaySounds),['limpa','stop','real','stop','asas']);
         if (width===390 && process.env.DOM_SHOTS) {
           await page.waitForTimeout(800);
@@ -214,19 +245,36 @@ try {
         }
         assert.equal(await dialog.locator('.recap-note').count(), 3);
         assert.match(contents, /Nathalia fechou a única Ás-a-Ás/);
-        assert.match(contents, /formaram uma Real/);
+        assert.match(contents, /Bruna fechou a Real com cartas de Nathalia e Biel/);
+        assert.match(contents, /Canastras com cartas roubadas/);
+        assert.match(contents, /1935 pts/);
+        assert.match(contents, /375 pts/);
         const grid = dialog.locator('.recap-melds');
         assert.deepEqual(await grid.locator('thead th').allTextContents(), ['Jogador','Suja','Limpa','Real','Ás-a-Ás','Total']);
         assert.deepEqual(await grid.locator('tbody tr').first().locator('td').allTextContents(), ['1','1','–','–','2']);
         assert.ok(await grid.evaluate(el => [...el.querySelectorAll('th')].every(th => th.scrollWidth <= th.clientWidth + 1)));
         const chips = dialog.locator('.dom-recap > details:last-child > .recap-person .recap-cards');
         assert.equal(await chips.locator('span').count(), 5);
+        assert.equal(await chips.locator('.dom-vision').count(),2);
+        assert.equal(await chips.locator('.dom-bonus').count(),3);
+        assert.equal(await dialog.locator('.dom-recap .dom-untracked').count(),0);
         const tops = await chips.first().locator('span').evaluateAll(cards => cards.map(c => c.getBoundingClientRect().top));
         assert.equal(tops.length, 3);
         assert.equal(new Set(tops).size, 1);
       }
       assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       if (count === 'full') {
+        if (width===390 && process.env.DOM_SHOTS) {
+          await dialog.locator('details.recap-path').first().evaluate(el=>el.scrollIntoView({block:'center'}));
+          await dialog.screenshot({path:process.env.DOM_SHOTS+'/recap-path.png'});
+          for (const [index,name] of ['placar','canastras','roubos'].entries()) {
+            await dialog.evaluate((el,i)=>{
+              el.querySelectorAll('.dom-recap > details').forEach((d,n)=>d.open=n===i);
+              el.scrollTop=0;
+            },index);
+            await dialog.screenshot({path:process.env.DOM_SHOTS+'/recap-'+name+'.png'});
+          }
+        }
         await dialog.evaluate(el => {
           for (const d of el.querySelectorAll('details')) d.open = !!d.querySelector('.recap-melds');
           el.scrollTop = 0;
@@ -552,11 +600,13 @@ try {
       meta.onclick = () => { fixture.accidentalPlay = true; };
       document.querySelector('#gameSection').append(meta);
       fixture.ui.appendDominationMeldBadges(meta, [
-        {rank:'4',suit:'♠',domStolen:true}, {domAlly:'Bruna'}, {domAlly:'Nathalia'}
+        {rank:'4',suit:'♠',domStolen:true}, {domAlly:'Bruna'}, {domAlly:'Nathalia'},
+        {rank:'A',suit:'♥',domStolen:true,domStealSource:'vision'},
+        {rank:'A',suit:'♥',domStolen:true,domStealSource:'friend'}
       ], 'Biel');
     });
     const badges = page.locator('#gameSection > .meld-meta .dom-meld-info');
-    for (const [i, expected] of ['Carta roubada · 4♠','Em conjunto · Biel + Bruna + Nathalia'].entries()) {
+    for (const [i, expected] of ['Carta roubada · 4♠','Visão e Roubo · A♥','Bônus de canastra · Roubo da mão do adversário · A♥','Em conjunto · Biel + Bruna + Nathalia'].entries()) {
       assert.equal(await badges.nth(i).getAttribute('title'), expected);
       if (touch) await badges.nth(i).tap();
       else await badges.nth(i).click();
@@ -613,6 +663,88 @@ try {
       assert.deepEqual(playback, ['playing canastra-real.mp3', 'ended canastra-real.mp3', 'playing amiga-turno-extra.mp3', 'ended amiga-turno-extra.mp3']);
       console.log('PASS', playback.join(' -> '));
     }
+    // Use a fresh board so the simulated friend notices cannot cover the other modes.
+    await page.reload();
+    await page.evaluate(()=>{
+      for (const id of ['loadingScreen','configSection','videoContainer']) document.getElementById(id)?.remove();
+      const game=document.getElementById('gameSection');
+      game.style.display='flex';
+      for (const animation of game.getAnimations()) if (animation.animationName==='smoothTableReveal') animation.finish();
+    });
+    // Exercise the real result slots, including scroll, replay, and a second render.
+    for (const mode of ['1x1','1x1_duploMorto','1x2','1x3','2x2','boss_banker','boss_dominadora','boss_matriarca','boss_nehelenia','boss_dimitrescu','boss_nemesis']) {
+      const battle=mode.startsWith('boss_');
+      await page.evaluate(async ({mode,battle,functions})=>{
+        const {appendClassicMoments,publicBoard,recordMoments}=await import('/js/game/domination-moments.js');
+        const {createBossStateForMode,applyBossMeldTransition,applyBossFinalStrike}=await import('/js/boss/boss-engine.js');
+        const {buildBossFinalPresentation}=await import('/js/boss/boss-presentation.js');
+        const {classifyMeldForUi,optimizeMeld}=await import('/js/game/played-meld.js');
+        const ids=battle?[0,0]:({'2x2':[0,1,0,1],'1x2':[0,1,1],'1x3':[0,1,1,1]})[mode] || [0,1];
+        const state={mode,currentPlayer:0,turnNumber:4,players:ids.map((teamId,id)=>({teamId,id,name:['Ana','Bruno','Caio','Luana'][id],hand:[]})),
+          tableMoments:{},teams:[0,1].map(id=>({id,name:'Equipe '+(id+1),melds:[]})),stock:[],discard:[],deadPiles:[[],[]],deadChunksTaken:[1,0]};
+        if (battle) {
+          state.boss=createBossStateForMode(mode,17);
+          state.teams[1].name=buildBossFinalPresentation(state).bossName;
+        }
+        const score=new Function('classifyMeldForUi',functions.score+';return computeTeamMeldScore;')(classifyMeldForUi);
+        const cards=['A','2','3','4','5','6','7','8','9','10','J','Q','K'].map((rank,id)=>({id:'c'+id,rank,suit:'♥'}));
+        for (const [seat,meld] of [[battle?0:1,cards.slice(2,9)],[ids.length-1,cards]]) {
+          state.currentPlayer=seat;
+          const before=publicBoard(state);
+          const side=ids[seat];
+          optimizeMeld(meld);
+          state.teams[side].melds[0]=meld;
+          if (battle) applyBossMeldTransition(state,{teamId:0,playerId:seat,meldIndex:0,isNewMeld:!seat,
+            cardsAdded:seat ? cards.filter((_,i)=>i<2||i>8) : meld,oldKind:seat?'limpa':'simple',newKind:seat?'real':'limpa'});
+          state.lastAction={type:'meldExtend',id:'m'+state.turnNumber++};
+          recordMoments(state,before,score);
+        }
+        const before=publicBoard(state);
+        if (battle) applyBossFinalStrike(state,0);
+        state.lastAction={type:'endGame',id:'end'};
+        state.finished=true;
+        recordMoments(state,before,score);
+        document.getElementById('scoreSection').style.display=battle?'none':'flex';
+        const panel=document.querySelector('#scoreSection .score-card');
+        if (!battle) panel.innerHTML='<div id="scoreBoard"></div>';
+        const board=document.getElementById(battle?'bossResultRecap':'scoreBoard');
+        if (battle) {
+          const args={state,gameId:'local',isCurrentBossMode:()=>true,normalizeBossState:s=>s.boss,buildBossFinalPresentation,
+            lastBossVictorySoundKey:null,bossImmersion:{legacySound(){}},BOSS_SFX:{},appendClassicMoments};
+          new Function(...Object.keys(args),functions.boss+';renderBossResult();')(...Object.values(args));
+        } else appendClassicMoments(board,state);
+        appendClassicMoments(board,state);
+      },{mode,battle,functions:{score:appFunction('cardBasePoints')+'\n'+appFunction('computeTeamMeldScore'),boss:appFunction('renderBossResult')}});
+      const recap=page.locator(battle?'#bossResultRecap .classic-moments':'#scoreBoard .classic-moments');
+      assert.equal(await recap.count(),1);
+      assert.equal(await recap.locator('details[open]').count(),0);
+      await recap.evaluate(el=>[el,...el.querySelectorAll('details')].forEach(d=>d.open=true));
+      const content=await recap.innerText();
+      assert.doesNotMatch(content,/Roubo|roubada|amigas|undefined|NaN/i);
+      assert.match(content,/Limpa → Real/);
+      assert.match(content,battle?/Evolução da batalha/:/Evolução do placar/);
+      assert.equal(await recap.locator('.recap-melds').count(),battle?1:2);
+      assert.ok(await recap.evaluate(el=>el.scrollWidth<=el.clientWidth+1),mode+' overflow');
+      if (width===390 && process.env.DOM_SHOTS && ['boss_banker','2x2'].includes(mode)) {
+        await recap.locator('.dom-chart').evaluate(el=>el.scrollIntoView({block:'center'}));
+        await page.screenshot({path:process.env.DOM_SHOTS+'/recap-'+mode+'.png'});
+      }
+      if (battle) {
+        const rematch=page.locator('#bossRematchBtn');
+        await rematch.scrollIntoViewIfNeeded();
+        assert.ok(await rematch.evaluate(btn=>{
+          const r=btn.getBoundingClientRect();
+          return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===btn;
+        }),mode+' rematch unreachable');
+      }
+      if (['boss_banker','2x2'].includes(mode)) {
+        await recap.getByText('Rever turno',{exact:false}).click({timeout:4000});
+        assert.equal(await page.locator('.moment-replay .moment-team').count(),battle?1:2);
+        await page.locator('.moment-replay .replay-heading button').click();
+        await page.locator('.moment-replay').waitFor({state:'detached'});
+      }
+    }
+    assert.deepEqual(errors,[]);
     console.log(`PASS ${width}x${height}: center stable, shared seat/anchors, spotlight, hover`);
     await context.close();
   }

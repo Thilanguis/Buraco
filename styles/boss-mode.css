@@ -2063,7 +2063,9 @@ body.boss-mode:is([data-boss-id='dimitrescu'], [data-boss-id='nemesis']) .boss-p
 }
 .boss-result-card {
   width: min(680px, 100%);
-  overflow: hidden;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid rgba(248, 113, 113, 0.55);
   border-radius: 7px;
   background: #090d18;
@@ -2164,7 +2166,15 @@ body.boss-mode:is([data-boss-id='dimitrescu'], [data-boss-id='nemesis']) .boss-p
   gap: 8px;
   padding: 16px 18px 18px;
 }
-.boss-result-card button {
+#bossResultRecap:not(:empty) {
+  margin: 0 16px;
+}
+#bossResultRecap .dom-recap {
+  background: #131423;
+  border-color: #614e46;
+  padding: 12px;
+}
+.boss-result-actions button {
   width: 100%;
   margin: 0;
   background: #b91c1c;

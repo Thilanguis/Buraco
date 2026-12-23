@@ -2186,6 +2186,7 @@ function packCard(c) {
   ensureCardId(c);
   const packed = { id: c.id, rank: c.rank, suit: c.suit, joker: !!c.joker, back: c.back || 'red' };
   if (c.domStolen) packed.domStolen = true;
+  if (c.domStolen && c.domStealSource) packed.domStealSource = c.domStealSource;
   if (c.domAlly) packed.domAlly = c.domAlly;
   if (ITEM_DEFINITIONS[c.castleItem?.type]) packed.castleItem = { type: c.castleItem.type, consumed: !!c.castleItem.consumed };
   return packed;
@@ -3495,8 +3496,8 @@ async function commitState() {
             const latestRevision = latest.classicStateRevision || 0;
             if (latestRevision !== expectedRevision) return { accepted: false, state: latest };
             proposal.classicStateRevision = latestRevision + 1;
-            if (proposal.tableMoments) recordMoments(proposal, publicBoard(latest, true), computeTeamMeldScore);
           }
+          if (proposal.tableMoments) recordMoments(proposal, publicBoard(latest, true), computeTeamMeldScore);
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
           transaction.update(gameRef, { stateJson: JSON.stringify(proposal), updatedAt: Date.now() });
@@ -3518,7 +3519,7 @@ async function commitState() {
           else state.classicStateRevision = proposal.classicStateRevision;
           if (proposal.tableMoments) {
             state.tableMoments = proposal.tableMoments;
-            if (state.finished && resultPresented) appendClassicMoments(document.getElementById('scoreBoard'), state);
+            if (state.finished && resultPresented) appendClassicMoments(document.getElementById(bossMode ? 'bossResultRecap' : 'scoreBoard'), state);
           }
         }
       }
@@ -4272,7 +4273,7 @@ async function startGame(mode, names, variant, pixKeys = [], dominationOptions =
     newState.domRecap = { steals: 0, peak: 0, recovery: 0, perfect: 0, combos: 0 };
     newState.friendGameId = crypto.randomUUID();
   }
-  if (['1x1','1x2','1x3','2x2','1x1_duploMorto'].includes(mode)) newState.tableMoments = {};
+  if (isBossMode(mode) || ['1x1','1x2','1x3','2x2','1x1_duploMorto'].includes(mode)) newState.tableMoments = {};
   if (isBossMode(mode)) {
     newState.boss = initialBoss;
     beginBossTurn(newState, { first: true, now: Date.now() });
@@ -5194,7 +5195,7 @@ async function processDominationReward(p, oldKind, newKind, meldIndex, added) {
       state.boughtCardIds.push(c.id);
     } else {
       // Se não tem monte nem morto, rouba do escravo
-      const c = p.id === 1 && takeDominationBonusCard(state, newKind);
+      const c = p.id === 1 && takeDominationBonusCard(state, newKind, undefined, undefined, meldIndex);
       if (c) {
         ensureCardId(c);
         const packed = packCard(c);
@@ -5213,8 +5214,10 @@ async function processDominationReward(p, oldKind, newKind, meldIndex, added) {
   sortHand(p.hand);
 
   if (drawnCards.length > 0) {
-    const temRoubo = drawnCards.some((c) => c && c._isEndgameSteal === true);
-    showMessage(`👑 DOMINAÇÃO: Canastra ${newKind.toUpperCase()}! +${drawnCards.length} carta(s) ${temRoubo ? 'ROUBADA DA MÃO' : 'DO MONTE'}.`);
+    const stolen = drawnCards.filter(c => c._isEndgameSteal).length;
+    const stock = drawnCards.length - stolen;
+    const sources = [stock && `${stock} do Monte`, stolen && `${stolen} da mão de ${state.players[0].name || 'Escravo'}`].filter(Boolean);
+    showMessage(`Bônus da ${{ limpa:'Limpa', real:'Real', asas:'Ás-a-Ás' }[newKind] || newKind} · ${sources.join(' e ')}.`);
   }
 
   const friendBonus = grantDominationFriendSharedBonus(state, p.id, newKind, cardsToDraw, meldIndex);
@@ -9240,6 +9243,7 @@ function renderBossResult() {
     ['Ataque final', presentation.finalStrike],
   ];
   document.getElementById('bossResultStats').innerHTML = stats.map(([label, value]) => `<div class="boss-result-stat"><span>${label}</span><strong>${value}</strong></div>`).join('');
+  appendClassicMoments(document.getElementById('bossResultRecap'), state);
   section.style.display = 'flex';
 }
 
@@ -9656,7 +9660,7 @@ function renderAll() {
       powerBtn.style.borderColor = '#fca5a5';
       powerBtn.style.boxShadow = '0 0 15px rgba(239, 68, 68, 0.6)';
     } else {
-      powerBtn.innerHTML = state.dominatorUsedPower ? '✓ VISÃO USADA' : '👁️ ROUBAR MÃO';
+      powerBtn.innerHTML = state.dominatorUsedPower ? '✓ VISÃO USADA' : '<i class="dom-kiss dom-vision" aria-hidden="true"></i> ROUBAR MÃO';
       powerBtn.style.background = 'linear-gradient(90deg, var(--hud-accent-soft), rgba(15, 23, 42, 0.82))';
       powerBtn.style.borderColor = 'var(--hud-accent)';
       powerBtn.style.boxShadow = '0 0 10px var(--hud-accent-glow)';
@@ -10616,9 +10620,9 @@ function renderMelds() {
     let powerStealHtml = '';
     if (dominationFeatureEnabled(state, 'vision') && t.id === 1) {
       if (state.dominatorUsedPower) {
-        powerStealHtml = `<span class="power-steal-badge used">👁️ Roubo</span>`;
+        powerStealHtml = `<span class="power-steal-badge used"><i class="dom-kiss dom-vision" aria-hidden="true"></i> Roubo</span>`;
       } else {
-        powerStealHtml = `<span class="power-steal-badge available">👁️ Roubo</span>`;
+        powerStealHtml = `<span class="power-steal-badge available"><i class="dom-kiss dom-vision" aria-hidden="true"></i> Roubo</span>`;
       }
     }
 
@@ -10808,7 +10812,7 @@ function renderMelds() {
         row.dataset.neheleniaMirror = 'JOGO ESPELHADO';
       }
       applyBossMeldEffectFrame(div, row, natureLabels);
-      if (state.mode === '1x1_dominacao') appendDominationMeldBadges(meta, meld, state.players[1]?.name, showMessage);
+      if (state.mode === '1x1_dominacao') appendDominationMeldBadges(meta, meld, state.players[1]?.name, showMessage, state.players[0]?.name);
       div.appendChild(meta);
       div.onclick = (ev) => {
         ev.stopPropagation(); // Impede o clique de vazar pro fundo da caixa
@@ -11485,7 +11489,7 @@ function renderScores(scores, winner) {
     const summary = { ...state, domRecap: state.domRecap && { ...state.domRecap } };
     if (summary.domRecap) recordDominationLead(summary, computeTeamMeldScore);
     appendDominationRecap(board, summary, classifyMeldForUi);
-  } else if (state.tableMoments) appendClassicMoments(board, state);
+  } else appendClassicMoments(board, state);
 }
 
 let turnScopedMessage = null;
@@ -11606,12 +11610,12 @@ async function playRemoteAction(a) {
     }
   };
 
-  const animateRemotePlayerDraws = async () => {
-    if (a.drawnCards && a.drawnCards.length > 0) {
-      for (let i = 0; i < a.drawnCards.length; i++) {
-        const cardData = a.drawnCards[i];
+  const animateRemotePlayerDraws = async (draws = a.drawnCards) => {
+    if (draws?.length) {
+      for (let i = 0; i < draws.length; i++) {
+        const cardData = draws[i];
 
-        const isSteal = cardData && (cardData._isEndgameSteal === true || cardData.id?._isEndgameSteal === true);
+        const isSteal = cardData && (cardData._isEndgameSteal === true || cardData.id?._isEndgameSteal === true || a.type === 'friendSteal');
 
         let fromRect = stockRect;
         let fromEl = null;
@@ -11630,7 +11634,10 @@ async function playRemoteAction(a) {
         }
 
         if (fromRect && handRect) {
-          const cardVisual = cardData ? { rank: cardData.rank, suit: cardData.suit, joker: !!cardData.joker, back: cardData.back } : fallbackCard;
+          // Preserve the seal on the actual card. Older bonus events only carry the transfer flag.
+          const cardVisual = isSteal
+            ? { ...cardData, domStolen:true, domStealSource:cardData.domStealSource || (isFriend ? 'friend' : 'bonus') }
+            : cardData || fallbackCard;
 
           // 🔥 CORREÇÃO: Oculta cada carta individualmente assim que ela inicia o voo
           if (fromEl) {
@@ -11640,7 +11647,7 @@ async function playRemoteAction(a) {
           await flyRectToRect(cardVisual, fromRect, handRect, isSteal ? 'front' : 'back', cardData?._silentAsAsBonus === true || (a.type === 'dominatorBonus' && a.kind === 'asas'), { steal: isSteal });
           impactAtRect(handRect);
 
-          if (i < a.drawnCards.length - 1) await new Promise((r) => setTimeout(r, 180));
+          if (i < draws.length - 1) await new Promise((r) => setTimeout(r, 180));
         }
       }
     }
@@ -11719,7 +11726,7 @@ async function playRemoteAction(a) {
     const toRect = opponentAnchorRect(a.playerId);
 
     if (fromRect && toRect) {
-      await flyRectToRect(fallbackCard, fromRect, toRect, 'front', false, { steal: true });
+      await flyRectToRect({ ...fallbackCard, domStealSource:'vision' }, fromRect, toRect, 'front', false, { steal: true });
     }
 
     // 🔥 NOVO: Renderiza o voo do Monte para o Escravo na tela do J2 (Dominador)
@@ -11734,16 +11741,17 @@ async function playRemoteAction(a) {
   }
 
   if (a.type === 'drawStock' || a.type === 'friendSteal') {
-    if (isFriend && a.reason === 'canastra' && !a.drawIndex) {
+    if (isFriend && a.reason === 'canastra') {
       const label = { limpa: 'Limpa', real: 'Real', asas: 'Ás-a-Ás' }[a.kind] || a.kind;
-      if (a.type === 'friendSteal') {
-        showMessage(`💋 ${getDominationFriend(state, a.friendId)?.name || 'Amiga'} roubou uma carta pela ${label}!`);
-        a.drawnCards = a.cards;
-        await animateRemotePlayerDraws();
+      if (a.type === 'friendSteal' || a.cards?.some(c => c._isEndgameSteal)) {
+        showMessage(`Bônus da ${label} · ${getDominationFriend(state, a.friendId)?.name || 'Amiga'} roubou da mão de ${state.players[0].name || 'Escravo'}.`);
+        await animateRemotePlayerDraws(a.cards);
         return;
       }
-      const total = a.drawTotal || a.cards.length;
-      showMessage(`Bônus da ${label} · ${getDominationFriend(state, a.friendId)?.name || 'Amiga'} recebeu ${total} ${total === 1 ? 'carta' : 'cartas'} do Monte das Amigas.`);
+      if (!a.drawIndex) {
+        const total = a.stockTotal ?? a.drawTotal ?? a.cards.length;
+        showMessage(`Bônus da ${label} · ${getDominationFriend(state, a.friendId)?.name || 'Amiga'} recebeu ${total} ${total === 1 ? 'carta' : 'cartas'} do Monte das Amigas.`);
+      }
     }
     if (a.recycledDeadIndex !== null && a.recycledDeadIndex !== undefined) {
       const deadEl = a.recycledDeadIndex === 1 ? dead1El : dead0El;
@@ -14287,6 +14295,7 @@ if (isDebugMode) {
     const debugPaused = state?.debugPaused;
     const debugFreeze = state?.debugMutationFreezeId;
     state = prepared.state;
+    state.tableMoments ||= {};
     state.debugPaused = !!debugPaused;
     if (debugFreeze) state.debugMutationFreezeId = debugFreeze;
     else delete state.debugMutationFreezeId;
@@ -14870,6 +14879,7 @@ window.debugMarkedCard = async () => {
   const card = state.stock.pop();
   ensureCardId(card);
   card.domStolen = true;
+  card.domStealSource = 'vision';
   state.players[1].hand.push(card);
   sortHand(state.players[1].hand);
   (state.boughtCardIds ||= []).push(card.id);
@@ -15707,7 +15717,7 @@ async function previewDominationSteal() {
     sfxSteal.play().catch(() => {});
   }
   try {
-    await flyRectToRect({ rank: 'Q', suit: '♥', back: 'red', domStolen:true }, from, to, 'front', false, { steal: true, preview:true });
+    await flyRectToRect({ rank: 'Q', suit: '♥', back: 'red', domStolen:true, domStealSource:'vision' }, from, to, 'front', false, { steal: true, preview:true });
   } catch (error) {
     if (error.name !== 'AbortError') throw error;
   }

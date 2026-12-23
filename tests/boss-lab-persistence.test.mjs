@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
+import { publicBoard, recordMoments } from '../js/game/domination-moments.js';
+import { classifyMeldForUi } from '../js/game/played-meld.js';
 import * as lab from '../js/boss/boss-debug-scenarios.js';
 import * as bossEngine from '../js/boss/boss-engine.js';
 import { bossStateRevision, sameBossRevision } from '../js/game/boss-state-transaction.js';
@@ -31,7 +33,7 @@ function harness(bossId, abilityId) {
     writes.push(persisted());
   };
   const ctx = {
-    ...bossEngine, bossStateRevision, sameBossRevision, console, Date, JSON, URL, structuredClone, AbortController, createCooperativeSpecialPresenter,
+    ...bossEngine, publicBoard, recordMoments, classifyMeldForUi, bossStateRevision, sameBossRevision, console, Date, JSON, URL, structuredClone, AbortController, createCooperativeSpecialPresenter,
     document: { getElementById: element },
     window: { location: 'http://localhost/?debug=1', history: { replaceState() {} }, updateMenuDynamic() {}, toggleDebugPanel() {}, gameSessionId: 0 },
     localStorage: { setItem() {} }, gameId: 'offline-test', gameRef: {}, db: {}, myPlayerIndex: 0,
@@ -93,6 +95,8 @@ function harness(bossId, abilityId) {
   });
   vm.createContext(ctx);
   vm.runInContext([
+    slice('function cardBasePoints(', 'function hasRealWild('),
+    slice('function computeTeamMeldScore(', 'function computeScores('),
     slice('async function publishRoomMatch(', 'async function startGame('),
     slice('  window.debugInstantStart = async', '  let bossDebugLabModulePromise'),
     slice('async function commitState()', 'function passTurn('),
