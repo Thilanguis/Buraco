@@ -184,6 +184,32 @@ export function recordMoments(state, before, score) {
 
 const lite = () => document.body.classList.contains('game-performance-lite') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Keep the stored markers compatible with games already in progress.
+function dominationCaption(turn, lead, names, event) {
+  const points = n => Math.abs(n).toLocaleString('pt-BR') + (Math.abs(n) === 1 ? ' ponto' : ' pontos');
+  const when = turn ? 'No turno ' + turn : 'Na abertura';
+  const score = lead ? names[lead > 0 ? 1 : 0] + ' liderava por ' + points(lead) : 'o placar estava empatado';
+  const lines = [when + ', ' + score + '.'];
+  if (!event) return lines;
+  if (event.startsWith('Entrada · ')) {
+    const guests = event.slice('Entrada · '.length);
+    lines.push(guests + (guests.includes(' e ') ? ' entraram' : ' entrou') + ' na partida.');
+    return lines;
+  }
+  const descriptions = new Map([
+    ['Entrada das amigas','As amigas entraram na partida.'],
+    ['Roubo','Houve roubo de cartas.'],
+    ['Lixo bloqueado','O Lixo foi bloqueado.'],
+    ['Ás-a-Ás','Uma canastra Ás-a-Ás foi concluída.']
+  ]);
+  const details = event.split(' · ').map(part => {
+    const gain = part.match(/^(.+) \+(\d+) pts$/);
+    return gain ? gain[1] + ' somou ' + points(Number(gain[2])) + ' para a equipe.' : descriptions.get(part) || part;
+  });
+  lines.push(details.join(' '));
+  return lines;
+}
+
 function graph(parent, state) {
   const stats = state.domRecap || state.tableMoments;
   const data = stats?.timeline || [];
@@ -191,6 +217,7 @@ function graph(parent, state) {
   const box = el(parent,'div','dom-chart');
   box.dataset.moment = stats.lastMoment || '';
   const battle = state.boss;
+  const domination = !!state.domRecap;
   const names = battle ? [state.teams[1].name,'Vida do chefe'] : [teamName(state,0), teamName(state,1)];
   const top = el(box,'div','dom-axis');
   const colors = {arrival:'#d6a2ff',assist:'#58ebce'};
@@ -220,7 +247,8 @@ function graph(parent, state) {
     const btn = el(legend,'button','dom-jump','● ' + title);
     btn.style.color = colors[tag];
     btn.type = 'button';
-    btn.title = 'Ir à próxima ocorrência';
+    btn.title = tag === 'arrival' ? 'Ver a próxima entrada de amigas' : 'Ver a próxima pontuação das amigas';
+    btn.setAttribute('aria-label',btn.title);
     btn.onclick = () => {
       slider.value = String(indices.find(i => i > Number(slider.value)) ?? indices[0]);
       update();
@@ -229,7 +257,7 @@ function graph(parent, state) {
   const readout = el(box,'output','');
   const slider = el(box,'input','');
   slider.type = 'range';
-  slider.setAttribute('aria-label','Percorrer jogadas');
+  slider.setAttribute('aria-label',domination ? 'Percorrer o placar e os acontecimentos da partida' : 'Percorrer jogadas');
   slider.max = slider.value = String(data.length - 1);
   const update = () => {
     const i = Number(slider.value);
@@ -248,6 +276,13 @@ function graph(parent, state) {
       });
       top.classList.toggle('ahead', lead > 0);
       bottom.classList.toggle('ahead', lead < 0);
+      if (domination) {
+        const lines = dominationCaption(turn,lead,names,event);
+        readout.replaceChildren(lines[0]);
+        if (lines[1]) readout.append(document.createElement('br'),lines[1]);
+        slider.setAttribute('aria-valuetext',lines.join(' '));
+        return;
+      }
       readout.textContent = (turn ? 'Turno ' + turn : 'Jogada ' + (i+1)) + ' · ' + (lead ? names[lead > 0 ? 1 : 0] + ' +' + Math.abs(lead) + ' pts' : 'Empate') + (event ? ' · ' + event : '');
     }
     slider.setAttribute('aria-valuetext', [top.textContent,bottom.textContent,readout.textContent].join(' · '));

@@ -1833,7 +1833,7 @@ function meldCardsRect(teamId, meldIdx) {
   const row = meldEl ? meldEl.querySelector('.meld-line-cards') : null;
   const r = row ? row.getBoundingClientRect() : null;
   if (!r) return null;
-  return { left: r.left + r.width * 0.5 - 14, top: r.top + 4, width: 28, height: 40 };
+  return tableFlightRect(r, 'center');
 }
 
 function clearMovingWild(msg = null) {
@@ -1991,7 +1991,7 @@ async function movePickedWildToSelectedMeld() {
       const meldEl = meldElByKey(keyTo);
       const row = meldEl ? meldEl.querySelector('.meld-line-cards') : null;
       const r = row ? row.getBoundingClientRect() : null;
-      toRect = r ? { left: r.left + 4, top: r.top + 4, width: 28, height: 40 } : meldCardsRect(myTeamId, toMeldIdx);
+      toRect = r ? tableFlightRect(r, 'left') : meldCardsRect(myTeamId, toMeldIdx);
     } else {
       const baseDrop = meldDropRect(keyTo, 0);
       toRect = baseDrop || meldCardsRect(myTeamId, toMeldIdx);
@@ -2310,9 +2310,41 @@ function syncDimitrescuDeadPileVisual(container, active, key = '') {
 const ANIM_MS = 900;
 const ANIM_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
-function getRect(el) {
+function getRect(el, incomingDiscardCount = null) {
+  // The visible top can sit above and to the left of the pile's layout box.
+  if (el.matches?.('#drawStockBtn > .pile-card')) {
+    el = el.querySelector('.visual-layer:not(.sub-layer)') || el;
+  }
+  const discard = el.matches?.('#drawDiscardBtn > .pile-card');
+  if (discard && incomingDiscardCount == null) {
+    const face = el.querySelector('#discardFace');
+    if (face?.getClientRects().length) el = face;
+  }
   const r = el.getBoundingClientRect();
-  return { left: r.left, top: r.top, width: r.width, height: r.height };
+  const rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+  if (discard && incomingDiscardCount != null) {
+    // Predict the new top before the local discard has been committed.
+    const index = isCurrentBossMode() ? 0 : Math.min(15, Math.floor((incomingDiscardCount - 1) / 3));
+    rect.left -= index * 0.3;
+    rect.top -= index * 1.2;
+  }
+  if (discard || el.matches?.('.discard-face')) rect.flightFace = 'discard-face';
+  return rect;
+}
+
+function handFlightRect(r) {
+  const style = getComputedStyle(document.body);
+  const width = parseFloat(style.getPropertyValue('--readable-hand-width')) || 60;
+  const height = parseFloat(style.getPropertyValue('--readable-hand-height')) || 90;
+  return { left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2, width, height };
+}
+
+function tableFlightRect(r, align = 'right', offset = 0) {
+  const style = getComputedStyle(document.body);
+  const width = parseFloat(style.getPropertyValue('--readable-meld-width')) || 55;
+  const height = parseFloat(style.getPropertyValue('--readable-meld-height')) || 80;
+  const left = r.left + (r.width - width) * (align === 'left' ? 0 : align === 'center' ? .5 : 1);
+  return {left:left-offset, top:r.top, width, height, flightFace:'mini'};
 }
 
 function makeFlyEl(card, face = 'front') {
@@ -2379,9 +2411,14 @@ async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = fa
   // Desativa a transição do CSS que faz a carta pular
   fly.style.transition = 'none';
 
-  // TRAVA O TAMANHO BASE: Mantém 60x90 para as fontes e ícones não explodirem
-  const NATIVE_W = 60;
-  const NATIVE_H = 90;
+  // Lay out the face at its final size so rank and suit do not rescale on landing.
+  const landing = face === 'front' && !steal && toRect.flightFace && toRect.width && toRect.height;
+  if (landing) {
+    fly.classList.add(toRect.flightFace);
+    if (toRect.flightFace === 'mini') fly.style.zIndex = '9999';
+  }
+  const NATIVE_W = landing ? toRect.width : 60;
+  const NATIVE_H = landing ? toRect.height : 90;
 
   fly.style.left = fromRect.left + 'px';
   fly.style.top = fromRect.top + 'px';
@@ -2483,7 +2520,7 @@ function meldDropRect(key, offset = 0) {
   const row = meldEl ? meldEl.querySelector('.meld-line-cards') : null;
   const r = row ? row.getBoundingClientRect() : null;
   if (!r) return null;
-  return { left: r.left + r.width - 28 - offset, top: r.top, width: 28, height: 40 };
+  return tableFlightRect(r, 'right', offset);
 }
 
 function updateTimerLabel() {
@@ -3787,7 +3824,7 @@ async function autoPlayTimeoutOnce() {
   const toEl = document.querySelector('#drawDiscardBtn .pile-card');
   if (fromEl && toEl) {
     const fromRect = getRect(fromEl);
-    const toRect = getRect(toEl);
+    const toRect = getRect(toEl, state.discard.length + 1);
     fromEl.style.visibility = 'hidden';
     await flyRectToRect(card, fromRect, toRect, 'front');
     if (fromEl) fromEl.style.visibility = '';
@@ -4057,7 +4094,7 @@ async function animateDeadToHandLocal(deadIndex) {
     const hr = handArea.getBoundingClientRect();
     const fakeCard = { rank: '★', suit: '★', joker: true, id: `dead_${Date.now()}`, back: 'red' };
     const fromRect = { left: fr.left, top: fr.top, width: fr.width, height: fr.height };
-    const toRect = { left: hr.left + hr.width * 0.5 - 30, top: hr.top + 10, width: 60, height: 90 };
+    const toRect = handFlightRect(hr);
     fromSlot.style.opacity = '0'; // Esconde a pilha original na hora do voo
     await flyRectToRect(fakeCard, fromRect, toRect, 'back');
     impactAtRect(toRect);
@@ -5654,7 +5691,7 @@ async function makeMeldFromSelection(forceNew = false) {
 
     if (targetContainer) {
       const tr = targetContainer.getBoundingClientRect();
-      const dropBase = { left: tr.left + tr.width - 30, top: tr.top + 10, width: 22, height: 30 };
+      const dropBase = { ...tableFlightRect(tr), top: tr.top + 10 };
       const anims = cards.map((c, i) => {
         const from = cardElById(c.id);
         if (!from) return Promise.resolve();
@@ -5844,7 +5881,7 @@ async function discardSelectedCardOnce() {
 
   if (fromEl && toEl) {
     const fromRect = getRect(fromEl);
-    const toRect = getRect(toEl);
+    const toRect = getRect(toEl, state.discard.length + 1);
     fromEl.style.visibility = 'hidden';
     await flyRectToRect(card, fromRect, toRect, 'front');
     fromEl.style.visibility = '';
@@ -10102,7 +10139,7 @@ function opponentAnchorRect(pid, friendId = null) {
     const hc = document.getElementById('handContainer');
     if (!hc) return fallbackSeatRect('top');
     const r = hc.getBoundingClientRect();
-    return { left: r.left + r.width / 2 - 30, top: r.top + 10, width: 60, height: 90 };
+    return handFlightRect(r);
   }
   if (seat === 'top') return getOpponentAnchorRectById('opponentTop', 'top');
   if (seat === 'left') return getOpponentAnchorRectById('opponentLeft', 'left');
@@ -11863,7 +11900,7 @@ async function playRemoteAction(a) {
       const key = `${presentation.teamId}:${presentation.meldIndex}`;
       const panel = document.getElementById(presentation.teamId === 0 ? 'meldsP1' : 'meldsP2');
       const panelRect = panel ? getRect(panel) : null;
-      const destination = meldDropRect(key) || (panelRect ? { left: panelRect.left + 20, top: panelRect.top + 15, width: 28, height: 40 } : null);
+      const destination = meldDropRect(key) || (panelRect ? { ...tableFlightRect(panelRect, 'left'), left: panelRect.left + 20, top: panelRect.top + 15 } : null);
       await animateDiscardTransfer({ ...presentation, fromDiscard: discardRect, fromHand: () => handRect, toHand: () => handRect, toMeld: () => destination, fly: flyRectToRect, isActive: flightStillActive });
     }
     await animateRemoteDeadIfAny();
@@ -11882,7 +11919,7 @@ async function playRemoteAction(a) {
       const container = document.getElementById((a.teamId ?? 0) === 0 ? 'meldsP1' : 'meldsP2');
       if (!container) return;
       const tr = container.getBoundingClientRect();
-      base = { left: tr.left + tr.width - 30, top: tr.top + 10, width: 22, height: 30 };
+      base = { ...tableFlightRect(tr), top: tr.top + 10 };
     }
     const cards = a.cards && a.cards.length ? a.cards : [fallbackCard];
     const targets = dropRects(base, cards.length);

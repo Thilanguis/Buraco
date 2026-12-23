@@ -5,6 +5,11 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const app = await readFile(new URL('../app.js',import.meta.url),'utf8');
+const flightCode = ['getRect','handFlightRect','tableFlightRect','makeFlyEl','flyRectToRect'].map(name=>{
+  const start=app.indexOf('function '+name+'(');
+  return (name==='flyRectToRect'?'async ':'')+app.slice(start,app.indexOf('\n}',start)+2);
+}).join('\n');
 const styles = [...index.matchAll(/<link rel="stylesheet" href="(styles\/[^"]+)"/g)].map(m => m[1]);
 const fixture = `<!doctype html><html><head>${styles.map(n => `<link rel="stylesheet" href="/${n}">`).join('')}</head>
 <body class="view-team0" data-deck-theme="classico" data-table-theme="feltro"><div id="gameSection" style="display:flex">
@@ -28,7 +33,7 @@ const server = createServer(async (req,res) => {
 await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
 const browser = await chromium.launch({headless:true,channel:'msedge'});
 try {
-  for (const viewport of [{width:1440,height:900},{width:768,height:1024},{width:844,height:390}]) {
+  for (const viewport of [{width:1440,height:900},{width:768,height:1024},{width:844,height:390},{width:390,height:844},{width:1024,height:768},{width:3759,height:1850}]) {
     const page = await browser.newPage({viewport});
     await page.goto(`http://127.0.0.1:${server.address().port}/fixture`);
     await page.evaluate(async () => {
@@ -65,15 +70,56 @@ try {
     });
     const small=viewport.width<=768||viewport.height<=600;
     const close=(actual,expected) => actual.forEach((value,i)=>assert.ok(Math.abs(value-expected[i])<.1,`${actual} != ${expected}`));
-    close(metrics.hand,small?[50.4,74.4]:[72,108]);
-    close(metrics.meld,small?[40.8,60]:[66,96]);
-    close(metrics.pile,small?[48,69.6]:[66,96]);
+    // card-readability.css increased all three playable sizes by 20%.
+    close(metrics.hand,small?[60.48,89.28]:[86.4,129.6]);
+    close(metrics.meld,small?[48.96,72]:[79.2,115.2]);
+    close(metrics.pile,small?[57.6,83.52]:[79.2,115.2]);
     close(metrics.auxiliary,metrics.pile); close(metrics.auxiliaryDiscard,metrics.pile);
     assert.ok(metrics.stableLayers && metrics.stableRight);
     assert.deepEqual(metrics.after,metrics.before);
     assert.equal(metrics.gap,'8px'); assert.equal(metrics.lastMargin,'0px'); assert.equal(metrics.overflow,false);
     if(process.env.READABILITY_SCREENSHOT && !small) await page.screenshot({path:process.env.READABILITY_SCREENSHOT,fullPage:true});
     console.log(`OK enlarged cards + dense layout + stable friends ${viewport.width}x${viewport.height}`);
+    await page.evaluate(async source=>{
+      const api={...await import('/js/game/card-face.js'),ANIM_MS:10000,ANIM_EASE:'linear',isCurrentBossMode:()=>boss};
+      let boss=false;
+      const {getRect,handFlightRect,tableFlightRect,flyRectToRect}=new Function(...Object.keys(api),source+';return {getRect,handFlightRect,tableFlightRect,flyRectToRect}')(...Object.values(api));
+      const face=document.getElementById('discardFace'), pile=face.parentElement;
+      const hand=document.querySelector('.cards-row .carta'), mini=document.querySelector('#meldsP1 .carta.mini');
+      const card=fixtureState.stock[1];
+      pile.style.setProperty('border','none','important');
+      Object.assign(face.style,{position:'absolute',display:'flex',width:'100%',height:'100%',margin:'0'});
+      const check=(a,b,props)=> {
+        for(const key of props) if(Math.abs(a[key]-b[key])>.5) throw Error(document.body.dataset.deckTheme+' '+key+' '+a[key]+' vs '+b[key]);
+      };
+      async function land(destination,target) {
+        const origin=getRect(hand);
+        const promise=flyRectToRect(card,origin,destination,'front',true);
+        const fly=document.querySelector('.fly-card');
+        const animation=fly.getAnimations()[0];
+        animation.pause();
+        animation.currentTime=0;
+        check(getRect(fly),origin,['width','height','left','top']);
+        animation.currentTime=10000;
+        check(getRect(fly),getRect(target),target===face?['width','height','left','top']:['width','height']);
+        if(target===face) check(getRect(fly.querySelector('.carta-canto')),getRect(face.querySelector('.carta-canto')),['width','height']);
+        animation.finish();
+        await promise;
+      }
+      for (const theme of ['classico','dominacao','resident','lunar']) {
+        document.body.dataset.deckTheme=theme;
+        boss=theme==='resident';
+        for (const count of [1,4,16,60]) {
+          const level=boss?0:Math.min(15,Math.ceil(count/3)-1);
+          face.style.bottom=level*1.2+'px';
+          face.style.right=level*.3+'px';
+          await land(getRect(pile,count),face);
+          await land(getRect(pile),face);
+        }
+        await land(handFlightRect(getRect(hand.parentElement)),hand);
+        await land(tableFlightRect(getRect(mini)),mini);
+      }
+    },flightCode);
     await page.close();
   }
 } finally { await browser.close(); await new Promise(resolve=>server.close(resolve)); }

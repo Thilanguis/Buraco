@@ -157,7 +157,7 @@ try {
     await page.evaluate(() => window.checkMoment('b',870,200));
     assert.match(await page.locator('.dom-ceremony').innerText(), /Resistência/);
     await page.evaluate(() => document.querySelector('.dom-chart-open').click());
-    assert.match(await page.locator('dialog .dom-chart output').innerText(), /Biel \+870/);
+    assert.match(await page.locator('dialog .dom-chart output').innerText(), /Biel liderava por 870 pontos/);
     await page.locator('dialog[open] button').click();
     await page.emulateMedia({ reducedMotion:'reduce' });
     await page.evaluate(() => window.checkMoment('c',1600,100));
@@ -232,11 +232,11 @@ try {
         await replay.getByText('Sair',{exact:true}).click();
         assert.equal(await dialog.isVisible(),true);
         await dialog.locator('.dom-chart input').press('Home');
-        assert.match(await dialog.locator('.dom-chart output').innerText(), /Turno 1 · Empate/);
+        assert.match(await dialog.locator('.dom-chart output').innerText(), /No turno 1, o placar estava empatado\./);
         await dialog.locator('.dom-jump').first().click();
-        assert.match(await dialog.locator('.dom-chart output').innerText(), /Entrada · Bruna e Nathalia/);
+        assert.match(await dialog.locator('.dom-chart output').innerText(), /No turno 10, Biel liderava por 45 pontos\.\s+Bruna e Nathalia entraram na partida\./);
         await dialog.locator('.dom-jump').last().click();
-        assert.match(await dialog.locator('.dom-chart output').innerText(), /Bruna \+270 pts/);
+        assert.match(await dialog.locator('.dom-chart output').innerText(), /No turno 12, Biel liderava por 315 pontos\.\s+Bruna somou 270 pontos para a equipe\. Houve roubo de cartas\./);
         assert.deepEqual(await dialog.locator('.dom-axis strong').allTextContents(), ['515 pts','200 pts']);
         if (width === 390 && process.env.DOM_SHOTS) {
           await dialog.locator('.dom-chart').evaluate(el => el.scrollIntoView({block:'center'}));
