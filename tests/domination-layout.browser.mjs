@@ -78,7 +78,7 @@ try {
       for (const animation of document.getElementById('gameSection').getAnimations()) {
         if (animation.animationName === 'smoothTableReveal') animation.finish();
       }
-    }, ['renderHand', 'renderOpponentHands', 'seatForPlayer', 'opponentAnchorRect', 'getOpponentAnchorRectById', 'fallbackSeatRect'].map(appFunction).join('\n'));
+    }, ['handFlightRect','tableFlightRect','renderHand', 'renderOpponentHands', 'seatForPlayer', 'opponentAnchorRect', 'getOpponentAnchorRectById', 'fallbackSeatRect'].map(appFunction).join('\n'));
     const measure = () => page.evaluate(() => Object.fromEntries(['#opponentTop', '.board-center', '.board-melds', '.board-middle', '#handContainer', '#drawStockBtn', '#drawDiscardBtn', '.player-actions'].map(selector => {
       const el = document.querySelector(selector), r = el.getBoundingClientRect(), css = getComputedStyle(el);
       return [selector, [r.x, r.y, r.width, r.height, css.paddingLeft, css.paddingRight]];
@@ -86,7 +86,7 @@ try {
     const before = await measure();
     await page.evaluate(async source => {
       const deps = { ...await import('/js/game/card-face.js'), state: fixture.state,
-        ...await import('/js/game/played-meld.js'), ...await import('/js/game/domination-dev-tools.js'),
+        ...await import('/js/game/played-meld.js'), ...await import('/js/game/domination-dev-tools.js'), ...await import('/js/game/pix-goals.js'),
         appendDominationRecap: fixture.ui.appendDominationRecap, recordDominationLead: fixture.engine.recordDominationLead, sortHand() {},
         isValidBossSequence: (await import('/js/boss/boss-engine.js')).isValidBossSequence,
         opponentAnchorRect: fixture.opponentAnchorRect, ANIM_MS: 900, ANIM_EASE: 'linear',
@@ -95,7 +95,7 @@ try {
       fixture.beforePreview = JSON.stringify(fixture.state);
       document.getElementById('previewStealBtn').click();
       document.getElementById('previewStealBtn').click();
-    }, [appFunction('cardBasePoints'), appFunction('computeTeamMeldScore'), appFunction('isValidSequenceMeld'),
+    }, [appFunction('handFlightRect'), appFunction('tableFlightRect'), appFunction('cardBasePoints'), appFunction('computeTeamMeldScore'), appFunction('computeScores'), appFunction('isValidSequenceMeld'),
       app.slice(app.indexOf('const friendMeldRules ='), app.indexOf('const evaluateDominationVisionHint =')),
       appFunction('makeFlyEl'), appFunction('stealFlightFrames'), 'async ' + appFunction('flyRectToRect'),
       app.slice(app.indexOf('async function previewDominationSteal()'),app.indexOf('window.stealCard = async'))].join('\n'));
@@ -115,7 +115,7 @@ try {
       const card = {rank:'A', suit:'♣', id:'bonus', back:'red', domStolen:true, domStealSource:'bonus', _isEndgameSteal:true};
       fixture.bonusFlight = play({type:'dominatorBonus',kind:'limpa',playerId:1,drawnCards:[card]});
       fixture.bonusFace = faces.cardFrontHTML(card);
-    }, [appFunction('makeFlyEl'), appFunction('stealFlightFrames'), 'async '+appFunction('flyRectToRect'),
+    }, [appFunction('handFlightRect'), appFunction('tableFlightRect'), appFunction('makeFlyEl'), appFunction('stealFlightFrames'), 'async '+appFunction('flyRectToRect'),
         'async '+appFunction('playRemoteAction')].join('\n'));
     assert.equal(await page.locator('.dom-steal-flight .dom-bonus').count(),1);
     assert.equal(await page.locator('.dom-steal-flight .dom-untracked').count(),0);
@@ -148,13 +148,13 @@ try {
         moments.syncMoments(state);
       };
       moments.syncMoments(state);
-      window.checkMoment('a',0,870);
-      window.checkMoment('a',0,870);
+      window.checkMoment('a',0,1670);
+      window.checkMoment('a',0,1670);
       window.endMoments = () => { moments.resetMoments(); cluster.remove(); };
     });
     assert.equal(await page.locator('.dom-ceremony').count(),1);
     assert.match(await page.locator('.dom-ceremony').innerText(), /Controle/);
-    await page.evaluate(() => window.checkMoment('b',870,200));
+    await page.evaluate(() => window.checkMoment('b',1670,200));
     assert.match(await page.locator('.dom-ceremony').innerText(), /Resistência/);
     await page.evaluate(() => document.querySelector('.dom-chart-open').click());
     assert.match(await page.locator('dialog .dom-chart output').innerText(), /Biel liderava por 870 pontos/);
@@ -174,6 +174,10 @@ try {
       assert.equal(await dialog.count(), 1, errors.join(', '));
       assert.equal(await dialog.locator('select, details[open]').count(), 0);
       assert.equal(await dialog.locator('.dom-recap > details').count(), 3);
+      assert.equal(await dialog.locator('.pix-recap').count(),1);
+      assert.match(await dialog.locator('.pix-recap > summary').textContent(), /Metas e bônus Pix.*R\$/);
+      assert.equal(await dialog.locator('.pix-recap .goal-item').count(), 9);
+      assert.equal(await dialog.locator('.pix-recap .pix-tiers').count(), 2);
       const expected = count === 'full' ? '5' : String(count - 1);
       assert.equal(await total.textContent(), expected);
       if (count === 'full') {

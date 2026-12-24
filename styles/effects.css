@@ -395,3 +395,88 @@
       .sensual-steal-overlay.pulsing {
         animation: heartbeatPulse 1.2s infinite ease-in-out;
       }
+
+/* Metas Pix: uma única camada transitória fora do fluxo da mesa. */
+.pix-status { font-size: 10px; color: #ffdfa3; margin: 4px 0 7px; }
+.pix-notice {
+  --metal: #ffda8a;
+  position: fixed;
+  inset: max(9vh, env(safe-area-inset-top)) 0 auto;
+  margin-inline: auto;
+  width: min(355px, 92vw);
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 9900;
+  display: grid;
+  grid-template-columns: 35px minmax(0,1fr);
+  gap: 13px;
+  align-items: center;
+  padding: 13px 16px;
+  border: 1px solid var(--metal);
+  border-radius: 15px;
+  color: #fff9eb;
+  background: linear-gradient(115deg,#332436,#120f1a 70%);
+  box-shadow: 0 6px 22px #09061166;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.pix-notice.tier-1 { --metal: #85e7ff; }
+.pix-notice.tier-2 { --metal: #e3acff; }
+.pix-notice.tier-3 { --metal: #ffe089; background: linear-gradient(120deg,#60331a,#261321 54%,#342640); }
+.pix-notice.loss { --metal: #ffada7; }
+.pix-gem {
+  color: var(--metal);
+  border: 1px solid;
+  border-radius: 50%;
+  font: 23px/33px Georgia,serif;
+  text-align: center;
+  background: #150f1c;
+  box-shadow: 0 0 0 3px #ffffff12;
+}
+.pix-row { display:flex; justify-content:space-between; gap:6px; }
+.pix-row b, .pix-recap .recap-line b { white-space:nowrap; }
+.pix-row b, .pix-content strong { color:var(--metal); }
+.pix-content strong { text-transform:uppercase; letter-spacing:1.4px; font-size:10px; }
+.pix-content small { color:#d5c9d7; }
+.pix-notice:not(.lite) { animation: pix-arrive .26s ease-out; }
+.pix-notice:not(.lite) .pix-gem { animation: pix-unlock .44s ease-out; }
+.pix-notice.tier-3:not(.lite) .pix-gem { animation-duration:.72s; }
+.pix-notice.leaving { background:transparent; border-color:transparent; box-shadow:none; }
+.pix-notice.leaving .pix-content { opacity:0; transition:opacity .15s; }
+@keyframes pix-arrive { from { opacity:0; transform:translateY(-9px); } }
+@keyframes pix-unlock {
+  from { transform:scale(.45) rotate(-40deg); }
+  70% { transform:scale(1.14) rotate(5deg); }
+}
+.pix-hint { color:#f8d9a0; margin:3px 0; }
+.pix-recap > summary { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.pix-recap > summary::before { content:'›'; font-size:18px; }
+.pix-recap[open] > summary::before { transform:rotate(90deg); }
+.pix-recap > summary b { margin-left:auto; color:#65ecaa; white-space:nowrap; }
+.pix-recap.dom-recap small { margin:8px 0; overflow-wrap:anywhere; }
+.pix-recap .goal-item { gap:8px; border-radius:7px; margin-top:4px; padding:8px; font-size:12px; }
+.pix-recap .goal-item strong { white-space:nowrap; font-size:12px; }
+body:has(#debugPanel[style*="display: flex"]) .pix-notice { z-index:2147483647; }
+#debugMiniBtn { left:auto !important; right:10px; }
+#debugPanel .dev-title { display:flex; align-items:center; position:sticky; top:-10px; background:#100f15; z-index:5; }
+#devDrag { flex:1; padding:10px 6px; touch-action:none; user-select:none; cursor:grab; color:#ffda86; font-weight:900; letter-spacing:1px; text-transform:uppercase; font-size:11px; }
+#devDrag:active { cursor:grabbing; }
+#debugPanel > * { flex-shrink:0; }
+.dev-canastras { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.dev-canastras button { min-height:32px; }
+#debugPanel .dev-themes, #devPixTools { padding:8px; background:#171522; color:#ffda86; font-size:11px; border-radius:8px; }
+#debugPanel summary { cursor:pointer; }
+#devPixTools small { display:block; line-height:1.5; color:#d8ccdd; }
+#devPixTools button, #devPixTools select { margin:6px 0; padding:8px; font-size:11px; }
+
+.pix-recap .goal-item.pending { background:#ffffff06; color:#afa6b9; }
+.pix-recap .pending strong { color:#b9b2c3; }
+.pix-recap .pix-info { display:block; font-size:10px; margin-top:2px; opacity:.86; }
+.pix-recap .pix-tiers summary.goal-item { color:#4ade80; font-weight:inherit; }
+.pix-recap .pix-tiers summary.pending { color:#afa6b9; }
+.pix-tiers summary::before { content:'›'; font-size:16px; line-height:1; }
+.pix-tiers[open] summary::before { transform:rotate(90deg); }
+.pix-tiers summary > span { flex:1; }
+.pix-step { display:flex; justify-content:space-between; padding:4px 9px; margin-left:12px; border-left:1px solid #89663e; color:#bab1c1; font-size:11px; }
+.pix-step.earned { color:#65ecaa; }

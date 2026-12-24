@@ -85,23 +85,14 @@
           padding-top: 4px;
         }
         .brasao-dominacao {
-          top: -44px;
-          width: var(--brasao-total-width);
-          height: var(--brasao-height);
-          transform: translateX(-50%) scale(0.9);
-          transform-origin: center;
+          top: -54px;
+          width: min(182px, 98%);
+          height: 51px;
+          grid-template-rows: 15px 1fr 12px;
         }
-        .brasao-coroas {
-          gap: 0;
-          top: -10px;
-          padding: 0 5px;
-        }
-        .brasao-core {
-          gap: 5px;
-        }
-        .brasao-titulo {
-          white-space: normal;
-        }
+        .brasao-core { gap: 5px; }
+        .brasao-titulo { font-size: 9px; }
+        .brasao-pontos { font-size: 13px; padding-left: 5px; }
 
         .meld-title {
           font-size: 8px !important;
@@ -314,6 +305,9 @@
       @media (max-width: 768px) and (orientation: portrait) {
         .board-melds {
           flex-direction: column;
+        }
+        #gameSection .board-melds .grow + .grow.has-brasao {
+          margin-top: 54px;
         }
         .board-melds .grow {
           width: 100%;

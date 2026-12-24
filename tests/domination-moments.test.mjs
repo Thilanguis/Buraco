@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {highestTurn, publicBoard, recordMoments, controlChange, controlLevel} from '../js/game/domination-moments.js';
+import {highestTurn, publicBoard, recordMoments, controlChange, controlLevel, controlProgress} from '../js/game/domination-moments.js';
 import {classifyMeldForUi} from '../js/game/played-meld.js';
 
 const cards = Array.from({length:8}, (_,i)=>({id:'c'+i, rank:String(i+3), suit:'♥'}));
@@ -10,7 +10,29 @@ function fixture() {
 }
 
 test('níveis, queda, virada e ausência de repetição dentro da faixa',()=>{
-  assert.deepEqual([299,300,800,1500,2500,3500,4500].map(controlLevel),[0,1,2,3,4,5,6]);
+  const normal = [300,800,1500,2500,3200,4000];
+  const friends = [600,1600,3000,4500,6000,8000];
+  const dom = {mode:'1x1_dominacao'};
+  const scenarios = ['1x1','1x2','1x3','2x2','1x1_duploMorto'].map(mode=>[{mode},normal]);
+  scenarios.push([{...dom,dominationOptions:{friend:false}},normal],
+    [{...dom,dominationOptions:{friendCapacity:0}},normal], [dom,friends]);
+  for (const friendCapacity of [1,2]) {
+    for (const friendUsed of [true,false]) scenarios.push([{...dom,friendUsed,dominationOptions:{friend:true,friendCapacity}},friends]);
+  }
+  for (const [game,limits] of scenarios) {
+    limits.forEach((limit,index)=>{
+      for (const sign of [1,-1]) {
+        assert.equal(controlLevel(sign * (limit-1),game),index);
+        assert.equal(controlLevel(sign * limit,game),index+1);
+        assert.equal(controlChange(sign*(limit-1),sign*limit,game).level,index+1);
+      }
+    });
+  }
+  assert.deepEqual(controlProgress(550),{level:1,next:800,fraction:.5});
+  assert.deepEqual(controlProgress(-7000,dom),{level:5,next:8000,fraction:.5});
+  assert.deepEqual(controlProgress(9000,dom),{level:6,next:undefined,fraction:1});
+  assert.equal(controlChange(3990,4000,dom),null);
+  assert.equal(controlChange(3990,4000).level,6);
   assert.equal(controlChange(350,490),null);
   assert.equal(controlChange(1800,680).broken,true);
   assert.equal(controlChange(1800,680).points,1120);

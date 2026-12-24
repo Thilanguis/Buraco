@@ -340,6 +340,10 @@
                   <strong>Chuva de Canastras:</strong>
                   4ª(+R$2) | 5ª(+R$3) | 6ª(+R$4) | 7ª(+R$5) | 8ª em diante(+R$5/cada)
                 </div>
+                <div>
+                  <strong>♛ Falência Absoluta:</strong>
+                  A sexta coroa rende R$ 5 ao vencedor, mais R$ 0,01 por ponto excedente, sem teto. Vale a vantagem na mesa antes do acerto: 4.000 pontos ou 8.000 com amigas habilitadas.
+                </div>
                 <input id="betBase" type="hidden" value="15" />
                 <input id="betPerPoint" type="hidden" value="0.01" />
 
@@ -502,9 +506,9 @@
             gap: 6px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
           ">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px">
-            <span style="color: #facc15; font-weight: 900; font-size: 10px; text-transform: uppercase">🔧 Dev Tools</span>
-            <button onclick="toggleDebugPanel(false)" style="background: transparent; border: none; color: #ef4444; font-weight: 900; cursor: pointer; padding: 0 4px; font-size: 12px; margin: 0; width: auto; box-shadow: none">✖</button>
+          <div class="dev-title">
+            <span id="devDrag" title="Arraste para mover o painel">⠿  Dev Tools</span>
+            <button aria-label="Recolher DevTools" onclick="toggleDebugPanel(false)" style="background: transparent; border: none; color: #ef4444; font-weight: 900; cursor: pointer; padding: 0 4px; font-size: 12px; margin: 0; width: auto; box-shadow: none">✖</button>
           </div>
 
           <div style="display: flex; gap: 4px">
@@ -673,10 +677,25 @@
           <label for="debugMeldActor">Mão / jogador do cenário</label>
           <select id="debugMeldActor"><option value="local">Minha mão</option><option value="current">Jogador do turno</option></select>
           <small style="color:#cbd5e1;max-width:300px">Compras, descarte e canastras usam este jogador, em qualquer turno. Só Congelar Jogo mantém a partida pausada; os outros comandos preservam o estado anterior.</small>
+          <div class="dev-canastras">
           <button onclick="debugMeld('suja')" style="font-size: 10px; padding: 6px; background: #ef4444">Canastra Suja</button>
           <button onclick="debugMeld('limpa')" style="font-size: 10px; padding: 6px; background: #22c55e">Canastra Limpa</button>
           <button onclick="debugMeld('real')" style="font-size: 10px; padding: 6px; background: #eab308; color: #000">Canastra Real</button>
           <button onclick="debugMeld('asas')" style="font-size: 10px; padding: 6px; background: #8b5cf6">Canastra Ás-a-Ás</button>
+          </div>
+          <details id="devPixTools" hidden>
+            <summary>Prévias de Metas Pix</summary>
+            <select id="devPixType" aria-label="Animação Pix">
+              <option value="rain">Chuva de Canastras</option>
+              <option value="ace">Ás-a-Ás · rara</option>
+              <option value="dead">Soberania dos Mortos · épica</option>
+              <option value="four">4ª Ás-a-Ás · lendária</option>
+              <option value="bank">Falência Absoluta</option>
+              <option value="loss">Bônus perdido</option>
+            </select>
+            <button id="devPixPreview" type="button">Ver animação sem alterar a mesa</button>
+            <small>Metas Pix: teste Ás-a-Ás ou complete a 4ª canastra. A 4ª Ás-a-Ás é lendária.</small>
+          </details>
           <button onclick="debugSetupDead()" style="font-size: 10px; padding: 6px; background: #0f766e">Prep: Pegar Morto</button>
           <button onclick="debugSetupWin()" style="font-size: 10px; padding: 6px; background: #1d4ed8">Prep: Bater</button>
           <button type="button" onclick="debugSetupReinforcement()" style="font-size: 10px; padding: 6px; background: #7c5c24" title="Monta uma mesa de teste com uma carta na sua mão, uma Canastra Limpa e os dois Mortos já usados.">Prep: Reforço</button>
@@ -689,6 +708,7 @@
             <small style="display: block; max-width: 230px; color: #cbd5e1; font-size: 9px; margin-top: 4px">No turno do Dominador. Substitui seus jogos da mesa e a mão adversária; libera a Visão novamente. Use em partida de teste.</small>
           </details>
 
+          <details class="dev-themes"><summary>Mesa e baralho</summary>
           <label style="display: flex; flex-direction: column; gap: 4px; color: #facc15; font-size: 9px; font-weight: 900; text-transform: uppercase">
             Fundo da Mesa
             <select
@@ -726,7 +746,7 @@
               <option value="resident">Resident Evil</option>
             </select>
           </label>
-
+          </details>
 
           <div style="border-top: 1px dashed rgba(255, 255, 255, 0.2); margin-top: 4px; padding-top: 6px; display: flex; flex-direction: column; gap: 6px">
             <button onclick="debugRestartGame()" style="font-size: 10px; padding: 6px; background: #7c3aed; font-weight: bold">🔄 Reiniciar Partida</button>
@@ -753,7 +773,7 @@
                     <span>
                       🎯 METAS
                       <span id="winnerNameHud" style="color: #facc15; font-size: 8px; margin-left: 4px; opacity: 0.8"></span>
-                      <span id="goalsCounterHud" style="color: #94a3b8; font-size: 9px; margin-left: 4px">(0/6)</span>
+                      <span id="goalsCounterHud" style="color: #94a3b8; font-size: 9px; margin-left: 4px">(0/9)</span>
                     </span>
                   </div>
                   <span id="goalsTotalHud" style="color: #4ade80">R$ 0,00</span>

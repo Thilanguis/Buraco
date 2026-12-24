@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v380';
+const CACHE_NAME = 'buraco-v381';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',
@@ -61,6 +61,7 @@ const ASSETS = [
   './js/game/domination-dev-tools.js',
   './js/game/domination-friend-ui.js',
   './js/game/domination-moments.js',
+  './js/game/pix-goals.js',
   './js/game/table-recap.js',
   './js/game/card-face.js',
   './js/game/domination-vision-hint.js',

@@ -2,15 +2,45 @@ import {cardFrontHTML, deckFaceClass, suitClass} from './card-face.js';
 import { el, kinds, meldKind, teamName, recordTableMelds, appendTableRecap } from './table-recap.js';
 
 export const levels = ['Equilibrado', 'Pressão', 'Controle', 'Dominação', 'Controle Absoluto', 'Humilhação Total', 'Falência'];
-export function controlLevel(lead) {
-  return [300,800,1500,2500,3500,4500].filter(limit => Math.abs(lead) >= limit).length;
+// Vantagem na mesa, antes do acerto. Compartilhada pelo brasão e pelos avisos.
+const normalThresholds = [300, 800, 1500, 2500, 3200, 4000];
+const friendThresholds = [600, 1600, 3000, 4500, 6000, 8000];
+
+// A escala depende da configuração da mesa. A chamada e a saída das amigas
+// não mudam o nível de uma vantagem já conquistada.
+function controlScale(game) {
+  const withFriends = game?.mode === '1x1_dominacao' && game.dominationOptions?.friend !== false
+    && Number(game.dominationOptions?.friendCapacity ?? 1) > 0;
+  return withFriends ? friendThresholds : normalThresholds;
 }
 
-export function controlChange(before, after) {
-  const level = controlLevel(after);
-  if (before > 0 && controlLevel(before) && (after <= 0 || level < controlLevel(before)))
-    return { broken:true, level:controlLevel(before), side:0, points:before-after };
-  if (level && (level > controlLevel(before) || Math.sign(before) !== Math.sign(after)))
+// Centavos. A vantagem é da mesa, sem multas ou bônus de batida.
+export function bankruptcyCents(game, lead) {
+  const surplus = lead - controlScale(game).at(-1);
+  return game?.isBetting && !game.boss?.id && surplus >= 0 ? 500 + surplus : 0;
+}
+
+export function controlProgress(lead, game) {
+  const thresholds = controlScale(game);
+  const level = controlLevel(lead, game);
+  const floor = thresholds[level-1] ?? 0;
+  const next = thresholds[level];
+  return { level, next, fraction: next ? (Math.abs(lead)-floor)/(next-floor) : 1 };
+}
+
+export function controlLevel(lead, game) {
+  const thresholds = controlScale(game);
+  let level = 0;
+  while (level < thresholds.length && Math.abs(lead) >= thresholds[level]) level++;
+  return level;
+}
+
+export function controlChange(before, after, game) {
+  const level = controlLevel(after, game);
+  const previous = controlLevel(before, game);
+  if (before > 0 && previous && (after <= 0 || level < previous))
+    return { broken:true, level:previous, side:0, points:before-after };
+  if (level && (level > previous || Math.sign(before) !== Math.sign(after)))
     return { broken:false, level, side:after > 0 ? 1 : 0, points:Math.abs(after) };
   return null;
 }
@@ -327,6 +357,7 @@ function replayTable(parent,state,play,kind) {
   const head = el(modal,'div','replay-heading');
   el(head,'strong','', 'REPLAY  ·  '+play.actor + (play.turn ? ' · Turno '+play.turn : '')+' · +'+play.gain+' pts');
   const close = el(head,'button','','Sair');
+  close.setAttribute('aria-label','Sair do replay');
   close.type = 'button';
   close.onclick = () => modal.close();
   const field = el(modal,'div','moment-board');
@@ -642,6 +673,6 @@ export function syncMoments(state, sound) {
   }
   if (!control || control.id === seen) return;
   seen = control.id;
-  const change = controlChange(control.from,control.lead);
+  const change = controlChange(control.from,control.lead,state);
   if (change && document.visibilityState !== 'hidden') presentControl(change,state,sound);
 }

@@ -58,7 +58,7 @@ test('empate mostra tabela neutra igual para ambos, sem metas do antigo lider', 
   assert.deepEqual(tied[0], tied[1]);
   assert.equal(tied[0].name, '(Empate — sem líder)');
   assert.equal(tied[0].total, 'R$ 0,00');
-  assert.equal(tied[0].count, '(0/8)');
+  assert.equal(tied[0].count, '(0/9)');
   assert.doesNotMatch(tied[0].items, /goal-item achieved/);
 });
 

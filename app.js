@@ -142,7 +142,8 @@ import {
   dominationFeatureEnabled,
 } from './js/game/domination-friend.js';
 import { recordDominationLead, recordDominationSteal, takeDominationBonusCard } from './js/game/domination-friend.js';
-import { setReplayAudio, publicBoard, recordMoments, syncMoments, resetMoments, levels, controlLevel, appendClassicMoments } from './js/game/domination-moments.js';
+import { calculatePix, settlementPix, recordPix, syncPix, previewPix, resetPix, appendPixRecap } from './js/game/pix-goals.js';
+import { setReplayAudio, publicBoard, recordMoments, syncMoments, resetMoments, levels, controlProgress, bankruptcyCents, appendClassicMoments } from './js/game/domination-moments.js';
 import { renderDominationFriend, appendDominationRecap, presentDominationFriend, playDominationFriendTimeline, createFriendNoticeTracker, showDominationFriendNotice, appendDominationMeldBadges } from './js/game/domination-friend-ui.js';
 import { opponentSeats, OPPONENT_SEAT_IDS, renderOpponentBacks } from './js/game/opponent-seats.js';
 import { cardFrontHTML, suitClass, deckFaceClass } from './js/game/card-face.js';
@@ -999,6 +1000,7 @@ function invalidateGameSession({ stopMedia = true } = {}) {
   document.getElementById('dominationFriendPresentation')?.remove();
   window.isClosingGame = true;
   resetMoments();
+  resetPix();
   updateVisionAlert('', false);
   updateDecreeAlert('', false);
   clearBotDominationDecreeSchedule();
@@ -3131,6 +3133,7 @@ async function performDominationDevOperation(operation) {
     if (!saved || session !== window.gameSessionId || window.isClosingGame) return;
     localUndoStack = [];
     if ((state.friendRevision || 0) <= saved.state.friendRevision) state = saved.state;
+    if (saved.state.isBetting) syncPix(saved.state, playPixCue);
     void playRemoteAction(saved.state.lastAction).catch(() => {});
     showMessage('🔧 Cenário atualizado. Os bônus seguem as opções Plus da partida.');
   } catch (error) {
@@ -3167,6 +3170,9 @@ async function saveFriendOperation(operation, { allowDebugPause = false } = {}) 
     if (!snapshot.exists() || !snapshot.data().stateJson) return null;
     const latest = normalizeDominationFriends(JSON.parse(snapshot.data().stateJson));
     if (latest.mode !== '1x1_dominacao' || latest.friendGameId !== gameIdentity || latest.finished || latest.surrender?.active || (pauseBlocksPlay(latest) && !(allowDebugPause && isDebugMode && window.devToolsMutationActive)) || (latest.debugPaused && !(allowDebugPause && isDebugMode))) return null;
+    const pixBefore = latest.isBetting && (latest.pixGoals
+      ? {pixGoals:latest.pixGoals, turnNumber:latest.turnNumber}
+      : structuredClone(latest));
     const previousBoard = latest.domRecap && publicBoard(latest);
     const result = operation(latest);
     if (!result) return null;
@@ -3174,6 +3180,7 @@ async function saveFriendOperation(operation, { allowDebugPause = false } = {}) 
       recordMoments(latest, previousBoard, computeTeamMeldScore);
       recordDominationLead(latest, computeTeamMeldScore);
     }
+    if (pixBefore) recordPix(latest, pixBefore, computeScores, classifyMeldForUi);
     latest.friendRevision = (latest.friendRevision || 0) + 1;
     const saveHistory = latest.finished ? await prepareMatchHistory(transaction, latest) : () => {};
     if (gameplayEpoch !== (window.devToolsGameplayEpoch || 0) || sessionId !== window.gameSessionId || window.isClosingGame) return null;
@@ -3409,6 +3416,7 @@ function scheduleDominationFriend() {
           const completed = await saveFriendOperation((latest) => completeDominationFriendPresentation(latest, saved.result.turnId, friendControllerId));
           if (completed && sessionId === window.gameSessionId && !window.isClosingGame && (state.friendRevision || 0) <= completed.state.friendRevision) state = completed.state;
         }
+        if (saved.state.isBetting) syncPix(saved.state, playPixCue);
         if (saved.result.departed) showMessage(`💋 ${saved.result.name} foi embora.`);
       }
     } catch (error) {
@@ -3481,6 +3489,7 @@ async function commitState() {
             recordMoments(proposal, publicBoard(latest, true), computeTeamMeldScore);
             recordDominationLead(proposal, computeTeamMeldScore);
           }
+          if (proposal.isBetting) recordPix(proposal, latest, computeScores, classifyMeldForUi);
           proposal.friendRevision = (latest.friendRevision || 0) + 1;
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
@@ -3502,6 +3511,7 @@ async function commitState() {
         }
         if (state === localState) {
           state.friendRevision = saved.state.friendRevision;
+          if (proposal.pixGoals) state.pixGoals = proposal.pixGoals;
           if (saved.state.lastAction?.reactionUntil && state.lastAction?.id === saved.state.lastAction.id) {
             state.lastAction.reactionUntil = saved.state.lastAction.reactionUntil;
           }
@@ -3534,6 +3544,7 @@ async function commitState() {
             if (latestRevision !== expectedRevision) return { accepted: false, state: latest };
             proposal.classicStateRevision = latestRevision + 1;
           }
+          if (proposal.isBetting && !bossMode) recordPix(proposal, latest, computeScores, classifyMeldForUi);
           if (proposal.tableMoments) recordMoments(proposal, publicBoard(latest, true), computeTeamMeldScore);
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
@@ -3554,6 +3565,7 @@ async function commitState() {
         if (state === localState) {
           if (bossMode) state.bossStateRevision = proposal.bossStateRevision;
           else state.classicStateRevision = proposal.classicStateRevision;
+          if (proposal.pixGoals) state.pixGoals = proposal.pixGoals;
           if (proposal.tableMoments) {
             state.tableMoments = proposal.tableMoments;
             if (state.finished && resultPresented) appendClassicMoments(document.getElementById(bossMode ? 'bossResultRecap' : 'scoreBoard'), state);
@@ -3562,6 +3574,9 @@ async function commitState() {
       }
     }
     try {
+      if (state?.isBetting) {
+        syncPix(state, playPixCue);
+      }
       if (state?.mode === '1x1_dominacao') {
         syncMoments(state, playControlCue);
         if (state.friendUsed || state.dominationHighlight) syncDominationFriendNotices();
@@ -9284,6 +9299,12 @@ function renderBossResult() {
   section.style.display = 'flex';
 }
 
+function playPixCue(tier) {
+  if (!audioCtx || !audioUnlocked || isSystemMuted()) return;
+  const t = audioCtx.currentTime;
+  [660, 880, 1100, 1320].slice(0, tier+1).forEach((pitch,i) => playTone(pitch, t+i*.085, .22, .025));
+}
+
 function playControlCue(broken, level) {
   if (!audioCtx || !audioUnlocked || isSystemMuted()) return;
   const t = audioCtx.currentTime;
@@ -9363,6 +9384,8 @@ function renderAll() {
     // Não dependa de ?debug=1 aqui: isso fazia o painel sumir assim que renderAll()
     // rodava dentro da partida, mesmo com o acesso DEV válido.
     if (isDebugMode) {
+      const pixTools = debugPanel.querySelector('#devPixTools');
+      if (pixTools) pixTools.hidden = !state?.isBetting || state.finished;
       debugPanel.style.display = window.isDevToolsOpen ? 'flex' : 'none';
       debugMiniBtn.style.display = window.isDevToolsOpen ? 'none' : 'block';
     } else {
@@ -11017,9 +11040,8 @@ function renderMelds() {
 
   // --- SISTEMA DE DOMINAÇÃO ---
   const diff = Math.abs(s1 - s2);
-  const level = controlLevel(diff);
+  const { level, next, fraction } = controlProgress(diff, state);
   const statusText = levels[level];
-  const glowColor = ['#4ade80','#d4af37','#facc15','#eab308','#facc15','#f97316','#fb2d5c'][level];
 
   const panel1 = document.getElementById('teamPanel1');
   const panel2 = document.getElementById('teamPanel2');
@@ -11041,39 +11063,50 @@ function renderMelds() {
     }
     if (boardMelds) boardMelds.classList.toggle('has-domination-status', level > 0);
 
-    // Calcula quantas coroas acender (nível 1 a 6)
-    const coroaSlots = Array.from({ length: 6 }, (_, i) => `<span class="coroa-slot ${i < level ? 'active' : ''}">👑</span>`).join('');
-
-    // Adiciona a classe dinâmica baseada no nível (ex: brasao-lvl-5)
-    const levelClass = level > 0 ? `brasao-lvl-${level}` : '';
-
-    const brasaoHtml = `
-                <div id="statusDom_ID_AQUI" class="brasao-dominacao ${levelClass}" data-level="${level}" style="--brasao-runtime-accent:${glowColor};">
-                    <div class="brasao-coroas">${coroaSlots}</div>
-                    <div class="brasao-frame"></div>
-                    <span class="brasao-wing wing-left" aria-hidden="true"></span>
-                    <span class="brasao-wing wing-right" aria-hidden="true"></span>
-                    <div class="brasao-core">
-                        <span class="brasao-titulo">${statusText}</span>
-                        <span class="brasao-pontos">+${diff}</span>
-                    </div>
-                </div>
-            `;
+    const levelClass = `brasao-lvl-${level}`;
+    const createBadge = (statusId) => {
+      const crowns = levels.slice(1).map((_, i) => `
+        <svg class="coroa-slot${i < level ? ' active' : ''}" viewBox="0 0 20 16">
+          <path d="M2 4.5 6.6 8 10 2 13.4 8 18 4.5 16.4 12H3.6Z"/>
+          <path d="M4 14.5H16"/>
+        </svg>`).join('');
+      return `<div id="${statusId}" class="brasao-dominacao ${levelClass}" data-level="${level}" role="img">
+        <div class="brasao-frame" aria-hidden="true"></div>
+        <div class="brasao-coroas" aria-hidden="true">${crowns}</div>
+        <div class="brasao-core">
+          <span class="brasao-titulo">${statusText}</span>
+          <span class="brasao-pontos">+${diff}</span>
+        </div>
+        <div class="brasao-progress" aria-hidden="true">
+          <span class="brasao-track"></span><span class="brasao-limit"></span>
+        </div>
+      </div>`;
+    };
 
     const applyDominationVisual = (winnerGrow, loserGrow, statusId) => {
       if (level > 0) {
         let status = document.getElementById(statusId);
         if (!status) {
-          winnerGrow.insertAdjacentHTML('afterbegin', brasaoHtml.replace('statusDom_ID_AQUI', statusId));
+          winnerGrow.insertAdjacentHTML('afterbegin', createBadge(statusId));
           status = document.getElementById(statusId);
         }
         if (status.dataset.level !== String(level)) {
           status.className = `brasao-dominacao ${levelClass}`;
           status.dataset.level = String(level);
-          status.style.setProperty('--brasao-runtime-accent', glowColor);
           status.querySelectorAll('.coroa-slot').forEach((crown, i) => crown.classList.toggle('active', i < level));
           status.querySelector('.brasao-titulo').textContent = statusText;
         }
+        const bonus = level === 6 ? bankruptcyCents(state, diff) : 0;
+        const limit = bonus ? '♛ +R$ ' + (bonus / 100).toFixed(2).replace('.', ',') : next ? 'Meta ' + next.toLocaleString('pt-BR') + ' pts' : 'Nível máximo';
+        const description = `${statusText}, ${level} de 6 coroas, vantagem de ${diff} pontos. ${limit}`;
+        if (status.dataset.lead !== String(diff) || status.dataset.bonus !== String(bonus)) {
+          status.dataset.bonus = String(bonus);
+          status.classList.toggle('has-pix-bonus', bonus > 0);
+          status.dataset.lead = String(diff);
+          status.style.setProperty('--progress', fraction);
+          status.querySelector('.brasao-limit').textContent = limit;
+        }
+        if (status.getAttribute('aria-label') !== description) status.setAttribute('aria-label', description);
         const points = status.querySelector('.brasao-pontos');
         if (points.textContent !== `+${diff}`) points.textContent = `+${diff}`;
       }
@@ -11089,84 +11122,7 @@ function renderMelds() {
 
   if (state.isBetting) {
     // Função universal de cálculo financeiro com Projeção Real e suporte a contagem de mortos do próprio time
-    window.calculatePixFin = (myScore, opScore, myMelds, oppMelds, myTookMorto, oppTookMorto, myProjected, oppProjected) => {
-      let asasCount = 0;
-      let totalCanastras = 0;
-      myMelds.forEach((m) => {
-        const kind = classifyMeldForUi(m).kind;
-        if (kind === 'asas') asasCount++;
-        if (kind !== 'simple') totalCanastras++;
-      });
-
-      const diff = Math.max(0, myScore - opScore);
-      let total = 0;
-      const oppCanastras = oppMelds.filter((m) => classifyMeldForUi(m).kind !== 'simple').length;
-
-      let b = {
-        base: 0,
-        diff: 0,
-        asas: 0,
-        negative: 0,
-        countAsas: asasCount,
-        totalCanastras: totalCanastras,
-        canastraQuantityBonus: 0,
-        hasHumilhacao: false,
-        humilhacaoSuprema: 0,
-        oppCanastras: oppCanastras,
-        virgemDeMorto: false,
-        valorVirgem: 0,
-        oppProjected: oppProjected,
-        myTookMorto: myTookMorto,
-        soberaniaMortosBonus: myTookMorto === 2 ? 12.0 : 0,
-      };
-
-      if (totalCanastras === 4) {
-        b.canastraQuantityBonus = 2;
-      } else if (totalCanastras === 5) {
-        b.canastraQuantityBonus = 5; // 2 + 3
-      } else if (totalCanastras === 6) {
-        b.canastraQuantityBonus = 9; // 5 + 4
-      } else if (totalCanastras === 7) {
-        b.canastraQuantityBonus = 14; // 9 + 5
-      } else if (totalCanastras >= 8) {
-        b.canastraQuantityBonus = 14 + (totalCanastras - 7) * 5;
-      }
-
-      if (myScore > opScore) {
-        total += 15.0;
-        b.base = 15.0;
-        total += diff * 0.01;
-        b.diff = diff * 0.01;
-
-        // 🛑 PROJEÇÃO REAL: Oponente negativo paga R$ 0,05 por cada ponto abaixo de zero
-        if (oppProjected < 0) {
-          const negativePoints = Math.abs(oppProjected);
-          const negativePenalty = negativePoints * 0.05;
-          total += negativePenalty;
-          b.negative = negativePenalty;
-        }
-
-        if (oppCanastras === 0) {
-          b.hasHumilhacao = true;
-          b.humilhacaoSuprema = 10.0;
-          total += b.humilhacaoSuprema;
-        }
-
-        if (!oppTookMorto) {
-          b.virgemDeMorto = true;
-          b.valorVirgem = 8.0;
-          total += b.valorVirgem;
-        }
-      }
-
-      const asasRewards = [0, 3, 7, 12, 27];
-      b.asas = asasRewards[Math.min(asasCount, 4)] || 0;
-      total += b.asas;
-      total += b.canastraQuantityBonus;
-      total += b.soberaniaMortosBonus; // Injeta os 12 reais caso complete a Soberania dos Mortos
-
-      return { total, diff, b };
-    };
+    window.calculatePixFin = calculatePix.bind(null, classifyMeldForUi);
 
     // Auxiliar para calcular pontos projetados (Mesa - Mão - Morto)
     const getProjectedScore = (teamId, boardScore, otherBoardScore) => {
@@ -11197,8 +11153,8 @@ function renderMelds() {
     const proj2 = getProjectedScore(1, s2, s1);
 
     // Sincroniza a quantidade de mortos coletados de cada equipe respectiva na assinatura da função
-    const fin1 = window.calculatePixFin(s1, s2, state.teams[0].melds, state.teams[1].melds, t1MortosPegos, t2MortosPegos > 0, proj1, proj2);
-    const fin2 = window.calculatePixFin(s2, s1, state.teams[1].melds, state.teams[0].melds, t2MortosPegos, t1MortosPegos > 0, proj2, proj1);
+    const fin1 = window.calculatePixFin(s1, s2, state.teams[0].melds, state.teams[1].melds, t1MortosPegos, t2MortosPegos > 0, proj1, proj2, state, s1-s2);
+    const fin2 = window.calculatePixFin(s2, s1, state.teams[1].melds, state.teams[0].melds, t2MortosPegos, t1MortosPegos > 0, proj2, proj1, state, s2-s1);
 
     // 💸 MOTOR DE ANIMAÇÃO FINANCEIRA: Compara o último render com o atual para soltar a animação de dinheiro
     if (typeof window.lastFinScores === 'undefined') {
@@ -11291,10 +11247,11 @@ function renderMelds() {
           (state.deadChunksTaken?.[rivalId] ?? 0) > 0,
           leaderScores[leaderId],
           leaderScores[rivalId],
+          state, leaderId === 0 ? s1-s2 : s2-s1,
         );
       }
 
-      let achievedCount = 0;
+      let achievedCount = refFin.b.bankruptcy > 0 ? 1 : 0;
       if (leaderWinsGoal) achievedCount++;
       if (refFin.b.diff > 0) achievedCount++;
       if (refFin.b.negative > 0) achievedCount++;
@@ -11319,13 +11276,14 @@ function renderMelds() {
 
       const counterEl = document.getElementById('goalsCounterHud');
       if (counterEl) {
-        counterEl.textContent = `(${achievedCount}/8)`;
-        counterEl.style.color = achievedCount === 8 ? '#4ade80' : '#94a3b8';
+        counterEl.textContent = `(${achievedCount}/9)`;
+        counterEl.style.color = achievedCount === 9 ? '#4ade80' : '#94a3b8';
       }
 
       // Renderiza a lista de itens baseada na referência calculada incluindo a Soberania dos Mortos
       const list = document.getElementById('goalsListHud');
       list.innerHTML = `
+                        <div class="pix-status">${state.finished ? 'Resultado final' : 'Projeção para quem vencer'}</div>
                         <div class="goal-item ${leaderWinsGoal ? 'achieved' : ''}">
                             <span>✅ Vitória (R$ 15)</span>
                             <strong>+R$ ${leaderWinsGoal ? '15,00' : '0,00'}</strong>
@@ -11393,6 +11351,10 @@ function renderMelds() {
                                 </div>
                             </div>
                         </div>
+                        <div class="goal-item ${refFin.b.bankruptcy > 0 ? 'achieved' : ''}">
+                            <span>♛ Falência Absoluta · 6 coroas</span>
+                            <strong>+R$ ${(refFin.b.bankruptcy || 0).toFixed(2).replace('.', ',')}</strong>
+                        </div>
                     `;
     }
   } else {
@@ -11438,6 +11400,7 @@ function renderScores(scores, winner) {
   const financialWinnerTeam = scores[0].team || {};
   const winnerPix = financialWinnerTeam.pix || '';
 
+  let finalPix;
   scores.forEach((s, index) => {
     const isWinner = s.team.id === winner;
     const totalBonus = s.sujaBonus + s.limpaBonus + s.realBonus + s.asasBonus;
@@ -11447,10 +11410,7 @@ function renderScores(scores, winner) {
     if (state.isBetting) {
       const winnerData = scores[0];
       const loserData = scores[1];
-      const loserTookMorto = (state.deadChunksTaken?.[loserData.team.id] ?? 0) > 0;
-      const winnerTookMortoCount = state.deadChunksTaken?.[winnerData.team.id] ?? 0;
-
-      const winnerFin = window.calculatePixFin(winnerData.score, loserData.score, winnerData.team.melds, loserData.team.melds, winnerTookMortoCount, loserTookMorto, winnerData.score, loserData.score);
+      const winnerFin = finalPix ??= settlementPix(state, scores, classifyMeldForUi);
 
       const totalMoney = winnerFin.total;
       const moneyStr = totalMoney.toFixed(2).replace('.', ',');
@@ -11465,6 +11425,7 @@ function renderScores(scores, winner) {
         financialHtml = `
                     <div style="margin-top: 15px; padding: 10px; background: rgba(34, 197, 94, 0.2); border: 1px solid #4ade80; border-radius: 8px;">
                       <span style="color: #4ade80; font-weight: 900; font-size: 16px;">LUCRO A RECEBER: R$ ${moneyStr}</span>
+                      ${winnerFin.b.bankruptcy ? '<div>Inclui Falência Absoluta de R$ ' + winnerFin.b.bankruptcy.toFixed(2).replace('.', ',') + '</div>' : ''}
                     </div>
                   `;
       } else {
@@ -11527,6 +11488,7 @@ function renderScores(scores, winner) {
     if (summary.domRecap) recordDominationLead(summary, computeTeamMeldScore);
     appendDominationRecap(board, summary, classifyMeldForUi);
   } else appendClassicMoments(board, state);
+  if (state.isBetting) appendPixRecap(board, state, finalPix, scores[0].team.id, scores[0].score === scores[1].score);
 }
 
 let turnScopedMessage = null;
@@ -12886,6 +12848,7 @@ onSnapshot(gameRef, async (snap) => {
     // Release replay handlers that close over the finished match.
     document.querySelector('#scoreSection .dom-recap')?.remove();
     resetMoments();
+    resetPix();
     document.getElementById('surrenderSection').style.display = 'none';
     document.getElementById('bossResultSection').style.display = 'none';
     document.getElementById('bossHud').style.display = 'none';
@@ -13236,6 +13199,7 @@ onSnapshot(gameRef, async (snap) => {
   if (snapshotSequence !== gameSnapshotSequence || snapshotGameplayEpoch !== (window.devToolsGameplayEpoch || 0)) return;
   if (snapshotSessionId !== window.gameSessionId || window.isClosingGame) return;
   if (newState.mode === '1x1_dominacao' && state?.friendGameId === newState.friendGameId && (newState.friendRevision || 0) < (state?.friendRevision || 0)) return;
+  const initialPix = !state || state.matchStartedAt !== newState.matchStartedAt;
   const previousFriends = activeDominationFriends(state);
   state = newState;
   movingWild = null;
@@ -13256,6 +13220,7 @@ onSnapshot(gameRef, async (snap) => {
     void animateCooperativeSpecial(specialPresentationAction).catch(error => console.warn('Animação do Especial:', error));
   }
   renderAll();
+  if (state.isBetting && isConfirmedBossSnapshot(snap)) syncPix(state, playPixCue, initialPix);
   if (arrivingFriends.length) {
     try {
       await playFriendInvitationPresentation(arrivingFriends);
@@ -13923,6 +13888,37 @@ if (isLocalDevelopment) {
 }
 window.isDevToolsOpen = true; // Começa aberto por padrão
 
+function installDevPanel(panel) {
+  const handle = panel.querySelector('#devDrag');
+  if (!handle || handle.dataset.ready) return;
+  handle.dataset.ready = '1';
+  let drag;
+  function move(x, y, width, height) {
+    panel.style.left = Math.max(4, Math.min(innerWidth - width - 4, x)) + 'px';
+    panel.style.top = Math.max(4, Math.min(innerHeight - height - 4, y)) + 'px';
+  }
+  handle.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const rect = panel.getBoundingClientRect();
+    drag = { id:e.pointerId, x:e.clientX-rect.left, y:e.clientY-rect.top, width:rect.width, height:rect.height };
+    handle.setPointerCapture(e.pointerId);
+  };
+  handle.onpointermove = e => {
+    if (drag?.id === e.pointerId) move(e.clientX-drag.x,e.clientY-drag.y,drag.width,drag.height);
+  };
+  handle.onlostpointercapture = () => { drag = null; };
+  function fit() {
+    const r = panel.getBoundingClientRect();
+    if (r.width && r.height) move(r.left,r.top,r.width,r.height);
+  }
+  new ResizeObserver(fit).observe(panel);
+  window.addEventListener('resize',fit);
+  panel.querySelector('#devPixPreview').onclick = () => {
+    if (!isDebugMode || !state?.isBetting || state.finished) return;
+    previewPix(state,playPixCue,panel.querySelector('#devPixType').value);
+  };
+}
+
 window.toggleDebugPanel = (show) => {
   window.isDevToolsOpen = show;
   if (!show) {
@@ -13989,7 +13985,10 @@ if (isDebugMode) {
   }
   // Escape game-section stacking/animation contexts and paused board ancestors.
   const panel = document.getElementById('debugPanel');
-  if (panel) document.body.append(panel);
+  if (panel) {
+    document.body.append(panel);
+    installDevPanel(panel);
+  }
   window.toggleDebugPanel(true);
   // 🔥 Exibe o painel de atalhos rápidos do menu principal
   const menuPanel = document.getElementById('menuDebugPanel');
@@ -15790,6 +15789,13 @@ document.getElementById('previewFriendRewardsBtn')?.addEventListener('click', ()
         source.players[0].hand.map(c => c.rank + c.suit).join(' · ');
     panel.replaceChildren();
     appendDominationRecap(panel, source, classifyMeldForUi, { preview: true });
+    if (!live || source.isBetting) {
+      const game = live ? source : { ...source, isBetting: true, teams: source.teams.map(team =>
+        ({ ...team, name: source.players.find(p => p.teamId === team.id)?.name })) };
+      const scores = computeScores(game).sort((a,b) => b.score - a.score);
+      appendPixRecap(panel, game, settlementPix(game, scores, classifyMeldForUi),
+        scores[0].team.id, scores[0].score === scores[1].score, true);
+    }
   };
   simulation.onclick = () => refresh(false);
   current.onclick = () => refresh(true);

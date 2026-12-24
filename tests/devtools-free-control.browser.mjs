@@ -61,6 +61,8 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
     await page.waitForFunction(()=>devScenario.state().finished&&!window.devToolsMutationActive);
     await page.getByRole('button',{name:'🔄 Reiniciar Partida',exact:true}).tap();
     await page.waitForFunction(()=>!devScenario.state().finished&&!window.devToolsMutationActive);
+    const themes = page.locator('#debugPanel .dev-themes');
+    if (!await themes.evaluate(el=>el.open)) await themes.locator('summary').click();
     for(const [id,field] of [['debugTableThemeSelect','tableTheme'],['debugDeckThemeSelect','deckTheme']]){
       const value=await page.locator('#'+id+' option').first().getAttribute('value');
       await page.locator('#'+id).selectOption(value);
@@ -113,6 +115,7 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
   const carousel=page.locator('#debugBossCarousel');
   assert.equal(await carousel.isVisible(),true);
   assert.equal(await carousel.getByRole('button').count(),6);
+  await carousel.evaluate(el=>el.scrollIntoView({block:'center'}));
   const carouselBounds=await carousel.boundingBox();
   const sessionBeforeDrag=await page.evaluate(()=>window.gameSessionId);
   await page.mouse.move(carouselBounds.x+carouselBounds.width-18,carouselBounds.y+25);
