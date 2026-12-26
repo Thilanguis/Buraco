@@ -142,7 +142,7 @@ import {
   dominationFeatureEnabled,
 } from './js/game/domination-friend.js';
 import { recordDominationLead, recordDominationSteal, takeDominationBonusCard } from './js/game/domination-friend.js';
-import { calculatePix, settlementPix, recordPix, syncPix, previewPix, resetPix, appendPixRecap } from './js/game/pix-goals.js';
+import { calculatePix, settlementPix, recordPix, syncPix, previewPix, resetPix, appendPixRecap, pixMilestones, appendPixMilestones } from './js/game/pix-goals.js';
 import { setReplayAudio, publicBoard, recordMoments, syncMoments, resetMoments, levels, controlProgress, bankruptcyCents, appendClassicMoments } from './js/game/domination-moments.js';
 import { renderDominationFriend, appendDominationRecap, presentDominationFriend, playDominationFriendTimeline, createFriendNoticeTracker, showDominationFriendNotice, appendDominationMeldBadges } from './js/game/domination-friend-ui.js';
 import { opponentSeats, OPPONENT_SEAT_IDS, renderOpponentBacks } from './js/game/opponent-seats.js';
@@ -3460,6 +3460,7 @@ async function commitState() {
 
   committing = true;
   try {
+    const previousRun = state?.domRecap?.openTurn || state?.tableMoments?.openTurn;
     while (pendingCommit) {
       if (!currentCommit()) return false;
       if (!state || window.isClosingGame) {
@@ -3544,8 +3545,8 @@ async function commitState() {
             if (latestRevision !== expectedRevision) return { accepted: false, state: latest };
             proposal.classicStateRevision = latestRevision + 1;
           }
-          if (proposal.isBetting && !bossMode) recordPix(proposal, latest, computeScores, classifyMeldForUi);
           if (proposal.tableMoments) recordMoments(proposal, publicBoard(latest, true), computeTeamMeldScore);
+          if (proposal.isBetting && !bossMode) recordPix(proposal, latest, computeScores, classifyMeldForUi);
           const saveHistory = proposal.finished ? await prepareMatchHistory(transaction, proposal) : () => {};
           if (!currentCommit()) return null;
           transaction.update(gameRef, { stateJson: JSON.stringify(proposal), updatedAt: Date.now() });
@@ -3575,7 +3576,15 @@ async function commitState() {
     }
     try {
       if (state?.isBetting) {
+        const currentRun = state.domRecap?.openTurn || state.tableMoments?.openTurn;
+        if (state.finished || previousRun?.gain !== currentRun?.gain || previousRun?.key !== currentRun?.key) {
+          renderMelds();
+        }
         syncPix(state, playPixCue);
+        // Include the final confirmed play, even when it closes the match.
+        if (state.finished && resultPresented && document.getElementById('scoreSection')?.style.display==='flex') {
+          renderScores(computeScores(),state.winnerTeamId);
+        }
       }
       if (state?.mode === '1x1_dominacao') {
         syncMoments(state, playControlCue);
@@ -11127,7 +11136,7 @@ function renderMelds() {
     // Auxiliar para calcular pontos projetados (Mesa - Mão - Morto)
     const getProjectedScore = (teamId, boardScore, otherBoardScore) => {
       // 🛡️ TRAVA DE EMPATE INICIAL: Se ninguém pontuou, a projeção é zero para não confundir o HUD
-      if (boardScore === 0 && otherBoardScore === 0) return 0;
+      if (!state.finished && boardScore === 0 && otherBoardScore === 0) return 0;
 
       let handPenalty = 0;
       state.players
@@ -11153,8 +11162,9 @@ function renderMelds() {
     const proj2 = getProjectedScore(1, s2, s1);
 
     // Sincroniza a quantidade de mortos coletados de cada equipe respectiva na assinatura da função
-    const fin1 = window.calculatePixFin(s1, s2, state.teams[0].melds, state.teams[1].melds, t1MortosPegos, t2MortosPegos > 0, proj1, proj2, state, s1-s2);
-    const fin2 = window.calculatePixFin(s2, s1, state.teams[1].melds, state.teams[0].melds, t2MortosPegos, t1MortosPegos > 0, proj2, proj1, state, s2-s1);
+    const [pay1,pay2] = state.finished ? [proj1,proj2] : [s1,s2];
+    const fin1 = window.calculatePixFin(pay1, pay2, state.teams[0].melds, state.teams[1].melds, t1MortosPegos, t2MortosPegos > 0, proj1, proj2, state, s1-s2, 0);
+    const fin2 = window.calculatePixFin(pay2, pay1, state.teams[1].melds, state.teams[0].melds, t2MortosPegos, t1MortosPegos > 0, proj2, proj1, state, s2-s1, 1);
 
     // 💸 MOTOR DE ANIMAÇÃO FINANCEIRA: Compara o último render com o atual para soltar a animação de dinheiro
     if (typeof window.lastFinScores === 'undefined') {
@@ -11247,17 +11257,20 @@ function renderMelds() {
           (state.deadChunksTaken?.[rivalId] ?? 0) > 0,
           leaderScores[leaderId],
           leaderScores[rivalId],
-          state, leaderId === 0 ? s1-s2 : s2-s1,
+          state, leaderId === 0 ? s1-s2 : s2-s1, leaderId,
         );
       }
 
-      let achievedCount = refFin.b.bankruptcy > 0 ? 1 : 0;
+      const milestones = pixMilestones(state,refFin.b,leaderId);
+      const combined = state.mode === '1x1_dominacao';
+      const goalCount = (combined ? 4 : 8) + milestones.length;
+      let achievedCount = milestones.filter(g=>g.amount>0 && g.complete!==false).length;
       if (leaderWinsGoal) achievedCount++;
-      if (refFin.b.diff > 0) achievedCount++;
-      if (refFin.b.negative > 0) achievedCount++;
+      if (!combined && refFin.b.diff > 0) achievedCount++;
+      if (!combined && refFin.b.negative > 0) achievedCount++;
       if (refFin.b.countAsas > 0) achievedCount++;
-      if (refFin.b.hasHumilhacao) achievedCount++;
-      if (refFin.b.virgemDeMorto) achievedCount++;
+      if (!combined && refFin.b.hasHumilhacao) achievedCount++;
+      if (!combined && refFin.b.virgemDeMorto) achievedCount++;
       if (refFin.b.canastraQuantityBonus > 0) achievedCount++;
       if (refFin.b.myTookMorto === 2) achievedCount++;
 
@@ -11276,37 +11289,39 @@ function renderMelds() {
 
       const counterEl = document.getElementById('goalsCounterHud');
       if (counterEl) {
-        counterEl.textContent = `(${achievedCount}/9)`;
-        counterEl.style.color = achievedCount === 9 ? '#4ade80' : '#94a3b8';
+        counterEl.textContent = `(${achievedCount}/${goalCount})`;
+        counterEl.style.color = achievedCount === goalCount ? '#4ade80' : '#94a3b8';
       }
 
       // Renderiza a lista de itens baseada na referência calculada incluindo a Soberania dos Mortos
       const list = document.getElementById('goalsListHud');
+      const expanded = Array.from(list.querySelectorAll('.pix-milestone[open]'), node=>node.dataset.goal);
+      const scroll = list.scrollTop;
       list.innerHTML = `
-                        <div class="pix-status">${state.finished ? 'Resultado final' : 'Projeção para quem vencer'}</div>
+                        <progress class="pix-progress" aria-label="Metas conquistadas" value="${achievedCount}" max="${goalCount}"></progress><div class="pix-status">${state.finished ? 'Resultado final' : 'Projeção para quem vencer'}</div>
                         <div class="goal-item ${leaderWinsGoal ? 'achieved' : ''}">
                             <span>✅ Vitória (R$ 15)</span>
                             <strong>+R$ ${leaderWinsGoal ? '15,00' : '0,00'}</strong>
                         </div>
-                        <div class="goal-item ${refFin.b.virgemDeMorto ? 'achieved' : ''}">
+                        ${combined ? '' : `<div class="goal-item ${refFin.b.virgemDeMorto ? 'achieved' : ''}">
                             <span>🛑 Adv. Sem Morto (R$ 8)</span>
                             <strong>+R$ ${refFin.b.valorVirgem.toFixed(2).replace('.', ',')}</strong>
-                        </div>
-                        <div class="goal-item ${refFin.b.diff > 0 ? 'achieved' : ''}">
+                        </div>`}
+                        ${combined ? '' : `<div class="goal-item ${refFin.b.diff > 0 ? 'achieved' : ''}">
                             <span>📈 Diferença (R$ 0,01/pt)</span>
                             <strong>+R$ ${refFin.b.diff.toFixed(2).replace('.', ',')}</strong>
-                        </div>
-                        <div class="goal-item ${refFin.b.negative > 0 ? 'achieved' : ''}">
+                        </div>`}
+                        ${combined ? '' : `<div class="goal-item ${refFin.b.negative > 0 ? 'achieved' : ''}">
                             <span>☠️ Adv. Neg. (R$ 0,05/pt) [${refFin.b.oppProjected} pts]</span>
                             <strong>+R$ ${refFin.b.negative > 0 ? refFin.b.negative.toFixed(2).replace('.', ',') : '0,00'}</strong>
-                        </div>
-                        <div class="goal-item ${refFin.b.myTookMorto === 2 ? 'achieved' : ''}">
-                            <span>💀 Soberania dos Mortos (${refFin.b.myTookMorto}/2)</span>
+                        </div>`}
+                        <div data-pix-kind="dead" class="goal-item ${refFin.b.myTookMorto === 2 ? 'achieved' : ''}">
+                            <span>💀 Soberania dos Mortos (${refFin.b.myTookMorto}/2)<progress class="pix-progress" aria-label="Mortos da equipe" value="${refFin.b.myTookMorto}" max="2"></progress></span>
                             <strong>+R$ ${refFin.b.myTookMorto === 2 ? '12,00' : '0,00'}</strong>
                         </div>
-                        <div id="asasGoalItem" class="goal-item expandable ${refFin.b.countAsas > 0 ? 'achieved' : ''} ${window.isAsasDetailsExpanded ? 'expanded' : ''}" onclick="toggleAsasDetails(event)">
+                        <div id="asasGoalItem" data-pix-kind="ace" class="goal-item expandable ${refFin.b.countAsas > 0 ? 'achieved' : ''} ${window.isAsasDetailsExpanded ? 'expanded' : ''}" onclick="toggleAsasDetails(event)">
                             <div class="goal-item-header">
-                                <span><span class="expand-icon">▶</span>⭐ Bônus Ás-a-Ás (${refFin.b.countAsas}/4)</span>
+                                <span><span class="expand-icon">▶</span>⭐ Bônus Ás-a-Ás (${refFin.b.countAsas}/4)<progress class="pix-progress" aria-label="Ás-a-Ás premiadas" value="${Math.min(4,refFin.b.countAsas)}" max="4"></progress></span>
                                 <strong>+R$ ${refFin.b.asas.toFixed(2).replace('.', ',')}</strong>
                             </div>
                             <div class="goal-details" style="font-size: 11px; margin-top: 4px;">
@@ -11324,13 +11339,13 @@ function renderMelds() {
                                 </div>
                             </div>
                         </div>
-                        <div class="goal-item ${refFin.b.hasHumilhacao ? 'achieved' : ''}">
+                        ${combined ? '' : `<div class="goal-item ${refFin.b.hasHumilhacao ? 'achieved' : ''}">
                             <span>🩸 Adv. ${refFin.b.oppCanastras} Canastra(s) (R$ 10)</span>
                             <strong>+R$ ${refFin.b.humilhacaoSuprema.toFixed(2).replace('.', ',')}</strong>
-                        </div>
-                        <div id="chuvaGoalItem" class="goal-item expandable ${refFin.b.totalCanastras >= 4 ? 'achieved' : ''} ${window.isChuvaDetailsExpanded ? 'expanded' : ''}" onclick="toggleChuvaDetails(event)">
+                        </div>`}
+                        <div id="chuvaGoalItem" data-pix-kind="rain" class="goal-item expandable ${refFin.b.totalCanastras >= 4 ? 'achieved' : ''} ${window.isChuvaDetailsExpanded ? 'expanded' : ''}" onclick="toggleChuvaDetails(event)">
                             <div class="goal-item-header">
-                                <span><span class="expand-icon">▶</span>🃏 Chuva de Canastras (${refFin.b.totalCanastras}/4+)</span>
+                                <span><span class="expand-icon">▶</span>🃏 Chuva de Canastras · ${refFin.b.totalCanastras}<progress class="pix-progress" aria-label="Até a faixa de R$ 5 por canastra" value="${Math.min(7,refFin.b.totalCanastras)}" max="7"></progress></span>
                                 <strong>+R$ ${refFin.b.canastraQuantityBonus.toFixed(2).replace('.', ',')}</strong>
                             </div>
                             <div class="goal-details" style="font-size: 11px; margin-top: 4px;">
@@ -11351,11 +11366,9 @@ function renderMelds() {
                                 </div>
                             </div>
                         </div>
-                        <div class="goal-item ${refFin.b.bankruptcy > 0 ? 'achieved' : ''}">
-                            <span>♛ Falência Absoluta · 6 coroas</span>
-                            <strong>+R$ ${(refFin.b.bankruptcy || 0).toFixed(2).replace('.', ',')}</strong>
-                        </div>
                     `;
+      appendPixMilestones(list,milestones,!leaderWinsGoal,expanded,refFin.b);
+      list.scrollTop = scroll;
     }
   } else {
     const hud = document.getElementById('goalsHud');
@@ -11386,7 +11399,7 @@ function renderScores(scores, winner) {
   scoreCard.innerHTML = `
               <h2 style="margin: 0; color: #fff; font-size: 22px">Fim de Jogo</h2>
               <div style="font-size: 11px; color: #facc15; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">
-                MODO: ${state.mode === '1x1_duploMorto' ? '1x1 Humilhação' : state.mode === '1x1_dominacao' ? '1x1 Dominação' : state.mode} | REGRA: ${state.variant}
+                MODO: ${state.mode === '1x1_duploMorto' ? '1x1 Humilhação' : state.mode === '1x1_dominacao' ? '1x1 Dominação' : state.mode}${state.variant ? ' | REGRA: ' + state.variant : ''}
               </div>
               <div id="scoreBoard" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;"></div>
               <button id="closeScoreBtn" style="width: 100%; margin-top: 10px; background: #334155">Voltar à Mesa</button>
@@ -11398,11 +11411,24 @@ function renderScores(scores, winner) {
   scores.sort((a, b) => b.score - a.score);
 
   const financialWinnerTeam = scores[0].team || {};
+  // Quem bateu pode não liderar após o acerto. Use a mesma ordem do Pix.
+  if (state.mode === '1x1_dominacao' && financialWinnerTeam.id === 1 &&
+      scores[0].score > scores[1].score) {
+    const lead = scores[0].total - scores[1].total;
+    if (lead > 0 && controlProgress(lead, state).level === 6) {
+      const verdict = document.createElement('div');
+      verdict.className = 'dom-verdict';
+      verdict.innerHTML = '<strong>Falido</strong><div><b></b><small></small></div>';
+      verdict.querySelector('b').textContent = 'Falência absoluta de ' + scores[1].players.map(p => p.name).join(' e ');
+      verdict.querySelector('small').textContent = '6 coroas · ' + lead.toLocaleString('pt-BR') + ' pontos de vantagem na mesa';
+      board.before(verdict);
+    }
+  }
   const winnerPix = financialWinnerTeam.pix || '';
 
   let finalPix;
   scores.forEach((s, index) => {
-    const isWinner = s.team.id === winner;
+    const isWinner = state.isBetting ? index === 0 && s.score > scores[1].score : s.team.id === winner;
     const totalBonus = s.sujaBonus + s.limpaBonus + s.realBonus + s.asasBonus;
     const pNames = s.players.map((p) => p.name).join(' e ');
 
@@ -11423,8 +11449,8 @@ function renderScores(scores, winner) {
                   `;
       } else if (index === 0) {
         financialHtml = `
-                    <div style="margin-top: 15px; padding: 10px; background: rgba(34, 197, 94, 0.2); border: 1px solid #4ade80; border-radius: 8px;">
-                      <span style="color: #4ade80; font-weight: 900; font-size: 16px;">LUCRO A RECEBER: R$ ${moneyStr}</span>
+                    <div class="score-payment incoming">
+                      <strong>A receber <b>R$ ${moneyStr}</b></strong>
                       ${winnerFin.b.bankruptcy ? '<div>Inclui Falência Absoluta de R$ ' + winnerFin.b.bankruptcy.toFixed(2).replace('.', ',') + '</div>' : ''}
                     </div>
                   `;
@@ -11440,7 +11466,7 @@ function renderScores(scores, winner) {
                         <img src="${qrCodeUrl}" style="border-radius: 8px; border: 4px solid #fff; margin-bottom: 12px; width: 140px; height: 140px; box-shadow: 0 4px 10px rgba(0,0,0,0.8);" alt="QR Code PIX">
                         <div style="color: #cbd5e1; font-size: 10px; margin-bottom: 5px; text-transform: uppercase;">Ou copie a Chave PIX:</div>
                         <div style="color: #facc15; font-weight: 900; font-size: 14px; letter-spacing: 1px; user-select: all; cursor: copy; margin-bottom: 15px; padding: 4px 8px; background: rgba(250, 204, 21, 0.1); border: 1px dashed #facc15; border-radius: 4px;" title="Selecionar para copiar">${winnerPix}</div>
-                        <a href="https://wa.me/?text=${zapText}" target="_blank" style="width: 100%; text-align: center; display: block; background: #25D366; color: #fff; padding: 12px; border-radius: 6px; text-decoration: none; font-weight: 900; font-size: 12px; text-transform: uppercase; transition: 0.3s; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3);">
+                        <a href="https://wa.me/?text=${zapText}" target="_blank" class="score-share">
                           📲 Cobrar pelo WhatsApp
                         </a>
                       </div>
@@ -11449,15 +11475,9 @@ function renderScores(scores, winner) {
           pixHtml = `<div style="margin-top: 10px; font-size: 10px; color: #9ca3af; font-style: italic;">O vencedor não cadastrou chave PIX. Calote liberado?</div>`;
         }
 
-        let titleFatura = 'FATURA';
-        if (s.team.name === 'Escravo') titleFatura = 'FATURA DO ESCRAVO';
-        else if (s.team.name.includes('Dominador')) titleFatura = 'FATURA DO DOMINADOR';
-        else titleFatura = `FATURA DO ${s.team.name.toUpperCase()}`;
-
         financialHtml = `
-                    <div style="margin-top: 15px; padding: 12px; background: rgba(239, 68, 68, 0.15); border: 1px dashed #ef4444; border-radius: 8px;">
-                      <div style="color: #ef4444; font-size: 10px; letter-spacing: 2px; margin-bottom: 5px; font-weight: bold;">${titleFatura}</div>
-                      <span style="color: #fca5a5; font-weight: 900; font-size: 20px;">PAGUE: R$ ${moneyStr}</span>
+                    <div class="score-payment outgoing">
+                      <strong>A pagar <b>R$ ${moneyStr}</b></strong>
                       ${pixHtml}
                     </div>
                   `;
@@ -11467,17 +11487,17 @@ function renderScores(scores, winner) {
     board.innerHTML += `
                 <div class="score-team ${isWinner ? 'winner' : ''}">
                   <div class="score-team-name">
-                    ${isWinner ? '👑 ' : ''}${s.team.name}
+                    ${isWinner ? '👑 ' : ''}${s.team.name.replace(/^👑\s*/u,'')}
                     <span style="font-size: 12px; color: #9ca3af; font-weight: normal; margin-left: 6px;">(${pNames})</span>
                   </div>
                   <div class="score-details">
-                    <div class="score-row"><span>Cartas Baixadas:</span> <span class="text-green">+${s.meldPoints} pts</span></div>
-                    <div class="score-row"><span>Bônus Canastras:</span> <span class="text-green">+${totalBonus} pts</span></div>
+                    <div class="score-row"><span>Cartas Baixadas:</span> <span class="text-green">+${s.meldPoints.toLocaleString('pt-BR')} pts</span></div>
+                    <div class="score-row"><span>Bônus Canastras:</span> <span class="text-green">+${totalBonus.toLocaleString('pt-BR')} pts</span></div>
                     <div class="score-row" style="border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 6px;"><span>Batida Final:</span> <span>${s.bonusBatida > 0 ? '<strong class="text-green">Sim (+100 pts)</strong>' : '<strong class="text-red">Não (0 pts)</strong>'}</span></div>
-                    <div class="score-row" style="margin-top: 6px;"><span>Cartas Restantes:</span> <span class="text-red">-${s.handPenalty} pts</span></div>
+                    <div class="score-row" style="margin-top: 6px;"><span>Cartas Restantes:</span> <span class="text-red">${s.handPenalty ? -s.handPenalty : 0} pts</span></div>
                     <div class="score-row"><span>Pegou Morto?</span> <span>${s.penaltyMorto > 0 ? '<strong class="text-red">Não (-100 pts)</strong>' : '<strong class="text-green">Sim (0 pts)</strong>'}</span></div>
                   </div>
-                  <div class="score-row total"><span>PONTUAÇÃO FINAL:</span> <span>${s.score} pts</span></div>
+                  <div class="score-row total"><span>PONTUAÇÃO FINAL:</span> <span>${s.score.toLocaleString('pt-BR')} pts</span></div>
                   ${financialHtml}
                 </div>
               `;
@@ -13888,31 +13908,63 @@ if (isLocalDevelopment) {
 }
 window.isDevToolsOpen = true; // Começa aberto por padrão
 
+// Keep the requested anchor even when the expanded panel has to fit a smaller viewport.
+function installFloatingPanel(entries) {
+  let anchor;
+  const fit = () => {
+    if (!anchor && entries.length>1 && entries[0][0].offsetWidth) {
+      const rect = entries[0][0].getBoundingClientRect();
+      anchor = {x:rect.left,y:rect.top};
+    }
+    if (!anchor) return;
+    for (const [box] of entries) {
+      if (!box.offsetWidth) continue;
+      box.style.left = Math.max(4,Math.min(anchor.x,innerWidth-box.offsetWidth-4))+'px';
+      box.style.top = Math.max(4,Math.min(anchor.y,innerHeight-box.offsetHeight-4))+'px';
+    }
+  };
+  const observer = new ResizeObserver(fit);
+  for (const [box,handle] of entries) {
+    observer.observe(box);
+    let drag, moved;
+    handle.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      const rect = box.getBoundingClientRect();
+      moved = false;
+      drag = {id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener('pointermove', e => {
+      if (drag?.id !== e.pointerId) return;
+      const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+      if (!moved && Math.hypot(dx,dy)<5) return;
+      moved = true;
+      box.classList.add('user-positioned');
+      anchor = {x:drag.left+dx,y:drag.top+dy};
+      fit();
+    });
+    handle.addEventListener('lostpointercapture', () => { drag = null; });
+    handle.addEventListener('click', e => {
+      if (moved && e.detail) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      moved = false;
+    },true);
+  }
+  window.addEventListener('resize',fit);
+}
+
+const goalsPanel = document.getElementById('goalsHud');
+if (goalsPanel) installFloatingPanel([[goalsPanel,goalsPanel.querySelector('.goals-hud-title')]]);
+
 function installDevPanel(panel) {
   const handle = panel.querySelector('#devDrag');
   if (!handle || handle.dataset.ready) return;
   handle.dataset.ready = '1';
-  let drag;
-  function move(x, y, width, height) {
-    panel.style.left = Math.max(4, Math.min(innerWidth - width - 4, x)) + 'px';
-    panel.style.top = Math.max(4, Math.min(innerHeight - height - 4, y)) + 'px';
-  }
-  handle.onpointerdown = e => {
-    if (!e.isPrimary || e.button !== 0) return;
-    const rect = panel.getBoundingClientRect();
-    drag = { id:e.pointerId, x:e.clientX-rect.left, y:e.clientY-rect.top, width:rect.width, height:rect.height };
-    handle.setPointerCapture(e.pointerId);
-  };
-  handle.onpointermove = e => {
-    if (drag?.id === e.pointerId) move(e.clientX-drag.x,e.clientY-drag.y,drag.width,drag.height);
-  };
-  handle.onlostpointercapture = () => { drag = null; };
-  function fit() {
-    const r = panel.getBoundingClientRect();
-    if (r.width && r.height) move(r.left,r.top,r.width,r.height);
-  }
-  new ResizeObserver(fit).observe(panel);
-  window.addEventListener('resize',fit);
+  const mini = document.getElementById('debugMiniBtn');
+  document.body.append(mini);
+  installFloatingPanel([[panel,handle],[mini,mini]]);
   panel.querySelector('#devPixPreview').onclick = () => {
     if (!isDebugMode || !state?.isBetting || state.finished) return;
     previewPix(state,playPixCue,panel.querySelector('#devPixType').value);
@@ -15765,7 +15817,7 @@ document.getElementById('previewFriendRewardsBtn')?.addEventListener('click', ()
   const snapshot = structuredClone(state);
   if (snapshot.domRecap) recordDominationLead(snapshot, computeTeamMeldScore);
   const dialog = document.createElement('dialog');
-  dialog.className = 'friend-reward-preview';
+  dialog.className = 'friend-reward-preview score-preview';
   dialog.setAttribute('aria-label', 'Retrospectiva da Dominação');
   dialog.innerHTML = `
     <form method="dialog"><strong>Retrospectiva da Dominação</strong><button aria-label="Fechar">×</button></form>

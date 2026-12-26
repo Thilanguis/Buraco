@@ -40,6 +40,22 @@ test('níveis, queda, virada e ausência de repetição dentro da faixa',()=>{
   assert.equal(controlChange(-300,-900).side,0);
 });
 
+test('coroação apenas no primeiro máximo positivo da escala da mesa',()=>{
+  for (const [friend,peak,points,expected] of [
+    [true,0,4000,false],[false,0,4000,true],[true,0,8000,true],[true,8010,8000,false],[true,0,-8000,false]
+  ]) {
+    const state = fixture();
+    state.mode = '1x1_dominacao';
+    state.dominationOptions = {friend};
+    state.domRecap.peak = peak;
+    const before = publicBoard(state);
+    state.lastAction = {id:'cross',type:'meldExtend'};
+    state.teams[1].melds[0].push(cards[6]);
+    recordMoments(state,before,team=>({total:team.melds[0]?.length===7 ? points : 0}));
+    assert.equal(state.domRecap.control.firstCrown,expected);
+  }
+});
+
 test('melhor ganho desconta o jogo anterior e ignora snapshot duplicado e undo',()=>{
   const state = fixture();
   const before = publicBoard(state);
@@ -169,4 +185,22 @@ test('turno da dupla mantém o recorde anterior se ele for maior e mantém apena
   assert.equal(play.board[0].length,0);
   assert.equal(play.board[1][0].length,6);
   assert.equal(s.tableMoments.control,undefined);
+});
+
+test('MetaPix conserva o melhor ganho líquido de cada lado sem somar turnos',()=>{
+  const state = {...fixture(),isBetting:true,currentPlayer:1};
+  state.teams[1].melds=[];
+  const score = t=>({total:t.melds.flat().reduce((n,c)=>n+c.value,0)});
+  const play = (turn,side,value,finished=false)=>{
+    state.turnNumber=turn;
+    state.currentPlayer=side;
+    const before=publicBoard(state);
+    state.teams[side].melds.push([{...cards[0],id:'move'+value,value}]);
+    state.lastAction={type:'meldNew',id:'play'+value};
+    state.finished=finished;
+    recordMoments(state,before,score);
+  };
+  play(1,1,1100);play(1,1,405);play(1,1,-10);
+  play(2,0,1800);play(3,1,1400,true);
+  assert.deepEqual(state.domRecap.pixBest,[1800,1495]);
 });

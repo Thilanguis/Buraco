@@ -85,7 +85,7 @@
           padding-top: 4px;
         }
         .brasao-dominacao {
-          top: -54px;
+          top: -61px;
           width: min(182px, 98%);
           height: 51px;
           grid-template-rows: 15px 1fr 12px;
@@ -307,7 +307,7 @@
           flex-direction: column;
         }
         #gameSection .board-melds .grow + .grow.has-brasao {
-          margin-top: 54px;
+          margin-top: 63px;
         }
         .board-melds .grow {
           width: 100%;

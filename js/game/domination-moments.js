@@ -15,8 +15,12 @@ function controlScale(game) {
 }
 
 // Centavos. A vantagem é da mesa, sem multas ou bônus de batida.
+export function bankruptcyLimit(game) {
+  return controlScale(game).at(-1);
+}
+
 export function bankruptcyCents(game, lead) {
-  const surplus = lead - controlScale(game).at(-1);
+  const surplus = lead - bankruptcyLimit(game);
   return game?.isBetting && !game.boss?.id && surplus >= 0 ? 500 + surplus : 0;
 }
 
@@ -133,12 +137,21 @@ export function recordMoments(state, before, score) {
   // Keep only the previous record and the open turn. A later play can reduce
   // its net score (e.g. a clean canastra becoming dirty).
   const key = friend ? 'friend:' + (a.friendResult.turnId || a.id) : before.turn + ':' + before.actor;
+  // A player can reduce the net gain before ending a turn. Only freeze closed turns.
+  function closeTurn(run) {
+    if (!run) return;
+    if (run.gain > (stats.bestTurn?.gain || 0)) stats.bestTurn = run;
+    if (state.isBetting && !state.boss) {
+      const best = stats.pixBest ||= [0,0];
+      best[run.side] = Math.max(best[run.side],run.gain);
+    }
+  }
   function record(side, changes, type) {
     if (!changes.length) return;
     recordTableMelds(state,before,side,changes);
     let run = stats.openTurn;
     if (run?.key !== key || run.side !== side) {
-      if (run && run.gain > (stats.bestTurn?.gain || 0)) stats.bestTurn = run;
+      closeTurn(run);
       const actor = state.players[before.actor ?? a.playerId];
       run = stats.openTurn = {key, side, turn:before.turn, actor:friend || (actor?.teamId === side ? actor.name : teamName(state,side)),
         scores:start, piles:before.piles, board:before.teams.map(team => team.map(m => m.map(encodeCard))),
@@ -184,8 +197,7 @@ export function recordMoments(state, before, score) {
     });
   }
   if (state.finished && stats.openTurn) {
-    const best = highestTurn(stats);
-    if (best) stats.bestTurn = best;
+    closeTurn(stats.openTurn);
     delete stats.openTurn;
   }
   if (state.boss) {
@@ -209,7 +221,10 @@ export function recordMoments(state, before, score) {
   }
   if (lead !== from || marker || history.at(-1)[0] !== before.turn) history.push([before.turn,lead,marker,...end,tag]);
   if (history.length > 400) history.splice(1,1);
-  if (state.domRecap && lead !== from) stats.control = { id:a.id, from, lead };
+  if (state.domRecap && lead !== from) stats.control = {
+    id:a.id, from, lead,
+    firstCrown: lead > 0 && controlLevel(lead,state) === 6 && controlLevel(Math.max(0,stats.peak || 0,from),state) < 6
+  };
 }
 
 const lite = () => document.body.classList.contains('game-performance-lite') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -572,6 +587,8 @@ export function appendMoments(table, state) {
   }
 }
 
+const crownArt = '<svg viewBox="0 0 60 48" aria-hidden="true"><path fill="#edaa45" d="M4 9l15 11L30 3l11 17L56 9l-6 27H10zM10 39h40v5H10z"/><path fill="#ffdf92" d="M4 9l15 11 11-17 11 17 15-11-16 23H20z"/><path fill="#882640" d="M30 15l5 8-5 7-5-7z"/></svg>';
+let crowned = false;
 let session, seen, banner, dialog, chartState, expire, edge;
 function clearBanner() {
   clearTimeout(expire);
@@ -580,10 +597,41 @@ function clearBanner() {
   banner = null;
 }
 export function resetMoments() {
+  crowned = false;
   clearBanner();
   activeReplay?.close();
   dialog?.remove();
   dialog = chartState = session = seen = null;
+}
+
+function coronation(state, sound) {
+  clearBanner();
+  const anchor = document.querySelector('#teamPanel2 .player-identity-chip') || document.getElementById('teamPanel2');
+  if (!anchor) return;
+  const rect = anchor.getBoundingClientRect();
+  banner = el(document.body,'div','dom-coronation');
+  banner.setAttribute('role','status');
+  const title = el(banner,'strong','',state.players[1].name);
+  el(title,'small','','Seis coroas • Falência absoluta');
+  const radius = Math.min(150,innerWidth*.34,innerHeight*.32);
+  for (let i=0;i<6;i++) {
+    const angle = i*Math.PI/3;
+    const token = el(banner,'i','');
+    token.innerHTML = crownArt;
+    const start = 'translate('+Math.cos(angle)*radius+'px,'+Math.sin(angle)*radius+'px)';
+    token.animate([{opacity:0,transform:start+' scale(.5)'},{opacity:1,transform:start,offset:.32},
+      {opacity:1,offset:.8},{opacity:0,transform:'scale(.6)'}],{duration:570,fill:'both',easing:'ease-in'});
+  }
+  const crown = el(banner,'i','dom-royal');
+  crown.innerHTML = crownArt;
+  const target = 'translate('+(rect.left+rect.width/2-innerWidth/2)+'px,'+(rect.top-innerHeight/2-6)+'px) scale(.24)';
+  crown.animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1.12)',offset:.17},
+    {transform:'scale(1)',opacity:1,offset:.28},{transform:'scale(1)',opacity:1,offset:.65},
+    {transform:target,opacity:1}],{delay:450,duration:1400,fill:'both',easing:'ease-in-out'});
+  title.animate([{opacity:0},{opacity:1,offset:.18},{opacity:1,offset:.84},{opacity:0}],{delay:540,duration:990,fill:'both'});
+  banner.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.9},{opacity:0}],{duration:2000,fill:'both'});
+  expire = setTimeout(clearBanner,2010);
+  sound?.(false,6);
 }
 
 function presentControl(change, state, sound) {
@@ -600,7 +648,7 @@ function presentControl(change, state, sound) {
   const crown = el(banner,'div','dom-crown');
   for (const side of ['left','right']) {
     const half = el(crown,'i',side);
-    half.innerHTML = '<svg viewBox="0 0 60 48" aria-hidden="true"><path fill="#edaa45" d="M4 9l15 11L30 3l11 17L56 9l-6 27H10zM10 39h40v5H10z"/><path fill="#ffdf92" d="M4 9l15 11 11-17 11 17 15-11-16 23H20z"/><path fill="#882640" d="M30 15l5 8-5 7-5-7z"/></svg>';
+    half.innerHTML = crownArt;
   }
   const copy = el(banner,'div','');
   el(copy,'strong','',broken?'Resistência!':levels[level]);
@@ -641,6 +689,7 @@ export function syncMoments(state, sound) {
   if (key !== session) {
     resetMoments();
     session = key;
+    crowned = controlLevel(Math.max(0,state.domRecap?.peak || 0),state) === 6;
     seen = control?.id;
   }
   if (cluster && !button) {
@@ -674,5 +723,10 @@ export function syncMoments(state, sound) {
   if (!control || control.id === seen) return;
   seen = control.id;
   const change = controlChange(control.from,control.lead,state);
-  if (change && document.visibilityState !== 'hidden') presentControl(change,state,sound);
+  if (!change || document.visibilityState === 'hidden') return;
+  if (!change.broken && change.side === 1 && change.level === 6 && !crowned && control.firstCrown) {
+    crowned = true;
+    if (!lite()) return coronation(state,sound);
+  }
+  presentControl(change,state,sound);
 }

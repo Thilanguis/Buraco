@@ -143,8 +143,8 @@ try {
       document.querySelector('#teamPanel2 .meld-title').append(cluster);
       const state = structuredClone(fixture.state);
       state.domRecap.timeline = [[1,0,''],[2,-300,''],[3,870,'Roubo']];
-      window.checkMoment = (id, from, lead) => {
-        state.domRecap.control = {id,from,lead};
+      window.checkMoment = (id, from, lead, firstCrown = false) => {
+        state.domRecap.control = {id,from,lead,firstCrown};
         moments.syncMoments(state);
       };
       moments.syncMoments(state);
@@ -163,6 +163,17 @@ try {
     await page.evaluate(() => window.checkMoment('c',1600,100));
     assert.equal(await page.locator('.dom-crown b').count(),0);
     await page.emulateMedia({ reducedMotion:'no-preference' });
+    await page.evaluate(() => {
+      window.checkMoment('d',100,8000,true);
+      window.checkMoment('d',100,8000,true);
+    });
+    assert.equal(await page.locator('.dom-coronation').count(),1);
+    assert.equal(await page.locator('.dom-coronation i:not(.dom-royal)').count(),6);
+    await page.evaluate(() => {
+      window.checkMoment('e',8000,3000);
+      window.checkMoment('f',3000,8000,true);
+    });
+    assert.equal(await page.locator('.dom-coronation').count(),0);
     await page.evaluate(() => window.endMoments());
     const dialog = page.locator('dialog.friend-reward-preview[open]');
     const total = dialog.locator('.dom-recap > details > summary b').last();
@@ -177,6 +188,11 @@ try {
       assert.equal(await dialog.locator('.pix-recap').count(),1);
       assert.match(await dialog.locator('.pix-recap > summary').textContent(), /Metas e bônus Pix.*R\$/);
       assert.equal(await dialog.locator('.pix-recap .goal-item').count(), 9);
+      assert.equal(await dialog.locator('.pix-milestone').count(),5);
+      assert.equal(await dialog.locator('.pix-legend .pix-dot').count(),4);
+      assert.equal(await dialog.locator('.pix-recap .goal-item .pix-track').count(),9);
+      assert.equal(await dialog.locator('.pix-recap .pix-track .pix-dot').count(),23);
+      assert.equal(await dialog.locator('.pix-tiers .pix-step .pix-dot').count(),9);
       assert.equal(await dialog.locator('.pix-recap .pix-tiers').count(), 2);
       const expected = count === 'full' ? '5' : String(count - 1);
       assert.equal(await total.textContent(), expected);

@@ -1,3 +1,4 @@
+import { pixMilestones } from '../js/game/pix-goals.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -18,10 +19,10 @@ const fin = (total, countAsas) => ({ total, b: {
 } });
 function client(playerId) {
   const nodes = Object.fromEntries(['goalsHud', 'winnerNameHud', 'goalsTotalHud', 'goalsCounterHud', 'goalsListHud'].map((id) => [id, {
-    style: {}, textContent: '', innerHTML: '', classList: { toggle() {} },
+    querySelectorAll:()=>[], style: {}, textContent: '', innerHTML: '', classList: { toggle() {} },
   }]));
   const context = vm.createContext({
-    document: { getElementById: (id) => nodes[id] }, myPlayerIndex: playerId,
+    pixMilestones, appendPixMilestones:()=>{}, document: { getElementById: (id) => nodes[id] }, myPlayerIndex: playerId,
     window: {}, s1: 300, s2: 100, proj1: 100, proj2: 50,
     state: { finished: false, players: [{ teamId: 0 }, { teamId: 1 }],
       teams: [{ name: 'Time A', melds: [] }, { name: 'Time B', melds: [] }], deadChunksTaken: [1, 2] },
@@ -33,6 +34,16 @@ function client(playerId) {
       count: nodes.goalsCounterHud.textContent, items: nodes.goalsListHud.innerHTML };
   } };
 }
+
+test('MetaPix mostra etapas e mantém o total de canastras acima da última faixa', () => {
+  const viewer = client(0);
+  Object.assign(viewer.context.fin1.b,{ totalCanastras:10, canastraQuantityBonus:29 });
+  const {items} = viewer.render();
+  assert.match(items,/Metas conquistadas" value="\d+" max="10"/);
+  assert.match(items,/Mortos da equipe" value="1" max="2"/);
+  assert.match(items,/Ás-a-Ás premiadas" value="1" max="4"/);
+  assert.match(items,/Chuva de Canastras · 10<progress [^>]+value="7" max="7"/);
+});
 
 test('MetaPix e identica para ambos e acompanha a troca de lideranca', () => {
   const clients = [client(0), client(1)];
@@ -58,7 +69,7 @@ test('empate mostra tabela neutra igual para ambos, sem metas do antigo lider', 
   assert.deepEqual(tied[0], tied[1]);
   assert.equal(tied[0].name, '(Empate — sem líder)');
   assert.equal(tied[0].total, 'R$ 0,00');
-  assert.equal(tied[0].count, '(0/9)');
+  assert.equal(tied[0].count, '(0/10)');
   assert.doesNotMatch(tied[0].items, /goal-item achieved/);
 });
 

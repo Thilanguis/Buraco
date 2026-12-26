@@ -314,7 +314,7 @@
                   <br />
                   🛑
                   <strong>Adv. Sem Morto:</strong>
-                  +R$ 8,00
+                  +R$ 8,00 (R$ 5,00 na Dominação Completa)
                   <br />
                   &#128128;
                   <strong>Soberania dos Mortos:</strong>
@@ -322,7 +322,7 @@
                   <br />
                   📈
                   <strong>Diferença:</strong>
-                  R$ 0,01 por ponto
+                  R$ 0,01 por ponto de diferença no placar final. Na Dominação Completa, o vencedor ganha também R$ 0,50 por coroa mantida na mesa antes do acerto, até R$ 3,00.
                   <br />
                   ☠️
                   <strong>Adv. Negativo:</strong>
@@ -334,11 +334,19 @@
                   <br />
                   🩸
                   <strong>Humilhação:</strong>
-                  +R$ 10,00 (Vencer sem adv. fazer canastra)
+                  +R$ 10,00 por vencer sem canastra adversária (R$ 8,00 na Dominação Completa)
+                  <br />
+                  <strong>👑 Domínio Absoluto:</strong> na Dominação Completa, o primeiro Morto ou a primeira canastra do adversário retira o respectivo bônus. O valor por saldo negativo varia até o fim e zera quando o adversário chega a zero ou mais pontos. Ganhe mais R$ 5 se as três condições valerem no acerto final.
                   <br />
                   🃏
                   <strong>Chuva de Canastras:</strong>
                   4ª(+R$2) | 5ª(+R$3) | 6ª(+R$4) | 7ª(+R$5) | 8ª em diante(+R$5/cada)
+                </div>
+                <div>
+                  <strong>⚡ Turno Lendário:</strong> R$ 5 uma vez se a equipe vencedora somar pelo menos 1.500 pontos líquidos em um único turno.
+                </div>
+                <div>
+                  <strong>💋 Roubo Perfeito:</strong> na Dominação, R$ 2 por canastra fechada ou evoluída com carta roubada na jogada, inclusive pelas amigas.
                 </div>
                 <div>
                   <strong>♛ Falência Absoluta:</strong>
@@ -691,6 +699,10 @@
               <option value="dead">Soberania dos Mortos · épica</option>
               <option value="four">4ª Ás-a-Ás · lendária</option>
               <option value="bank">Falência Absoluta</option>
+              <option value="perfect">💋 Roubo Perfeito</option>
+              <option value="crowns">📈 Diferença · coroas</option>
+              <option value="absolute">👑 Domínio Absoluto</option>
+              <option value="legend">⚡ Turno Lendário</option>
               <option value="loss">Bônus perdido</option>
             </select>
             <button id="devPixPreview" type="button">Ver animação sem alterar a mesa</button>
@@ -773,7 +785,7 @@
                     <span>
                       🎯 METAS
                       <span id="winnerNameHud" style="color: #facc15; font-size: 8px; margin-left: 4px; opacity: 0.8"></span>
-                      <span id="goalsCounterHud" style="color: #94a3b8; font-size: 9px; margin-left: 4px">(0/9)</span>
+                      <span id="goalsCounterHud" style="color: #94a3b8; font-size: 9px; margin-left: 4px">(0/10)</span>
                     </span>
                   </div>
                   <span id="goalsTotalHud" style="color: #4ade80">R$ 0,00</span>

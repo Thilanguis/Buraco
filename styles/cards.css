@@ -1547,8 +1547,73 @@ body[data-deck-theme] #handContainer .carta.just-bought {
   align-items: flex-start;
   justify-content: center;
   overflow-y: auto;
-  padding: 40px 0;
+  padding: clamp(12px,4vh,40px) 0;
+  overflow-anchor:none;
 }
+#scoreSection .score-card:has(#scoreBoard), dialog.score-preview {
+  --score-gold:#ffda94;
+  --score-mint:#77ebbc;
+  --score-rose:#ffabb9;
+  color:#fff5ea;
+  background:linear-gradient(155deg,#2a1d2b,#14101b 270px);
+  border:1px solid #795939;
+  padding:clamp(12px,4vw,22px);
+  gap:6px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+#scoreBoard .score-team, :is(#scoreBoard, .score-preview > section) > .dom-recap {
+  border-radius:13px;
+  background:#211b29;
+  border:1px solid #44384e;
+  margin:0;
+  padding:clamp(12px,3vw,16px);
+}
+#scoreBoard .score-team.winner {
+  background:linear-gradient(140deg,#372a29,#241d28 68%);
+  border-color:#a57a45;
+  box-shadow:inset 0 1px #ffdc971c;
+}
+#scoreBoard .score-team-name {
+  text-align:left;
+  font-size:16px;
+  padding-bottom:10px;
+  border-bottom:1px solid #ffffff17;
+}
+#scoreBoard .winner .score-team-name, :is(#scoreBoard, .score-preview > section) > .dom-recap > summary { color:var(--score-gold); }
+#scoreBoard .score-row { border:none; gap:8px; text-align:left; color:#d9d0de; }
+#scoreBoard .score-row span:last-child { text-align:right; }
+#scoreBoard .score-row.total { border-top:1px solid #ffffff24; color:#fff5ec; font-size:14px; }
+#scoreBoard .score-row.total span:last-child { color:var(--score-gold); }
+#scoreBoard .text-green, :is(#scoreBoard, .score-preview > section) .achieved strong, :is(#scoreBoard, .score-preview > section) .pix-recap > summary b { color:var(--score-mint); }
+#scoreBoard .text-red { color:var(--score-rose); }
+.score-payment {
+  margin-top:10px; padding:11px; border-radius:9px; text-align:left;
+  font-size:12px; line-height:1.45; color:#d5f6e9;
+  background:#15342f; border:1px solid #316253;
+}
+.score-payment.outgoing { background:#391f2d; border-color:#774051; text-align:center; }
+.score-payment strong {
+  display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;
+  color:var(--score-mint); font-size:13px;
+}
+.score-payment.outgoing strong { color:var(--score-rose); }
+.score-payment strong b { font-size:18px; }
+.score-payment .score-share {
+  display:block; width:100%; padding:10px 6px; text-align:center;
+  background:var(--score-mint); color:#08271d; border-radius:7px;
+  font-size:12px; font-weight:900; text-decoration:none;
+}
+:is(#scoreBoard, .score-preview > section) > .dom-recap[open] { border-color:#86633e; }
+:is(#scoreBoard, .score-preview > section) > .dom-recap > summary { display:flex; align-items:center; gap:8px; list-style:none; }
+:is(#scoreBoard, .score-preview > section) > .dom-recap:not(.pix-recap) > summary::before { content:'›'; font-size:18px; }
+:is(#scoreBoard, .score-preview > section) > .dom-recap:not(.pix-recap)[open] > summary::before { transform:rotate(90deg); }
+:is(#scoreBoard, .score-preview > section) > .dom-recap[open] > summary { padding-bottom:8px; }
+:is(#scoreBoard, .score-preview > section) .recap-margin { background:#302835; }
+:is(#scoreBoard, .score-preview > section) .recap-margin b { color:var(--score-gold); }
+:is(#scoreBoard, .score-preview > section) .pix-recap .achieved { background:#18352f; color:#c6f1e1; }
+:is(#scoreBoard, .score-preview > section) .pix-recap .pending { color:#c1baca; }
+#scoreSection #closeScoreBtn { background:#392c41 !important; border:1px solid #62516c; color:#fff4df; }
 .score-card {
   background: rgba(15, 23, 42, 0.98);
   border: 2px solid #334155;

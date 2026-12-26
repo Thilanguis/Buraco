@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recordPix, calculatePix } from '../js/game/pix-goals.js';
+import { pixTier, settlementPix, pixMilestones, recordPix, calculatePix } from '../js/game/pix-goals.js';
 
 const classify = kind => ({kind});
 const start = () => ({isBetting:true, turnNumber:1, deadChunksTaken:[0,0],
@@ -121,5 +121,132 @@ test('DevTools do Dominador apresenta o evento confirmado antes de liberar a pau
   const run=new Function(...Object.keys(deps),'let friendOperationPending,ignoreOwnActionId,localUndoStack;'+action+';return performDominationDevOperation;')(...Object.values(deps));
   await run(()=>null);
   await run(g=>{g.teams[1].melds.push('asas');g.teams[1].total=1125;return {type:'dominatorBonus'};});
-  assert.deepEqual(presented,[['1ª Ás-a-Ás']]);
+  assert.deepEqual(presented,[['1ª Ás-a-Ás','Diferença · 1/6 coroas']]);
+});
+
+test('Falência detalha o limite da mesa e cada centavo excedente',()=>{
+  const game = {...start(),mode:'1x1_dominacao'};
+  const bonus = lead=>calculatePix(classify,lead,0,[],[],1,true,0,0,game,lead,1).b;
+  assert.equal(bonus(7999).bankruptcy,0);
+  const b = bonus(11250);
+  assert.equal(b.bankruptcy,37.5);
+  const [goal] = pixMilestones(game,b,1);
+  assert.equal(goal.max,8000);
+  assert.match(goal.steps.at(-1)[1],/32,50/);
+  game.dominationOptions={friend:false};
+  assert.equal(pixMilestones(game,bonus(4000),1)[0].max,4000);
+  assert.equal(bonus(4000).bankruptcy,5);
+});
+
+test('Roubo Perfeito paga por conquista e Turno Lendário uma vez, sem transferir bônus ao adversário',()=>{
+  const g={...start(),mode:'1x1_dominacao',domRecap:{perfect:0,pixBest:[0,1499]}};
+  g.teams.forEach((t,id)=>Object.assign(t,{id,total:id*2500,score:id*2500}));
+  const settle = game=>settlementPix(game,scores(game).sort((a,b)=>b.score-a.score),classify);
+  const next=change(g,x=>{x.domRecap.perfect=2;x.domRecap.pixBest[1]=1500;});
+  assert.equal(settle(next).total-settle(g).total,9);
+  assert.deepEqual(next.pixGoals.events.map(e=>[e.label,e.delta]),[['Roubo Perfeito',400],['Turno Lendário',500]]);
+  const repeat=change(next,x=>{x.domRecap.pixBest[1]=3100;});
+  assert.equal(settle(repeat).total,settle(next).total);
+  assert.deepEqual(repeat.pixGoals.events,[]);
+  const rival=change(repeat,x=>{x.teams[0].score=x.teams[0].total=3100;});
+  assert.equal(settle(rival).b.perfect,0);
+  assert.equal(settle(rival).b.legendary,0);
+  assert.equal(pixMilestones(rival,settle(rival).b,0).length,4);
+});
+
+test('Domínio Absoluto: oito combinações, sem duplicação e sem mudar outros modos',()=>{
+  for (let mask=0;mask<8;mask++) {
+    const noDead=!!(mask&1), noMeld=!!(mask&2), negative=!!(mask&4);
+    const game={mode:'1x1_dominacao',isBetting:true};
+    const calc=g=>calculatePix(classify,100,0,[],noMeld?[]:['limpa'],1,!noDead,100,negative?-25:0,g,100,1);
+    const {total,b}=calc(game);
+    const goal=pixMilestones(game,b,1).at(-1);
+    const expected=5*noDead+8*noMeld+1.25*negative+5*(mask===7);
+    assert.equal(total,16+expected);
+    assert.equal(goal.amount,expected);
+    assert.equal(goal.value,Number(noDead)+Number(noMeld)+Number(negative));
+    assert.equal(goal.complete,mask===7);
+    assert.equal(calc({...game,mode:'1x1'}).total,16+8*noDead+10*noMeld+1.25*negative);
+  }
+});
+test('Domínio Absoluto: evento na conclusão e perda do bônus quando a condição cai',()=>{
+  const g={...start(),mode:'1x1_dominacao'};
+  g.teams[1].total=100;
+  const full=change(g,x=>x.teams[0].score=-25);
+  assert.equal(full.pixGoals.events.find(e=>e.label==='Domínio Absoluto').delta,500);
+  const again=change(full,x=>x.teams[0].score=-30);
+  assert.equal(again.pixGoals.events.length,0);
+  const partial=change(again,x=>x.deadChunksTaken[0]=1);
+  assert.equal(partial.pixGoals.frame.sides[1].absolute,0);
+  assert.equal(partial.pixGoals.events.reduce((sum,e)=>sum+e.delta,0),-1000);
+});
+
+test('Negativo varia com o saldo, inclusive ao voltar a zero',()=>{
+  const game={mode:'1x1_dominacao',isBetting:true,finished:true};
+  for (const [score,amount] of [[-195,9.75],[-25,1.25],[-1,0.05],[0,0],[10,0]]) {
+    const {b}=calculatePix(classify,100,score,[],[],1,false,100,score,game,100,1);
+    assert.equal(b.negative,amount);
+    assert.equal(b.absolute,score<0?5:0);
+    const goal=pixMilestones(game,b,1).at(-1);
+    if(amount) assert.ok(goal.steps[2][0].includes(score+' pts × R$ 0,05'));
+  }
+});
+test('Acerto final não exibe recebimento do perdedor ou de equipes empatadas com bônus',()=>{
+  const game={mode:'1x1_dominacao',isBetting:true,finished:true};
+  for (const score of [80,100]) {
+    const fin=calculatePix(classify,score,100,['asas'],[],2,false,score,100,game,8000,1);
+    assert.equal(fin.total,0);
+    assert.equal(fin.b.bankruptcy,0);
+    assert.equal(fin.b.asas,3);
+  }
+});
+
+test('Diferença mantém o centavo por ponto e remunera somente as coroas atuais do vencedor',()=>{
+  for(const [friend,thresholds] of [[false,[300,800,1500,2500,3200,4000]],[true,[600,1600,3000,4500,6000,8000]]]){
+    const game={...start(),mode:'1x1_dominacao',dominationOptions:{friend},finished:true};
+    const calc=(lead,score=125,mode=game.mode)=>calculatePix(classify,score,0,[],['limpa'],1,true,score,0,{...game,mode},lead,1);
+    thresholds.forEach((limit,i)=>{
+      assert.equal(calc(limit-1).b.crownBonus,i*.5);
+      const f=calc(limit);
+      assert.equal(f.b.diff,1.25);
+      assert.equal(f.b.crownBonus,(i+1)*.5);
+      assert.equal(f.total,16.25+(i+1)*.5+(i===5?5:0));
+    });
+    assert.equal(calc(13000).b.crownBonus,3);
+    assert.equal(calc(13000,0).total,0);
+    assert.equal(calc(13000,-10).total,0);
+    assert.equal(calc(-13000).b.crownBonus,0);
+    assert.equal(calc(13000,125,'1x1').b.crownBonus,0);
+  }
+});
+test('Sem Morto cai no primeiro Morto adversário, independente dos Mortos do líder',()=>{
+  const game={...start(),mode:'1x1_dominacao'};
+  for(const own of [0,1,2]) for(const rival of [0,1,2]){
+    game.deadChunksTaken=[rival,own];
+    const b=settlementPix(game,[{team:{id:1,melds:[]},score:200,total:200},{team:{id:0,melds:[]},score:-50,total:0}],classify).b;
+    assert.equal(b.valorVirgem,rival?0:5);
+    assert.equal(b.absolute,rival?0:5);
+    assert.equal(b.soberaniaMortosBonus,own===2?12:0);
+  }
+});
+test('Cair e recuperar coroas não acumula pagamentos',()=>{
+  const a=change({...start(),mode:'1x1_dominacao'},x=>x.teams[1].total=3000);
+  const b=change(a,x=>x.teams[0].total=1800);
+  const c=change(b,x=>x.teams[1].total=4800);
+  assert.equal(b.pixGoals.events[0].delta,-100);
+  assert.equal(c.pixGoals.events[0].delta,100);
+  assert.equal(c.pixGoals.frame.value,a.pixGoals.frame.value);
+  assert.deepEqual(change(c,()=>{}).pixGoals.events,[]);
+});
+
+test('Raridades das faixas acompanham os avisos e a retrospectiva',()=>{
+  assert.deepEqual([1,2,3,4,5].map(i=>pixTier('ace',i)),[1,1,2,3,3]);
+  assert.deepEqual([4,5,6,7,8].map(i=>pixTier('rain',i)),[0,0,0,2,2]);
+  const g={...start(),mode:'1x1_dominacao'};
+  const next=change(g,x=>{x.teams[1].total=8000;x.domRecap={perfect:1,pixBest:[0,1700]};x.teams[0].score=-25;});
+  const goals=pixMilestones(g,{crowns:6,lead:8000},1);
+  for(const title of ['Domínio Absoluto','Turno Lendário','Roubo Perfeito','Falência Absoluta','Diferença']){
+    const event=next.pixGoals.events.find(e=>e.label.startsWith(title));
+    assert.equal(event.tier,goals.find(goal=>goal.label.includes(title)).tier);
+  }
 });
