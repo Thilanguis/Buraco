@@ -1,3 +1,4 @@
+import * as tableMotion from './js/game/table-motion.js';
 import { classifyMeldForUi, isWildcard, normalizeMeldOrder, normalizePlayedMeld, optimizeMeld, autoSwapWildWhenFillingGap as swapPlayedMeldWildcard } from './js/game/played-meld.js';
 import {
   ALL_CANASTRA_SFX,
@@ -1000,6 +1001,7 @@ function invalidateGameSession({ stopMedia = true } = {}) {
   document.getElementById('dominationFriendPresentation')?.remove();
   window.isClosingGame = true;
   resetMoments();
+  tableMotion.resetTableMotion();
   resetPix();
   updateVisionAlert('', false);
   updateDecreeAlert('', false);
@@ -2401,13 +2403,14 @@ function stealFlightFrames(fly, from, to, duration) {
 }
 
 async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = false,
-  { signal, delay = 0, duration = ANIM_MS, className, steal = false, preview = false } = {}) {
+  { signal, delay = 0, duration = ANIM_MS, className, steal = false, preview = false, lastCard = false } = {}) {
   if (signal?.aborted) return;
   const gameplayEpoch = window.devToolsGameplayEpoch || 0;
   if (!silent && !card?._silentAsAsBonus) playCardMove();
   if (steal && window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 150;
   const fly = makeFlyEl(steal ? { ...card, domStolen: true } : card, face);
   if (className) fly.classList.add(className);
+  if (face==='front' && !preview && !steal && typeof tableMotion !== 'undefined') tableMotion.markFlight(card,fly,lastCard);
   fly.setAttribute('aria-hidden', 'true');
 
   // Desativa a transição do CSS que faz a carta pular
@@ -2437,10 +2440,11 @@ async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = fa
   const dx = toRect.left - fromRect.left;
   const dy = toRect.top - fromRect.top;
 
+  const turn = toRect.turned ? ' rotate(90deg)' : '';
   const anim = fly.animate(
     steal ? stealFlightFrames(fly, fromRect, toRect, duration) : [
       { transform: `translate(0px, 0px) scale(${startScaleX}, ${startScaleY})`, opacity: 1 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${endScaleX}, ${endScaleY})`, opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${endScaleX}, ${endScaleY})${turn}`, opacity: 1 },
     ],
     { duration, delay, easing: steal ? 'linear' : ANIM_EASE, fill: 'forwards' },
   );
@@ -2448,6 +2452,7 @@ async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = fa
   signal?.addEventListener('abort', cancel, { once: true });
   try {
     await anim.finished;
+    toRect.land?.();
     if (preview) await fly.animate([{opacity:1},{opacity:1,offset:.78},{opacity:0}], {duration:1150}).finished;
     if (gameplayEpoch !== (window.devToolsGameplayEpoch || 0)) throw Object.assign(new Error('Animação interrompida pelo DevTools.'), { name: 'AbortError' });
   } finally {
@@ -2517,25 +2522,30 @@ function meldElByKey(key) {
   return document.querySelector(`.meld-line[data-meld-key="${key}"]`);
 }
 
-function meldDropRect(key, offset = 0) {
+function meldDropRect(key, offset = 0, incoming = null) {
   const meldEl = meldElByKey(key);
   const row = meldEl ? meldEl.querySelector('.meld-line-cards') : null;
   const r = row ? row.getBoundingClientRect() : null;
   if (!r) return null;
-  return tableFlightRect(r, 'right', offset);
+  const destination = tableFlightRect(r, 'right', offset);
+  if (incoming) {
+    const [teamId, index] = key.split(':').map(Number);
+    const meld = state.teams.find(t=>t.id===teamId)?.melds?.[index];
+    destination.slots = tableMotion.openSlot(key, meld, incoming, ANIM_MS);
+  }
+  return destination;
 }
 
 function updateTimerLabel() {
   const el = document.getElementById('turnTimerLabel');
   if (!el) return;
+  delete el.dataset.clock;
   if (!state || state.finished || isBossMode(state)) {
     el.textContent = '';
-    el.classList.remove('timer-critical');
     return;
   }
 
   if (!canPerformCommonGameAction(state)) {
-    el.classList.remove('timer-critical');
     if (isDominationFriendBusy(state) || friendOperationPending) {
       el.textContent = isDominationFriendTurn(state) ? `TURNO DE ${(getDominationFriend(state)?.name || 'AMIGA').toUpperCase()}` : 'CHAMANDO AMIGA';
       return;
@@ -2544,14 +2554,10 @@ function updateTimerLabel() {
     return;
   }
 
-  if (turnTimerRemaining <= 10) {
-    el.classList.add('timer-critical');
-    el.textContent = `⏳ ${turnTimerRemaining}s`;
-  } else {
-    el.classList.remove('timer-critical');
-    el.textContent = `${turnTimerRemaining}s`;
-    el.style.color = '#facc15';
-  }
+  const seconds = Math.max(0, turnTimerRemaining);
+  el.dataset.clock = seconds <= 5 ? 'urgent' : seconds <= 15 ? 'warning' : 'normal';
+  el.style.setProperty('--turn-fraction', Math.min(1, seconds / 60));
+  el.textContent = seconds + 's';
 }
 
 function stopTurnTimer() {
@@ -2783,7 +2789,8 @@ function renderMatchDuration() {
   const seconds = start ? Math.max(0, Math.floor((end - start) / 1000)) : 0;
   const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
   if (seconds >= 3600) parts.unshift(Math.floor(seconds / 3600));
-  el.textContent = `${state.finished ? '⏱ Final' : '⏱'} ${parts.map((n) => String(n).padStart(2, '0')).join(':')}`;
+  const elapsed = parts.map((n) => String(n).padStart(2, '0')).join(':');
+  el.textContent = state.finished ? '⏱ Final ' + elapsed : '⏱ ' + elapsed + ' de partida';
   if (state.finished) {
     clearInterval(matchDurationTimer);
     matchDurationTimer = null;
@@ -3989,6 +3996,7 @@ function startTurnTimerIfNeeded() {
 
     if (turnTimerRemaining <= 0) {
       stopTurnTimer();
+      updateTimerLabel();
       if (state.players?.[state.currentPlayer]?.name?.toUpperCase().includes('BOT')) {
         recoverTimedOutBotTurn().catch(console.error);
       } else if (state.currentPlayer === myPlayerIndex) {
@@ -5308,6 +5316,41 @@ async function checkPostMeldStatus(player) {
   }
 }
 
+// Only signal a batida before landing if a canastra reward cannot refill the hand.
+function closingMeldFlight(cardsLeft,teamId,before,after) {
+  if (cardsLeft || isCurrentBossMode() || canTeamTakeDeadNow(teamId)) return false;
+  return !(state.mode==='1x1_dominacao' && dominationFeatureEnabled(state,'plus')
+    && before!==after && ['limpa','real','asas'].includes(after));
+}
+
+async function flyExtension(team, meldIndex, cards, lastCard) {
+  const key = team.id + ':' + meldIndex;
+  const baseDrop = meldDropRect(key, 0, cards);
+  if (baseDrop) {
+    const anims = cards.map((card, index) => {
+      const from = cardElById(card.id);
+
+      if (!from) {
+        return Promise.resolve();
+      }
+
+      const fromRect = getRect(from);
+      from.style.visibility = 'hidden';
+
+      const toRect = baseDrop.slots?.[index] || {
+        ...baseDrop,
+        left: baseDrop.left - index * 10,
+        top: baseDrop.top + index * 2,
+      };
+
+      return flyRectToRect(card, fromRect, toRect, 'front', false, {lastCard: index===0 && lastCard})
+        .then(() => impactAtRect(toRect)).finally(() => { from.style.visibility = ''; });
+    });
+
+    await Promise.all(anims);
+  }
+}
+
 async function attemptExtendExistingMeld(cards, indexes) {
   const team = currentTeam();
   if (!team.melds || !team.melds.length) return false;
@@ -5375,31 +5418,8 @@ async function attemptExtendExistingMeld(cards, indexes) {
     );
     if (!bossPreparation.allowed) return false;
 
-    const key = team.id + ':' + forcedIndex;
-    const baseDrop = meldDropRect(key, 0);
-
-    if (baseDrop) {
-      const anims = cards.map((card, index) => {
-        const from = cardElById(card.id);
-
-        if (!from) {
-          return Promise.resolve();
-        }
-
-        const fromRect = getRect(from);
-        from.style.visibility = 'hidden';
-
-        const toRect = {
-          ...baseDrop,
-          left: baseDrop.left - index * 10,
-          top: baseDrop.top + index * 2,
-        };
-
-        return flyRectToRect(card, fromRect, toRect, 'front').then(() => impactAtRect(toRect));
-      });
-
-      await Promise.all(anims);
-    }
+    await flyExtension(team, forcedIndex, cards, closingMeldFlight(cardsLeft,team.id,kindBefore1,kindAfter1));
+    if (!state || state.finished || team !== currentTeam() || hand !== currentPlayer()?.hand || indexes.some((idx,i)=>hand[idx]!==cards[i])) return true;
 
     if (!bossPreparation.undoSaved) {
       saveStateForUndo(
@@ -5532,6 +5552,8 @@ async function attemptExtendExistingMeld(cards, indexes) {
   );
   if (!bossPreparation.allowed) return false;
 
+  await flyExtension(team, candidateMeldIndexes[0], cards, closingMeldFlight(cardsLeft,team.id,kindBefore2,kindAfter2));
+  if (!state || state.finished || team !== currentTeam() || hand !== currentPlayer()?.hand || indexes.some((idx,i)=>hand[idx]!==cards[i])) return true;
   if (!bossPreparation.undoSaved)
     saveStateForUndo(
       'meldExtend',
@@ -5722,7 +5744,7 @@ async function makeMeldFromSelection(forceNew = false) {
         const fromRect = getRect(from);
         from.style.visibility = 'hidden';
         const toRect = { ...dropBase, left: dropBase.left - i * 10, top: dropBase.top + i * 2 };
-        return flyRectToRect(c, fromRect, toRect, 'front').then(() => impactAtRect(toRect));
+        return flyRectToRect(c, fromRect, toRect, 'front', false, {lastCard: i===0 && closingMeldFlight(cardsLeft,teamId,'simple',classifyMeldForUi(cards).kind)}).then(() => impactAtRect(toRect));
       });
       await Promise.all(anims);
     }
@@ -5907,7 +5929,8 @@ async function discardSelectedCardOnce() {
     const fromRect = getRect(fromEl);
     const toRect = getRect(toEl, state.discard.length + 1);
     fromEl.style.visibility = 'hidden';
-    await flyRectToRect(card, fromRect, toRect, 'front');
+    const lastCard = pInitial.hand.length===1 && !canTeamTakeDeadNow(pInitial.teamId) && !isCurrentBossMode();
+    await flyRectToRect(card, fromRect, toRect, 'front', false, {lastCard});
     fromEl.style.visibility = '';
   }
 
@@ -8357,6 +8380,7 @@ function presentBossFinalImpact(hud, event) {
     .find(node => node.dataset.entityId === event.targetId) || portrait;
   if (!target) return;
   const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520;
+  if (typeof tableMotion !== 'undefined') tableMotion.finalStrikeMotion(target);
   const result = document.createElement('div');
   result.className = 'boss-floating-number boss-final-impact-number';
   result.textContent = `Ataque final · ${event.appliedDamage || 0} de dano${event.absorbedDamage ? ` · ${event.absorbedDamage} absorvidos` : ''}`;
@@ -9359,16 +9383,14 @@ function renderAll() {
     document.body.appendChild(stealOverlay);
   }
 
-  if (dominationFeatureEnabled(state, 'vision') && state.powerActiveThisTurn && !state.finished) {
+  if (dominationFeatureEnabled(state, 'vision') && state.powerActiveThisTurn && !state.hasDrawnThisTurn && !state.finished) {
     stealOverlay.style.display = 'block';
     stealOverlay.classList.add('pulsing'); // Liga a animação de pulsação do CSS
 
     // Dispara o loop do coração batendo junto com o efeito visual
     syncHeartbeatAudio(true);
 
-    setTimeout(() => {
-      stealOverlay.style.opacity = '1';
-    }, 20);
+    stealOverlay.style.opacity = '1';
   } else {
     stealOverlay.style.opacity = '0';
     stealOverlay.classList.remove('pulsing'); // Desliga a pulsação do CSS
@@ -9774,11 +9796,12 @@ function renderAll() {
   specBadge.style.display = isSpec && !isFin ? 'block' : 'none';
 
   syncCanastraSfxFromState();
+  tableMotion.syncTableMotion(state, canastraKindMem, opponentAnchorRect);
   if (state.finished) {
     if (!resultPresented && !state.surrender?.active && (!isCurrentBossMode() || bossImmersionTracker.ready(state))) {
       resultPresented = true;
       if (isCurrentBossMode()) presentBossResultAfterDeathFade();
-      else renderScores(computeScores(), state.winnerTeamId);
+      else renderScores(computeScores(), state.winnerTeamId, true);
     }
   } else {
     resultPresented = false;
@@ -10605,6 +10628,15 @@ function renderMelds() {
   // mudaram evita desmontar/recriar dezenas de cartas a cada clique, compra ou
   // atualização do Firebase — exatamente o tipo de custo que degrada tablets.
   const stableMelds = state.mode === '1x1_dominacao' || isBossMode(state.mode);
+  // Measure only transitioning runs, before either panel is rebuilt.
+  const foldSlots = new Map();
+  for (const team of state.teams) team.melds?.forEach((cards,index)=>{
+    if (cards?.length !== 14) return;
+    const key = team.id + ':' + index;
+    const old = document.querySelector('.meld-line[data-meld-key="'+key+'"]');
+    if (!old || (old.classList.contains('compact-asas') && !old.classList.contains('fx-folding'))) return;
+    foldSlots.set(key,old.getBoundingClientRect());
+  });
   if (!stableMelds) {
     m1.innerHTML = '';
     m2.innerHTML = '';
@@ -10729,6 +10761,8 @@ function renderMelds() {
       // precisamos reavaliar a matemática do jogo antes de desenhá-lo.
       // Isso garante que o sistema lembre que o "2" está atuando como carta natural!
       optimizeMeld(meld);
+      // Restore the order of older saved melds containing both copies of a 2.
+      if (meld.some(c=>c.forceNatural) && meld.some(c=>c.forceWild && String(c.rank)==='2')) normalizeMeldOrder(meld);
 
       const div = document.createElement('div');
       div.className = 'meld-line';
@@ -10772,6 +10806,12 @@ function renderMelds() {
       if (mInfo && mInfo.kind === 'asas') {
         div.classList.add('canastra-asas-bdsm');
         div.classList.add('compact-asas');
+        const slot = foldSlots.get(key);
+        if (slot?.width) {
+          div.style.setProperty('--fold-width',slot.width+'px');
+          div.style.setProperty('--fold-height',slot.height+'px');
+          if (typeof tableMotion !== 'undefined' && tableMotion.isFolding(key)) div.classList.add('fx-folding');
+        }
         row.classList.add('asas-stack');
         row.title = `Canastra Ás-a-Ás · ${meld.length} cartas`;
       }
@@ -10798,6 +10838,7 @@ function renderMelds() {
         miniCard.className = `carta mini ${suitClass(card)} ${deckFaceClass(card)}`;
 
         miniCard.dataset.cardIndex = String(cardIndex);
+        miniCard.dataset.motionId = card.id;
         if (mInfo?.kind === 'asas') {
           miniCard.className = `carta mini back back-${card.back === 'blue' ? 'blue' : 'red'}`;
           miniCard.style.setProperty('--stack-step', Math.min(cardIndex, 4));
@@ -10824,6 +10865,7 @@ function renderMelds() {
           }
 
           closedCard.dataset.cardIndex = String(meld.length - 1);
+          closedCard.dataset.motionId = lastCard.id;
           applyBossMeldCardDecoration(closedCard, bossMeldUi?.cardDecoration, lastCard.id || `${midx}:closed`);
 
           closedCard.innerHTML = cardFrontHTML(lastCard);
@@ -11379,7 +11421,10 @@ function renderMelds() {
   window.lastScores[1] = s2;
 }
 
-function renderScores(scores, winner) {
+function renderScores(scores, winner, animate = false, count = false) {
+  if (animate && tableMotion.presentLastMoment(scores, state.isBetting, winner, computeTeamMeldScore, play => {
+    if (state?.finished && !window.isClosingGame) renderScores(computeScores(), state.winnerTeamId, false, play);
+  })) return;
   document.getElementById('scoreSection').style.display = 'flex';
 
   // Motor de Criptografia do Banco Central (BR Code)
@@ -11443,7 +11488,7 @@ function renderScores(scores, winner) {
 
       if (winnerData.score === loserData.score) {
         financialHtml = `
-                    <div style="margin-top: 15px; padding: 10px; background: rgba(100, 116, 139, 0.2); border: 1px solid #94a3b8; border-radius: 8px;">
+                    <div class="score-tie" style="margin-top: 15px; padding: 10px; background: rgba(100, 116, 139, 0.2); border: 1px solid #94a3b8; border-radius: 8px;">
                       <span style="color: #cbd5e1; font-weight: 900; font-size: 16px;">EMPATE: Ninguém paga</span>
                     </div>
                   `;
@@ -11509,6 +11554,7 @@ function renderScores(scores, winner) {
     appendDominationRecap(board, summary, classifyMeldForUi);
   } else appendClassicMoments(board, state);
   if (state.isBetting) appendPixRecap(board, state, finalPix, scores[0].team.id, scores[0].score === scores[1].score);
+  tableMotion.countScores(board,scores,count);
 }
 
 let turnScopedMessage = null;
@@ -11924,11 +11970,11 @@ async function playRemoteAction(a) {
   if (a.type === 'meldExtend') {
     if (a.meldIndex == null || a.teamId == null) return;
     const key = `${a.teamId}:${a.meldIndex}`;
-    const base = meldDropRect(key, 0);
+    const base = meldDropRect(key, 0, a.cards);
     if (!base) return;
 
     const cards = a.cards && a.cards.length ? a.cards : [fallbackCard];
-    const targets = dropRects(base, cards.length);
+    const targets = base.slots || dropRects(base, cards.length);
 
     await Promise.all(
       cards.map((c, i) => {
@@ -12868,6 +12914,7 @@ onSnapshot(gameRef, async (snap) => {
     // Release replay handlers that close over the finished match.
     document.querySelector('#scoreSection .dom-recap')?.remove();
     resetMoments();
+    tableMotion.resetTableMotion();
     resetPix();
     document.getElementById('surrenderSection').style.display = 'none';
     document.getElementById('bossResultSection').style.display = 'none';
@@ -15282,7 +15329,9 @@ window.debugSetupWin = async () => {
 
   renderAll();
   await commitState();
-  showMessage('Tente bater sem canastra para ver o bloqueio!');
+  showMessage(teamHasGoodCanastra(me.teamId)
+    ? 'Descarte o K♥ no turno do jogador escolhido para testar a batida.'
+    : 'Crie uma Canastra Limpa para bater ou descarte agora para testar o bloqueio.');
 };
 
 // VALIDAÇÃO E ENVIO DO "ESTOU PRONTO"

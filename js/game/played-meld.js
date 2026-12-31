@@ -58,6 +58,8 @@ export function optimizeMeld(meld) {
 
   if (!meld.length) return;
 
+  // Keep the physical identity of the wildcard through reordering and reloads.
+  const priorWild = meld.find(c => String(c.rank)==='2' && (c.wildTargetRank || c.forceWild));
   meld.forEach((c) => {
     if (!c) return;
     if (!c.joker && (c.rank === '2' || c.rank === 2)) {
@@ -73,6 +75,14 @@ export function optimizeMeld(meld) {
   if (!suit) return;
 
   const twos = meld.filter((c) => c && !c.joker && (c.rank === '2' || c.rank === 2) && c.suit === suit);
+  if (twos.length === 2 && isValidSequenceMeld(meld)) {
+    // The sequence validator accepts one natural 2 plus one wildcard.
+    // Mark the same roles here so the ordering pass can fill a missing 3.
+    const wild = twos.includes(priorWild) ? priorWild : twos[1];
+    wild.forceWild = true;
+    twos.find(c => c !== wild).forceNatural = true;
+    return;
+  }
   if (twos.length === 1) {
     const two = twos[0];
     two.forceNatural = true;
@@ -157,7 +167,10 @@ export function normalizeMeldOrder(meld) {
       order = RANKS_SEQ_LOW;
       aceMode = 'low';
     } else {
-      if (isWildAtEnd) {
+      // When the missing 3 arrives, keep the natural 2 at the start
+      // and move the second copy to the free high end.
+      const pairedTwos = nonWild.some(c=>String(c.rank)==='2') && wild.some(c=>String(c.rank)==='2');
+      if (isWildAtEnd || pairedTwos) {
         order = RANKS_SEQ_LOW;
         aceMode = 'low';
       } else {

@@ -1,9 +1,52 @@
 /* Larger faces, preserving each existing aspect ratio and flow layout. */
+.board-status .current-player-chip {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 5px;
+}
+#currentPlayerLabel {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#turnTimerLabel {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #ffdc70;
+}
+#turnTimerLabel:empty { display: none; }
+#turnTimerLabel[data-clock] {
+  flex: none;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#turnTimerLabel[data-clock]::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 1px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(var(--turn-fraction));
+}
+#gameSection #turnTimerLabel[data-clock="warning"] { color: #ffac56 !important; }
+#gameSection #turnTimerLabel[data-clock="urgent"] { color: #ff747c !important; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.game-performance-lite) #turnTimerLabel[data-clock="urgent"] {
+    animation: turnUrgency 1s ease-in-out infinite;
+  }
+  @keyframes turnUrgency {
+    50% { text-shadow: 0 0 7px #ff4858; }
+  }
+}
 .match-duration {
-  display: inline-block;
-  margin-left: 8px;
+  display: block;
+  margin: 3px 0 0 5px;
   font-size: 11px;
-  color: #e2e8f0;
+  color: #cbd5e1;
   font-variant-numeric: tabular-nums;
 }
 .card-search-dialog {

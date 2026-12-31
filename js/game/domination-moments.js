@@ -1,3 +1,4 @@
+import { transferControl } from './table-motion.js';
 import {cardFrontHTML, deckFaceClass, suitClass} from './card-face.js';
 import { el, kinds, meldKind, teamName, recordTableMelds, appendTableRecap } from './table-recap.js';
 
@@ -723,7 +724,12 @@ export function syncMoments(state, sound) {
   if (!control || control.id === seen) return;
   seen = control.id;
   const change = controlChange(control.from,control.lead,state);
-  if (!change || document.visibilityState === 'hidden') return;
+  if (document.visibilityState === 'hidden') return;
+  const transfer = control.from*control.lead<0 && transferControl(control.from,control.lead,crownArt);
+  if (!change) {
+    if (transfer) sound?.(control.lead<0,1);
+    return;
+  }
   if (!change.broken && change.side === 1 && change.level === 6 && !crowned && control.firstCrown) {
     crowned = true;
     if (!lite()) return coronation(state,sound);

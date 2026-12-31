@@ -580,3 +580,81 @@ body:has(#debugPanel[style*="display: flex"]) .pix-notice { z-index:2147483647; 
 :is(#goalsListHud,.pix-goals) .pix-track .earned { background:currentColor; box-shadow:0 0 5px currentColor; }
 :is(#goalsListHud,.pix-goals) .pix-track .next { border-width:2px; width:10px; height:10px; }
 :is(#goalsListHud,.pix-goals) .pix-upcoming { flex:0 0 100%; font-size:10px; color:#e4d9ed; font-weight:500; }
+
+/* Short, event-driven overlays. No persistent compositor layers on the table. */
+.table-fx, .table-fx.fx-card.carta {
+  position:fixed; pointer-events:none; z-index:9997; margin:0 !important;
+  box-sizing:border-box; user-select:none;
+}
+.table-fx.fx-card.carta {
+  z-index:9999; box-shadow:0 0 0 1px #fff3bb,0 2px 16px #ffbd5499; transform:none;
+}
+.table-fx.fx-card.fx-ace { box-shadow:0 0 0 2px #fff4da,0 0 16px #df9aff,0 0 30px #bd67ff70; }
+.fx-flash { border:1px solid currentColor; border-radius:8px; box-shadow:0 0 14px currentColor,inset 0 0 10px currentColor; }
+.fx-shade { inset:0; z-index:9990; background:radial-gradient(ellipse at 50% 48%,#1207240a,#0a021067); }
+.fx-wave {
+  border-radius:7px; overflow:hidden;
+  mask-image:linear-gradient(to bottom,#000,#0004 44%,#0003 66%,#000);
+}
+.fx-wave i {
+  display:block; width:36%; height:100%;
+  background:linear-gradient(103deg,transparent 5%,currentColor 45%,#fffcec 51%,transparent 90%);
+}
+.fx-trace { color:#ffe196; }
+.fx-trace i { position:absolute; background:#ffefba; box-shadow:0 0 7px 1px #ffb900; border-radius:2px; }
+.fx-trace i:nth-child(odd) { height:2px; width:100%; }
+.fx-trace i:nth-child(even) { width:2px; height:100%; }
+.fx-trace i:nth-child(1) { left:0; top:0; transform-origin:left; }
+.fx-trace i:nth-child(2) { right:0; top:0; transform-origin:top; }
+.fx-trace i:nth-child(3) { right:0; bottom:0; transform-origin:right; }
+.fx-trace i:nth-child(4) { left:0; bottom:0; transform-origin:bottom; }
+.fx-memory-tag {
+  transform:translateX(-50%); border-radius:14px; padding:5px 10px;
+  font-size:12px; font-weight:800; white-space:nowrap;
+  color:#ffe3a3; background:#251423; border:1px solid #eeb76e;
+}
+.fx-memory {
+  height:2px; background:linear-gradient(90deg,transparent,#fc78af,#fff5d5);
+  transform-origin:left; box-shadow:0 0 6px #ff5599;
+}
+.fx-transfer { z-index:9998; }
+.meld-line.compact-asas.fx-folding {
+  opacity:0 !important; pointer-events:none;
+  box-sizing:border-box; width:var(--fold-width,calc(14 * var(--readable-meld-width) + 13 * var(--readable-meld-overlap) + 14px));
+  height:var(--fold-height,auto);
+  max-width:100%; align-items:flex-start;
+}
+.fx-points {
+  transform:translate(-50%,-50%); padding:4px 8px; color:#ff9aa9; background:#1a1025;
+  border:1px solid currentColor; border-radius:14px; font-size:12px; font-weight:900; white-space:nowrap;
+}
+#scoreSection .fx-unscored { opacity:0; visibility:hidden; }
+
+/* The final play lives on the table. No extra dialog or persistent layer. */
+.table-fx.fx-card.fx-fold.carta { z-index:10001; box-shadow:0 2px 8px #150d2370; }
+.table-fx.fx-card.fx-fold.fx-ace.carta { box-shadow:0 0 0 2px #fff6c6,0 0 18px #ddb3ff; }
+.fx-batida {
+  left:50%; transform:translate(-50%,-50%); width:min(410px,92vw);
+  transform-origin:0 0; display:grid; justify-items:center; gap:4px;
+  background:linear-gradient(90deg,transparent,#180c1cef 24% 76%,transparent);
+  padding:12px 0; color:#ffe4a7; text-shadow:0 2px 6px #20090b;
+  font-weight:900; font-variant-numeric:tabular-nums; z-index:10001;
+}
+.fx-batida::before,.fx-batida::after {
+  content:''; position:absolute; width:100%; height:1px;
+  background:linear-gradient(90deg,transparent,#e39d4f 32%,#ffefbc,#e39d4f 68%,transparent);
+}
+.fx-batida::before { top:0; }
+.fx-batida::after { bottom:0; }
+.fx-batida strong {
+  font-size:clamp(26px,4vw,39px); font-weight:1000; letter-spacing:.13em; line-height:1.05;
+  background:linear-gradient(#fffde7 18%,#ffe3a0 59%,#e6973e 98%);
+  background-clip:text; color:transparent; text-shadow:none; padding-left:.13em;
+}
+.fx-batida small { max-width:75%; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; color:#fff4e5; font-size:13px; }
+.fx-batida span { font-size:16px; color:#87ffd1; }
+.fx-batida-ring { border:2px solid #ffe5a2; border-radius:12px; box-shadow:inset 0 0 28px #ffc2515c,0 0 14px #ffcf6b80; }
+.fx-points { font-size:clamp(12px,1.25vw,16px); box-shadow:0 4px 10px #0b021bb3; }
+#scoreBoard .score-row { font-variant-numeric:tabular-nums; }
+#scoreBoard .score-row.fx-tally { background:linear-gradient(90deg,transparent,#ffdb8621); }
+#scoreBoard .score-row.total span.fx-consolidated { text-shadow:0 0 12px #ffdb86; }

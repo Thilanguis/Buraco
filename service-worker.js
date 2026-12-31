@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v382';
+const CACHE_NAME = 'buraco-v383';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',
@@ -27,6 +27,7 @@ const ASSETS = [
   './js/game/devtools-auth.js',
   './js/game/match-control.js',
   './js/game/table-background.js',
+  './js/game/table-motion.js',
   './styles/resident.css',
   './assets/resident/dimitrescu-table.webp',
   ...['spades', 'hearts', 'clubs', 'diamonds'].flatMap((suit) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].map((rank) => `./assets/resident/${suit}-${rank}.webp`)),
