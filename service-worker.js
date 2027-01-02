@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buraco-v383';
+const CACHE_NAME = 'buraco-v384';
 const ASSETS = [
   './js/boss/castle-bot-strategy.js',
   './js/audio-balance.js',
@@ -16,6 +16,8 @@ const ASSETS = [
   './js/history-totals.js',
   './js/history-comparison.js',
   './js/account-page.js',
+  './js/career.js',
+  './assets/images/obsidiana.svg',
   './js/history-store.js',
   './js/match-history.js',
   './styles/profile.css',

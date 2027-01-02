@@ -1,5 +1,6 @@
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { firebaseApp, db, doc, getDocFromServer, setDoc } from './firebase.js';
+import { syncCareer } from './career.js';
 import { normalizeProfile } from './account-profile.js';
 
 const auth = getAuth(firebaseApp);
@@ -244,6 +245,7 @@ export function installAccountMenu(account) {
       stopHistory?.();
       stopHistory = subscribeHistory(account.uid, (matches, { complete = true } = {}) => {
         showStats(playerHistoryStats(matches, account.uid), complete);
+        syncCareer(account.uid,matches,complete);
       }, showStatsError);
     } catch {
       showStatsError();
@@ -272,7 +274,7 @@ export function installAccountMenu(account) {
           window.dispatchEvent(new Event('account-profile-updated'));
         },
       });
-      welcome.textContent = 'Meu perfil';
+      if (!welcome.textContent.startsWith('Meu perfil')) welcome.textContent = 'Meu perfil';
     } catch {
       welcome.textContent = 'Não foi possível abrir. Tente novamente.';
     } finally {

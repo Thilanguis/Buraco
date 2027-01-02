@@ -567,7 +567,7 @@ export async function playDominationFriendTimeline(view, result, { animate, rend
   }
 }
 
-export function appendDominationMeldBadges(meta, meld, ownerName, fallback, victimName) {
+export function appendDominationMeldBadges(meta, meld, ownerName, fallback, victimName, finish) {
   const stolen = new Map();
   const allies = new Set();
   let owner = false;
@@ -618,7 +618,14 @@ export function appendDominationMeldBadges(meta, meld, ownerName, fallback, vict
   if (allies.size) {
     const participants = [...allies];
     if (owner) participants.unshift(ownerName || 'Dominador');
-    badge([...allies].map(name => name[0]).join('·'), (participants.length > 1 ? 'Em conjunto · ' : 'Amiga · ') + participants.join(' + '));
+    const known = finish?.actor && (!finish.anchor || meld.some(card => card?.id === finish.anchor));
+    const helpers = participants.filter(name => name !== finish?.actor);
+    const lines = known ? (finish.stages?.length ? finish.stages : [finish]).map(stage =>
+      (stage.turn > 0 ? 'T' + stage.turn + ' · ' : '') + stage.actor + ' fechou ' + achievementNames[stage.kind]) : [];
+    if (known && helpers.length) lines.push('Também participaram · ' + helpers.join(' + '));
+    const initial = known ? finish.actor.replace(/^BOT\s+/i, '').trim()[0]?.toUpperCase() : null;
+    badge(initial || (allies.size === 1 ? [...allies][0][0] : '+'),
+      known ? lines.join('\n') : (participants.length > 1 ? 'Em conjunto · ' : 'Amiga · ') + participants.join(' + '));
   }
 }
 

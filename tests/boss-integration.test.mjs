@@ -224,7 +224,7 @@ test('HUD explica Dominação 0–50 e anima pressão e Divida a partir dos even
   assert.match(bossCss, /\.boss-floating-number \{[^}]*animation: bossFloatDamage 2\.4s ease forwards;/);
   assert.match(app, /setTimeout\(\(\) => floating\.remove\(\), 2600\)/);
   assert.match(app, /duration: 6000, easing: 'cubic-bezier\(0\.2, 0\.8, 0\.2, 1\)'/);
-  assert.match(app, /duration: 1800, easing: 'ease-in'/);
+  assert.match(app, /tableMotion\.awardPoints\(panelEl,scoreEl,diff,animationId\)/);
 });
 
 test('Cofre fica junto ao jogador, permite juros e anima o resgate sem entrar nos detalhes', () => {

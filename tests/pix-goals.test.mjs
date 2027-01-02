@@ -22,6 +22,9 @@ test('Pix usa os patamares atuais, agrupando Ás-a-Ás, Chuva e Mortos',()=>{
       if (i===3) s.deadChunksTaken[0]=2;
     });
     assert.equal(g.pixGoals.events.find(e=>e.label.includes('Ás-a-Ás')).delta,delta);
+    assert.equal(g.pixGoals.from[0].ace,i);
+    assert.equal(g.pixGoals.from[0].rain,i);
+    assert.equal(g.pixGoals.frame.sides[0].a,i+1);
     assert.equal(g.pixGoals.hint,[0,0,200,300][i]);
   }
   assert.deepEqual(g.pixGoals.events.map(e=>e.delta),[900,1500,200,1200]);

@@ -71,6 +71,77 @@ try {
         tableMotion.syncTableMotion(state,new Map([...api.computeMeldKindMap()].map(([k,v])=>[k,v.kind])),anchor);
       };
       const set=cards=>{teams[1].melds=[cards];update();};
+      set(all.slice(8,12));
+      const repeated=api.meldDropRect('1:0',0,[all[11]]);
+      check(!repeated.slots[0],'extensão já visível não reserva outra posição');
+      await api.flyRectToRect(all[11],anchor(),repeated.slots[0],'front',true);
+      check(!el('.fly-card') && !el('.fx-reserved'),'sem cópia da dama no canto');
+      const remote=Function(...Object.keys(deps), 'getDominationFriend','opponentSeats','friendActionPresentations','playCardMove','impactAtRect',
+        source+';return {playRemoteAction,playDominationFriendSharedDraw}')(...Object.values({...deps,myPlayerIndex:0}),
+        (await import('/js/game/domination-friend.js')).getDominationFriend,(await import('/js/game/opponent-seats.js')).opponentSeats,new Map(),noop,noop);
+      for (const c of [all[11],all[12]]) {
+        const move=remote.playRemoteAction({type:'meldExtend',playerId:1,teamId:1,meldIndex:0,cards:[c]});
+        const fly=el('.fly-card');
+        check(fly && parseFloat(fly.style.top)>0,'voo da mão adversária para a sequência '+c.rank);
+        fly.getAnimations()[0].finish();
+        await move;
+        check(!el('.fly-card'),'extensão sem cópia residual');
+        set(all.slice(8,Number(c.id.slice(1))+1));
+      }
+      state.dominationFriends=['left','right'].map((seat,i)=>({seat,id:'f'+i,name:['Bruna','Nathalia'][i],active:true,hand:[]}));
+      const recipients=state.dominationFriends.map(({id},i)=>{
+        const card={...all[i+3],_isEndgameSteal:true};
+        const node=document.createElement('div');
+        node.dataset.cardId=card.id;
+        node.className='carta';
+        node.style.cssText='position:fixed;bottom:5px;width:55px;height:80px;left:'+(30+i*30)+'vw';
+        el('#handContainer').append(node);
+        return {friendId:id,id:'bonus'+i,cards:[card],kind:'limpa'};
+      });
+      const draws=remote.playDominationFriendSharedDraw({recipients});
+      await Promise.resolve();
+      const flies=[...document.querySelectorAll('.fly-card.dom-steal-flight')];
+      check(flies.length===2,'dois voos simultâneos da mão do dominado');
+      for (const fly of flies) fly.getAnimations()[0].finish();
+      await draws;
+      for (const [i,friend] of state.dominationFriends.entries()) {
+        const receipt=el('.fx-receipt-'+friend.seat);
+        check(receipt?.textContent.includes(friend.name+' +1 · Roubo '+(4+i)+'♥'),'destinatária e carta '+friend.name);
+        const node=el('[data-card-id="'+recipients[i].cards[0].id+'"]');
+        check(node.style.visibility==='hidden','carta saiu da mão local');
+        node.remove();
+        receipt.remove();
+      }
+      state.dominationFriendShared.stock=all.slice(0,2);
+      deps.renderDominationFriend(state,0);
+      for (const drawIndex of [0,1]) {
+        const draw=remote.playRemoteAction({type:'drawStock',playerId:'friend',friendId:'f1',drawIndex,cards:[all[drawIndex]]});
+        const back=el('.fly-card.back');
+        check(back && !back.textContent,'compra do monte mantém a face oculta');
+        back.getAnimations()[0].finish();
+        await draw;
+      }
+      check(el('.fx-receipt-right')?.textContent==='Nathalia +2 · Monte','total da compra da amiga');
+      el('.fx-receipt-right').remove();
+      state.dominationFriends=[];
+      deps.renderDominationFriend(state,0);
+      set(all.slice(8,12));
+      const badges=await import('/js/career.js');
+      const holder=document.createElement('div');
+      document.body.append(holder);
+      const match={matchId:'test1',finishedAt:20,mode:state.mode,teams,category:'players',
+        participants:players.map(p=>({...p,uid:p.name})),winnerTeamId:1,career:{sixCrowns:true}};
+      let cues=0;
+      badges.mountMedals(holder,'test1','Biel',()=>cues++);
+      badges.syncCareer('Biel',[match],false);
+      check(!el('.career-award'),'não premia antes da confirmação');
+      badges.syncCareer('Biel',[match],true);
+      badges.mountMedals(holder,'test1','Biel',()=>cues++);
+      check(count('.career-award')===1 && cues===1,'medalha confirmada sem repetir o som');
+      badges.showRivalry({...state,players:players.map(p=>({...p,accountUid:p.name}))},'Biel');
+      check(el('.career-intro .win') && el('.rival-versus b').textContent==='1 × 0','sorteio');
+      el('.career-intro').remove();
+      holder.remove();
       const insert = async (base,incoming) => {
         tableMotion.resetTableMotion();
         deps.normalizePlayedMeld(base);
@@ -176,7 +247,38 @@ try {
       await Promise.resolve();
       check(!el('.table-fx'),'undo');
       state.lastAction=null;
-      check(tableMotion.transferControl(900,-200,'') && el('.fx-transfer .left'),'virada');
+      const chip=el('.current-player-chip');
+      tableMotion.passTurn(chip,state);
+      tableMotion.passTurn(chip,{...state,currentPlayer:0});
+      tableMotion.passTurn(chip,{...state,currentPlayer:0});
+      check(count('.turn-gleam')===1,'uma passagem por turno');
+      const score=el('#scoreTeam1');
+      score._scoreAnimationId=7;
+      const font=getComputedStyle(score).fontSize;
+      tableMotion.awardPoints(el('#teamPanel1'),score,250,7);
+      const flight=el('.floating-score').getAnimations()[0];
+      check(flight.effect.getTiming().duration===950,'pontos acompanhando o contador');
+      flight.finish();
+      await Promise.resolve();
+      check(!el('.floating-score') && getComputedStyle(score).fontSize===font,'placar estável');
+      const hand=document.createElement('div');
+      hand.style.cssText='display:flex;position:fixed;top:30px;left:10px';
+      hand.innerHTML='<div style="width:30px"></div><div data-card-id="a" style="width:30px"></div>';
+      document.body.append(hand);
+      const survivor=hand.lastChild;
+      const close=tableMotion.prepareHandSlide(new Map([['a',survivor]]),[survivor]);
+      hand.firstChild.remove();
+      close();
+      check(survivor.getAnimations()[0].effect.getKeyframes()[0].translate.startsWith('30px'),'fechar espaço na mão');
+      hand.remove();
+      deps.syncMoments(state);
+      const changed={...state,domRecap:{control:{id:'change',from:900,lead:-200}}};
+      deps.syncMoments({...changed,debugPaused:true,debugMutationFreezeId:'tmp'});
+      check(!el('.dom-ceremony'),'aguarda a gravação');
+      deps.syncMoments(changed);
+      deps.syncMoments(changed);
+      check(count('.dom-ceremony')===1 && !el('.table-fx'),'aviso único sem voo');
+      deps.resetMoments();
       tableMotion.finalStrikeMotion(el('#teamPanel1'));
       check(el('.fx-shade'),'ataque final');
       tableMotion.resetTableMotion();
@@ -203,7 +305,7 @@ try {
       document.body.classList.remove('game-performance-lite');
       end();
       check(el('.fx-batida') && el('.fx-points') && el('.fx-card'),'batida e último instante');
-    },'async '+appFunction('flyRectToRect')+'\n'+['meldDropRect','tableFlightRect','makeFlyEl','meldElByKey','cardBasePoints','computeScores','computeTeamMeldScore','computeMeldKindMap','renderScores'].map(appFunction).join('\n')+'\n'+app.slice(app.indexOf('function applyBossMeldUiSurface('), app.indexOf('\n}', app.indexOf('function renderMelds()'))+2));
+    },'async '+appFunction('playRemoteAction')+'\nasync '+appFunction('flyRectToRect')+'\n'+['playDominationFriendSharedDraw','getRect','cardElById','stealFlightFrames','seatForPlayer','fallbackSeatRect','opponentAnchorRect','getOpponentAnchorRectById','handFlightRect','meldDropRect','tableFlightRect','makeFlyEl','meldElByKey','cardBasePoints','computeScores','computeTeamMeldScore','computeMeldKindMap','renderScores'].map(appFunction).join('\n')+'\n'+app.slice(app.indexOf('function applyBossMeldUiSurface('), app.indexOf('\n}', app.indexOf('function renderMelds()'))+2));
     await page.waitForSelector('#scoreBoard .score-team');
     await page.waitForFunction(()=>{
       const value = parseInt(document.querySelector('#scoreBoard .score-row span:last-child').textContent,10);

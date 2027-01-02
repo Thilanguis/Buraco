@@ -112,7 +112,7 @@ export function pixFrame(game, scores, classify) {
     const j = 1-i;
     const {total,b} = calculatePix(classify, values[i], values[j], s.team.melds, scores[j].team.melds,
       game.deadChunksTaken?.[i] ?? 0, !!game.deadChunksTaken?.[j], s.score, scores[j].score, game, s.total - scores[j].total,i);
-    return { n:b.totalCanastras, a:b.countAsas, m:b.myTookMorto, rain:cents(b.canastraQuantityBonus),
+    return { lead:b.lead, gain:b.bestGain, n:b.totalCanastras, a:b.countAsas, m:b.myTookMorto, rain:cents(b.canastraQuantityBonus),
       ace:cents(b.asas), dead:cents(b.soberaniaMortosBonus), negative:cents(b.negative),
       crowns:b.crowns, crownBonus:cents(b.crownBonus), absolute:cents(b.absolute), bare:cents(b.humilhacaoSuprema), virgin:cents(b.valorVirgem), base:cents(b.base),
       legendary:cents(b.legendary), perfect:cents(b.perfect),
@@ -189,14 +189,26 @@ export function recordPix(game, before, scores, classify) {
   const count = next.sides[next.leader]?.n ?? 0;
   const hint = count >= 3 && prior.sides[next.leader].n < count
     ? cents(rainBonus(count+1)-rainBonus(count)) : 0;
-  game.pixGoals = {frame:next,points,low,peak,recovery,history:history.slice(-96),seen,
+  // Only the latest notice needs a starting position. Keep it out of history.
+  const from = events.length || hint ? prior.sides.map(progressSnapshot) : null;
+  game.pixGoals = {from,frame:next,points,low,peak,recovery,history:history.slice(-96),seen,
     seq:(prev?.seq||0)+1,events,hint};
 }
 
-let notice, timeout, flight;
+function progressSnapshot(s) {
+  return {ace:s.a,rain:s.n,dead:s.m,crowns:s.crowns,bank:s.lead,legend:s.gain,
+    perfect:Number(s.perfect>0),absolute:[s.bare,s.virgin,s.negative].filter(v=>v>0).length};
+}
+
+let notice, timeout, flight, counterFrame;
+const typingTimers = new Set();
 let lastSeq = 0;
 function clearNotice() {
   clearTimeout(timeout);
+  for (const timer of typingTimers) clearTimeout(timer);
+  typingTimers.clear();
+  if (counterFrame != null) cancelAnimationFrame(counterFrame);
+  counterFrame = null;
   flight?.cancel();
   notice?.remove();
   notice = flight = null;
@@ -236,7 +248,9 @@ export function previewPix(game,sound,type) {
     perfect:['Roubo Perfeito',200,2],legend:['Turno Lendário',500,3],
   };
   const [label,delta,tier] = samples[type];
-  presentPix(game,sound,{events:[{side:type==='perfect' ? 1 : game.players[game.currentPlayer]?.teamId ?? 0,label,delta,tier}],preview:true});
+  const side=type==='perfect' ? 1 : game.players[game.currentPlayer]?.teamId ?? 0;
+  const from={ [side]:{legend:1050,bank:bankruptcyLimit(game)*.8,absolute:2} };
+  presentPix(game,sound,{from,events:[{side,label,delta,tier}],preview:true});
 }
 
 function progress(parent,label,value,max) {
@@ -244,6 +258,146 @@ function progress(parent,label,value,max) {
   bar.max = max;
   bar.value = Math.min(value,max);
   bar.setAttribute('aria-label',label);
+  return bar;
+}
+
+function runCounters({awards,totals}) {
+  let start=performance.now()+420;
+  let phase=awards, duration=1900;
+  let last=-Infinity;
+  function tick(now) {
+    const t=Math.min(1,Math.max(0,(now-start)/duration));
+    if (t===1 || (t>0 && now-last>=32)) {
+      last=now;
+      for (const update of phase) update(phase===awards ? t*t*(3-2*t) : t*(2-t));
+    }
+    if (t===1) {
+      if (phase===totals || !totals.length) { counterFrame=null; return; }
+      phase=totals;
+      start=now+300;
+      duration=760;
+    }
+    counterFrame=requestAnimationFrame(tick);
+  }
+  for (const update of awards) update(0);
+  counterFrame=requestAnimationFrame(tick);
+}
+
+function preparePromotion(content,kind,initial,item,preview) {
+  // Only start from a rarity already earned on this goal's own scale.
+  const first={ace:1,rain:4,dead:1,absolute:1}[kind];
+  if (!first || initial<first || !(item.delta>0)) return;
+  const oldTier=kind==='dead' || kind==='absolute' ? 0 : pixTier(kind,initial);
+  if (oldTier>=item.tier) return;
+  const panel=content.closest('.pix-award-panel,.pix-notice');
+  const multi=panel!==notice;
+  const label=panel.querySelector(multi?'.pix-rank':'.pix-heading strong');
+  const prefix=multi ? '' : (preview?'Prévia · ':'')+'Meta ';
+  const oldName=multi ? rarities[oldTier] : rarities[oldTier].toLowerCase();
+  const newName=label.textContent.slice(prefix.length);
+  label.setAttribute('aria-label',label.textContent);
+  label.textContent='';
+  const text=el(label,'span','pix-typing',prefix+oldName);
+  text.setAttribute('aria-hidden','true');
+  label.dataset.reserve=prefix+(newName.length>=oldName.length ? newName : oldName);
+  label.classList.add('pix-type-label');
+  panel.classList.replace('tier-'+item.tier,'tier-'+oldTier);
+  panel.classList.add('promoting');
+  let started=false;
+  function step(index) {
+    const deleting=index<=oldName.length;
+    const length=deleting ? oldName.length-index : index-oldName.length;
+    if (!deleting && length===1) panel.classList.replace('tier-'+oldTier,'tier-'+item.tier);
+    text.textContent=prefix+(deleting ? oldName : newName).slice(0,length);
+    if (!deleting && length===newName.length) {
+      text.classList.remove('typing');
+      return;
+    }
+    const timer=setTimeout(()=>{
+      typingTimers.delete(timer);
+      step(index+1);
+    },deleting ? (length ? 85 : 145) : 105);
+    typingTimers.add(timer);
+  }
+  return t=>{
+    if (started || t<.86) return;
+    started=true;
+    text.classList.add('typing');
+    step(1);
+  };
+}
+
+function noticeMeter(content,item,data,game,updates,amount) {
+  const frame=data.frame?.sides[item.side];
+  const prior=data.from?.[item.side];
+  const {label,delta,tier}=item;
+  const count=Number(label.match(/\d+/)?.[0]);
+  let kind='', value=Number(delta>0), max=1;
+  if (label.startsWith('Chuva de Canastras')) [kind,value,max]=['rain',count,7];
+  else if (label.endsWith('Ás-a-Ás')) [kind,value,max]=['ace',count,4];
+  else if (label.includes('coroas')) [kind,value,max]=['crowns',frame?.crowns ?? count,6];
+  else if (label==='Soberania dos Mortos') [kind,value,max]=['dead',2,2];
+  else if (label==='Domínio Absoluto' || label==='Domínio desfeito')
+    [kind,value,max]=['absolute',frame ? progressSnapshot(frame).absolute : 3,3];
+  else if (label.startsWith('Turno ')) [kind,value,max]=['legend',frame?.gain ?? 1500,1500];
+  else if (label.startsWith('Falência ')) {
+    kind='bank';
+    max=bankruptcyLimit(game);
+    value=frame?.lead ?? max;
+  } else if (label==='Roubo Perfeito') kind='perfect';
+  const bar=progress(content,label,value,max);
+  const meter=renderMeter(content,bar,kind,tier);
+  if (updates) {
+    const end=bar.value;
+    const initial=Math.min(max,prior?.[kind] ?? (delta<0 ? max : Math.max(0,end-1)));
+    const promote=preparePromotion(content,kind,initial,item,data.preview);
+    const percent=meter.querySelector('.pix-percent');
+    const dots=[...meter.querySelectorAll('.pix-dot')];
+    const stops=dots.map(dot=>Number(dot.dataset.at));
+    const finalText=amount?.textContent;
+    updates.awards.push(t=>{
+      promote?.(t);
+      const current=t===1 ? end : initial+(end-initial)*t;
+      bar.value=current;
+      percent.textContent=(current===max ? 100 : Math.min(99,Math.round(100*current/max)))+'%';
+      let next=true;
+      dots.forEach((dot,i)=>{
+        const earned=stops[i]<=current;
+        dot.classList.toggle('earned',earned);
+        dot.classList.toggle('next',!earned && next);
+        if (!earned) next=false;
+      });
+      if (amount) amount.textContent=t===1 ? finalText : (delta>0?'+':'−')+money(Math.floor(Math.abs(delta)*t));
+    });
+  }
+  // Only combine payouts belonging to the same goal. The crown event
+  // excludes the variable per-point award from Diferença.
+  if (delta>0) {
+    const total = {
+      ace:frame?.ace ?? cents(asasRewards[Math.min(value,4)] || 0),
+      rain:frame?.rain ?? cents(rainBonus(value)),
+      crowns:frame?.crownBonus ?? value*50,
+      perfect:frame?.perfect
+    }[kind];
+    if (total>delta) {
+      const previous=total-delta;
+      const row=el(content,'div','pix-accumulated');
+      el(row,'span','',kind==='crowns'?'Total das coroas':'Total da meta');
+      el(row,'span','pix-before',money(previous)+' →');
+      const sum=el(row,'b','',money(total));
+      if (updates) {
+        row.classList.add('pending');
+        updates.totals.push(t=>{
+          if (row.classList.contains('pending')) {
+            row.classList.remove('pending');
+          }
+          sum.textContent=money(previous+Math.round(delta*t));
+        });
+      }
+    }
+  }
+  if (kind==='rain' && value>=7) el(content,'span','pix-upcoming','Cada nova canastra +R$ 5,00');
+  if (label==='Turno Lendário') el(content,'span','pix-upcoming','1.500 pontos em um único turno');
 }
 
 function presentPix(game,sound,data) {
@@ -256,6 +410,7 @@ function presentPix(game,sound,data) {
   const tier = Math.max(0,...items.map(item=>item.tier));
   const lost = items.length && items.every(item => item.delta < 0);
   const lite = matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('game-performance-lite');
+  const updates=lite ? null : {awards:[],totals:[]};
   const box = notice = el(document.body,'div','pix-notice tier-'+tier+(lost?' loss':'')+(lite?' lite':''));
   box.setAttribute('role','status');
   const absolute = items.some(i=>i.label==='Domínio Absoluto');
@@ -265,34 +420,37 @@ function presentPix(game,sound,data) {
   const content = el(box,'div','pix-content');
   const sides = new Set(items.map(item=>item.side));
   if (hint) sides.add(data.frame.leader);
-  const heading = lost?'Bônus perdido':items.length?'Meta '+rarities[tier].toLowerCase():'Próxima meta';
+  const showHint = hint && !items.some(i=>i.side===data.frame.leader && i.label.startsWith('Chuva de Canastras'));
+  const multi = items.length > 1 || (items.length === 1 && !!showHint);
+  box.classList.toggle('multi',multi);
+  const heading = multi?'Metas Pix':lost?'Bônus perdido':items.length?'Meta '+rarities[tier].toLowerCase():'Próxima meta';
   for (const side of sides) {
     const group = items.filter(item=>item.side===side);
     const header = el(content,'div','pix-heading');
     el(header,'strong','',data.preview?'Prévia · '+heading:heading);
     el(header,'small','',name(game,side)+(data.preview || lost?'':' se vencer'));
     for (const item of group) {
-      const line = el(content,'div','pix-row');
+      const panel = multi ? el(content,'div','pix-award-panel tier-'+item.tier+(item.delta<0?' loss':'')) : content;
+      if (multi) el(panel,'strong','pix-rank',item.delta<0?'Bônus perdido':rarities[item.tier]);
+      const line = el(panel,'div','pix-row');
       const label = item.label.replace(/^Chuva de Canastras \((\d+)\)$/, '$1ª canastra');
       el(line,'span','',label);
-      el(line,'b',item.delta<0?'debit':'', (item.delta>0?'+':'')+money(item.delta));
+      const amount=el(line,'b',item.delta<0?'debit':'', (item.delta>0?'+':'')+money(item.delta));
+      noticeMeter(panel,item,data,game,updates,amount);
+      if (item.label==='Domínio Absoluto') {
+        const seals = el(panel,'div','pix-seals');
+        for (const label of ['Sem Morto','Sem canastra','Negativo']) el(seals,'span','',label);
+      }
     }
-    if (group.some(i=>i.label==='Domínio Absoluto')) {
-      const seals = el(content,'div','pix-seals');
-      for (const label of ['Sem Morto','Sem canastra','Negativo']) el(seals,'span','',label);
-    }
-    const rain = group.find(item=>item.label.startsWith('Chuva de Canastras'));
-    const ace = group.find(item=>item.label.endsWith('Ás-a-Ás'));
-    if (rain || (hint && side===data.frame.leader)) {
-      const n = data.frame?.sides[side].n ?? Number(rain.label.match(/\d+/)?.[0]);
-      progress(content,'Até a faixa de R$ 5 por canastra',n,7);
-      const next = el(content,'div','pix-hint');
-      el(next,'span','',n>=7?'Cada nova canastra':(n+1)+'ª canastra');
-      el(next,'b','','+'+money(cents(rainBonus(n+1)-rainBonus(n))));
-    } else if (ace) {
-      progress(content,'Ás-a-Ás premiadas',parseInt(ace.label,10),4);
+    if (showHint && side===data.frame.leader) {
+      const panel = multi ? el(content,'div','pix-award-panel tier-0') : content;
+      if (multi) el(panel,'strong','pix-rank','Próxima meta');
+      const n = data.frame.sides[side].n;
+      el(panel,'div','pix-row','Chuva de Canastras · '+n+'/7');
+      noticeMeter(panel,{side,label:'Chuva de Canastras ('+n+')',tier:pixTier('rain',n)},data,game,updates);
     }
   }
+  if (updates?.awards.length) runCounters(updates);
   if (items.length && !lost) sound(tier);
   timeout = setTimeout(()=>{
     if (lite || !hud.isConnected || !hud.getClientRects().length || !icon.animate) return clearNotice();
@@ -302,7 +460,7 @@ function presentPix(game,sound,data) {
       (b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top+b.height/2-a.top-a.height/2)+'px) scale(.3)',opacity:0}],
       {duration:380,easing:'ease-in',fill:'forwards'});
     timeout = setTimeout(clearNotice,400);
-  },items.length>1?3850:2900);
+  },items.length>1?6750:5350);
 }
 
 
@@ -387,6 +545,10 @@ function markGoalProgress(row,tier,tied,kind=row.dataset.pixKind) {
     bar = title.querySelector('progress');
   }
   if (tied) bar.value = 0;
+  renderMeter(header,bar,kind,tier);
+}
+
+function renderMeter(header,bar,kind,tier) {
   const percent = bar.position * 100;
   const meter = el(header,'span','pix-meter');
   const track = el(meter,'span','pix-track');
@@ -397,6 +559,7 @@ function markGoalProgress(row,tier,tied,kind=row.dataset.pixKind) {
     const rank = kind==='ace' || kind==='rain' || kind==='crowns' ? pixTier(kind,at) : at===bar.max ? tier : 0;
     const dot = markRarity(track,rank);
     const earned = at<=bar.value;
+    dot.dataset.at = at;
     dot.style.left = (100*at/bar.max)+'%';
     dot.classList.toggle('earned',earned);
     const reward = kind==='ace' ? asasRewards[at]-asasRewards[at-1] :
@@ -412,6 +575,7 @@ function markGoalProgress(row,tier,tied,kind=row.dataset.pixKind) {
   const rounded = percent===100 ? 100 : Math.min(99,Math.round(percent));
   el(meter,'span','pix-percent',rounded+'%');
   if (typeof upcoming==='string') el(header,'span','pix-upcoming','Próxima: '+upcoming);
+  return meter;
 }
 
 export function appendPixMilestones(list,goals,tied,expanded=[],b={}) {

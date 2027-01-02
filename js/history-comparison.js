@@ -24,14 +24,43 @@ export function comparePlayers(matches, uid, otherUid, relation = 'opponents', m
     return other && uid !== otherUid && (mode==='all'||m.mode===mode)
       && (relation==='partners' ? me.teamId===other.teamId : me.teamId!==other.teamId);
   });
+  return comparisonStats(selected,uid,m=>m.participants.find(p=>p.uid===otherUid));
+}
+
+// Each scope supplies its own opponent lookup. Bots have no account ID,
+// and a cooperative boss has no player seat or competitive point total.
+export function comparisonStats(selected,uid,opponent) {
   const outcomes=selected.map(m=>m.winnerTeamId===null?'draw':m.winnerTeamId===m.participants.find(p=>p.uid===uid).teamId?'win':'loss');
-  function scores(id) {
-    const values=selected.map(m=>m.teams.find(t=>t.id===m.participants.find(p=>p.uid===id).teamId)?.score).filter(Number.isFinite);
+  function scores(find) {
+    const values=selected.map(m=>{
+      const side=find?.(m)?.teamId;
+      return m.teams.find(t=>t.id===side)?.score;
+    }).filter(Number.isFinite);
     return { best:values.length?Math.max(...values):null, average:values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length):null };
   }
   let streak=0;
   for (const outcome of outcomes) { if(outcome!==outcomes[0])break; streak++; }
   return { matches:selected, played:selected.length, wins:outcomes.filter(x=>x==='win').length,
     losses:outcomes.filter(x=>x==='loss').length, draws:outcomes.filter(x=>x==='draw').length,
-    mine:scores(uid), theirs:scores(otherUid), streak:{ outcome:outcomes[0]||null,count:streak } };
+    mine:scores(m=>m.participants.find(p=>p.uid===uid)), theirs:scores(opponent), streak:{ outcome:outcomes[0]||null,count:streak } };
+}
+
+export function rivalryRecords(matches,uid) {
+  const stats = {win:{run:0,margin:null},loss:{run:0,margin:null}};
+  let last, run=0;
+  for(const m of matches) {
+    const team=m.participants.find(p=>p.uid===uid)?.teamId;
+    if(m.winnerTeamId==null || team==null) { last=null; continue; }
+    const outcome=m.winnerTeamId===team?'win':'loss';
+    const side=stats[outcome];
+    run=last===outcome?run+1:1;
+    last=outcome;
+    side.run=Math.max(side.run,run);
+    if(m.category==='boss') continue;
+    const winner=m.teams.find(t=>t.id===m.winnerTeamId)?.score;
+    const loser=m.teams.find(t=>t.id!==m.winnerTeamId)?.score;
+    if(Number.isFinite(winner) && Number.isFinite(loser) && winner>loser)
+      side.margin=Math.max(side.margin||0,winner-loser);
+  }
+  return stats;
 }

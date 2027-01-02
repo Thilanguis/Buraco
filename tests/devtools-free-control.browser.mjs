@@ -16,6 +16,20 @@ try {for(const [width,height] of [[1024,768],[1376,1032],[1920,1080],[390,844]])
     try {return route.fulfill({path:resolve(root,'.'+path)});}catch{return route.fulfill({status:404,body:''});}
   });
   await page.goto('http://localhost/');await page.waitForFunction(()=>window.devScenario);
+  const app = await readFile('app.js','utf8');
+  const controls = app.slice(app.indexOf("  const select = document.getElementById('debugMeldActor');"),app.indexOf("  const button = document.getElementById('decreeBtn');",app.indexOf('function renderDominationTools(')));
+  await page.evaluate(source=>{
+    devScenario.reset('1x1_dominacao');
+    devScenario.seat(1);
+    Function('isBossMode','activeDominationFriends', source)(()=>false,()=>[]);
+  },controls);
+  await page.locator('#devCanastraSide [data-side=opponent]').tap();
+  assert.equal(await page.locator('#debugMeldActor').inputValue(),'player:0');
+  await page.getByRole('button',{name:'Canastra Real',exact:true}).tap();
+  await page.waitForFunction(()=>devScenario.state().teams[0].melds.length===1&&!window.devToolsMutationActive);
+  assert.equal(await page.evaluate(()=>devScenario.state().teams[1].melds.length),0);
+  await page.locator('#devCanastraSide [data-side=local]').tap();
+  assert.equal(await page.locator('#debugMeldActor').inputValue(),'local');
   for(const mode of ['1x1','1x1_duploMorto','1x1_dominacao','1x2','2x2','1x3','boss_nemesis','boss_dimitrescu','boss_nehelenia','boss_banker','boss_matriarca','boss_dominadora']){
     await page.evaluate(mode=>devScenario.reset(mode),mode);
     await page.evaluate(()=>{devScenario.gate(new Promise(()=>{}));window.activeBotTurn={promise:new Promise(()=>{})};});

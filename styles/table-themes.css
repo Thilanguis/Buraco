@@ -637,6 +637,10 @@
         overflow: visible;
         flex-shrink: 0;
       }
+      /* Preserve the seat gutters and responsive widths on wide competitive tables. */
+      #gameSection .board:is([data-mode='1x1'], [data-mode='1x1_duploMorto'], [data-mode='1x2'], [data-mode='1x3'], [data-mode='2x2']) .board-melds {
+        max-width: none;
+      }
       .board-melds .grow {
         flex: 1 1 0;
         width: calc(50% - 10px);

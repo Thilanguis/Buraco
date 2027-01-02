@@ -153,6 +153,8 @@ try {
       window.endMoments = () => { moments.resetMoments(); cluster.remove(); };
     });
     assert.equal(await page.locator('.dom-ceremony').count(),1);
+    assert.ok(await page.locator('.dom-ceremony').evaluate(el =>
+      el.getBoundingClientRect().bottom <= el.closest('.grow').getBoundingClientRect().top));
     assert.match(await page.locator('.dom-ceremony').innerText(), /Controle/);
     await page.evaluate(() => window.checkMoment('b',1670,200));
     assert.match(await page.locator('.dom-ceremony').innerText(), /Resistência/);
@@ -633,6 +635,17 @@ try {
       assert.equal(await page.locator('.dom-meld-detail:popover-open').textContent(), expected);
       await page.keyboard.press('Escape');
     }
+    await page.evaluate(() => {
+      const meta=document.querySelector('#gameSection > .meld-meta');
+      meta.replaceChildren();
+      const stages=[{actor:'Bruna',kind:'limpa',turn:8},{actor:'Nathalia',kind:'real',turn:14}];
+      fixture.ui.appendDominationMeldBadges(meta,[{id:'b',domAlly:'Bruna'},{id:'n',domAlly:'Nathalia'}],
+        'Biel',null,null,{...stages[1],anchor:'b',stages});
+    });
+    assert.equal(await badges.textContent(),'N');
+    if (touch) await badges.tap(); else await badges.click();
+    assert.match(await page.locator('.dom-meld-detail:popover-open').textContent(),/Bruna fechou Limpa\nT14 · Nathalia fechou Real/);
+    await page.keyboard.press('Escape');
     assert.ok(!await page.evaluate(() => fixture.accidentalPlay));
     await page.evaluate(() => {
       const section = document.querySelector('#scoreSection');

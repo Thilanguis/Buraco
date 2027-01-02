@@ -161,7 +161,8 @@
                           👑 Monte Obrigatório
                         </label>
                         <div class="domination-option-help" id="dominationDecreeHelp">
-                          <span>1x por partida: durante o turno do Escravo, antes da compra, bloqueie o Lixo naquele turno e obrigue a compra do Monte. Entre humanos, se o descarte servir ao Escravo, as compras aguardam até 3 segundos pela decisão. Você ainda pode bloquear até a compra.</span>
+                          <span>Uma vez por partida, bloqueie o Lixo antes da compra do Escravo. Nesse turno, ele só pode comprar do Monte.</span>
+                          <span>Entre humanos, se o descarte servir ao Escravo, a compra pausa por até 3 segundos. Depois, ainda dá para bloquear até ele comprar.</span>
                         </div>
                       </div>
                       <div class="domination-menu-option domination-option-vision">
@@ -188,10 +189,11 @@
                               <div class="friend-capacity-stops" aria-hidden="true"><span>0</span><span>1</span><span>2</span></div>
                             </div>
                           </div>
-                          <span>◆ Uma chamada: entram juntas com os mesmos 3, 4 ou 5 turnos sorteados na roleta.</span>
-                          <span>◆ Cada uma entra com 11 cartas. Compram 2 ou pegam o lixo auxiliar; monte e lixo são compartilhados.</span>
-                          <span>◆ Quando o Dominador ou uma amiga alcança uma nova Limpa, Real ou Ás-a-Ás, cada amiga ativa ganha +1 turno.</span>
-                          <span>◆ Com Plus, cada uma recebe seu bônus do Monte das amigas. Se uma amiga fechar a canastra sem Monte, quem não puder aproveitar o Lixo auxiliar rouba uma carta do Escravo. A autora tem prioridade, seguida da outra amiga e do Dominador. Bônus nunca retiram a última carta.</span>
+                          <span>◆ As amigas entram juntas, com 11 cartas cada. A roleta sorteia 3, 4 ou 5 turnos para todas.</span>
+                          <span>◆ Cada uma compra 2 cartas ou pega o Lixo. As amigas dividem o Monte e o Lixo auxiliares.</span>
+                          <span>◆ Cada Limpa, Real ou Ás-a-Ás do Dominador ou das amigas dá +1 turno a cada amiga ativa.</span>
+                          <span>◆ Com o Plus, cada uma também ganha 1 carta do Monte auxiliar.</span>
+                          <span>◆ Se o Monte acabar e o Lixo não servir, cada amiga rouba 1 carta do Escravo. A amiga que fechou recebe primeiro. A última carta é protegida.</span>
                         </div>
                       </div>
                       <small>Desmarque para desativar nesta partida.</small>
@@ -305,53 +307,22 @@
               </div>
 
               <div id="betConfig" style="display: none; background: rgba(0, 0, 0, 0.4); border: 1px dashed rgba(212, 175, 55, 0.3); padding: 10px; border-radius: 8px; margin-top: 10px; margin-bottom: 0; text-align: center; line-height: 1.5">
-                <strong style="color: #facc15; font-size: 11px; text-transform: uppercase; letter-spacing: 1px">💰 REGRAS DE PAGAMENTO (PIX)</strong>
-
-                <div style="text-align: left; margin-top: 8px; font-size: 10px; color: #cbd5e1; background: rgba(0, 0, 0, 0.4); padding: 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.05)">
-                  ✅
-                  <strong>Vitória:</strong>
-                  R$ 15,00
-                  <br />
-                  🛑
-                  <strong>Adv. Sem Morto:</strong>
-                  +R$ 8,00 (R$ 5,00 na Dominação Completa)
-                  <br />
-                  &#128128;
-                  <strong>Soberania dos Mortos:</strong>
-                  +R$ 12,00 ao pegar os 2 mortos
-                  <br />
-                  📈
-                  <strong>Diferença:</strong>
-                  R$ 0,01 por ponto de diferença no placar final. Na Dominação Completa, o vencedor ganha também R$ 0,50 por coroa mantida na mesa antes do acerto, até R$ 3,00.
-                  <br />
-                  ☠️
-                  <strong>Adv. Negativo:</strong>
-                  +R$ 0,05 por ponto negativo
-                  <br />
-                  ⭐
-                  <strong>Bônus Ás-a-Ás:</strong>
-                  1º(+R$3) | 2º(+R$4) | 3º(+R$5) | 4º(+R$15)
-                  <br />
-                  🩸
-                  <strong>Humilhação:</strong>
-                  +R$ 10,00 por vencer sem canastra adversária (R$ 8,00 na Dominação Completa)
-                  <br />
-                  <strong>👑 Domínio Absoluto:</strong> na Dominação Completa, o primeiro Morto ou a primeira canastra do adversário retira o respectivo bônus. O valor por saldo negativo varia até o fim e zera quando o adversário chega a zero ou mais pontos. Ganhe mais R$ 5 se as três condições valerem no acerto final.
-                  <br />
-                  🃏
-                  <strong>Chuva de Canastras:</strong>
-                  4ª(+R$2) | 5ª(+R$3) | 6ª(+R$4) | 7ª(+R$5) | 8ª em diante(+R$5/cada)
-                </div>
-                <div>
-                  <strong>⚡ Turno Lendário:</strong> R$ 5 uma vez se a equipe vencedora somar pelo menos 1.500 pontos líquidos em um único turno.
-                </div>
-                <div>
-                  <strong>💋 Roubo Perfeito:</strong> na Dominação, R$ 2 por canastra fechada ou evoluída com carta roubada na jogada, inclusive pelas amigas.
-                </div>
-                <div>
-                  <strong>♛ Falência Absoluta:</strong>
-                  A sexta coroa rende R$ 5 ao vencedor, mais R$ 0,01 por ponto excedente, sem teto. Vale a vantagem na mesa antes do acerto: 4.000 pontos ou 8.000 com amigas habilitadas.
-                </div>
+                <details class="pix-rules">
+                  <summary>💰 Regras de pagamento Pix</summary>
+                  <p>Quem vencer recebe os bônus. Toque em uma meta para ver a regra.</p>
+                  <details><summary>✅ Vitória<b>R$ 15</b></summary><p>Valor base para quem vencer.</p></details>
+                  <details><summary>💀 Soberania dos Mortos<b>R$ 12</b></summary><p>Pegue os dois Mortos.</p></details>
+                  <details><summary>⭐ Bônus Ás-a-Ás<b>até R$ 27</b></summary><p>Da 1ª à 4ª, ganhe R$ 3, R$ 4, R$ 5 e R$ 15, respectivamente.</p></details>
+                  <details><summary>🃏 Chuva de Canastras<b>R$ 2 a R$ 5</b></summary><p>A 4ª vale R$ 2, a 5ª vale R$ 3 e a 6ª vale R$ 4. Da 7ª em diante, R$ 5 por canastra.</p></details>
+                  <details><summary>♛ Falência Absoluta<b>R$ 5 + extra</b></summary><p>A sexta coroa exige 4.000 pontos de vantagem na mesa ou 8.000 com amigas habilitadas. Cada ponto excedente rende R$ 0,01, sem teto. Vale a vantagem antes do acerto final.</p></details>
+                  <details><summary>⚡ Turno Lendário<b>R$ 5</b></summary><p>Some pelo menos 1.500 pontos líquidos em um turno. Pago uma vez por partida.</p></details>
+                  <details><summary>💋 Roubo Perfeito<b>R$ 2 por vez</b></summary><p>Na Dominação, use a carta roubada na jogada que fecha ou evolui a canastra. As jogadas das amigas também contam.</p></details>
+                  <details><summary>📈 Diferença<b>R$ 0,01/pt</b></summary><p>Vale a diferença no placar final. Na Dominação Completa, cada coroa mantida antes do acerto soma R$ 0,50, até R$ 3.</p></details>
+                  <details><summary>🛑 Adversário sem Morto<b>R$ 8 ou R$ 5</b></summary><p>R$ 5 na Dominação Completa e R$ 8 nos demais modos. O primeiro Morto adversário cancela o bônus.</p></details>
+                  <details><summary>🩸 Humilhação<b>R$ 10 ou R$ 8</b></summary><p>Vença sem canastra adversária. Na Dominação Completa o bônus é de R$ 8.</p></details>
+                  <details><summary>☠️ Adversário negativo<b>R$ 0,05/pt</b></summary><p>Cada ponto negativo do adversário no placar final rende R$ 0,05.</p></details>
+                  <details><summary>👑 Domínio Absoluto<b>+R$ 5</b></summary><p>Na Dominação Completa, acumule os três bônus anteriores no acerto final. O adversário precisa terminar negativo, sem Morto e sem canastra.</p></details>
+                </details>
                 <input id="betBase" type="hidden" value="15" />
                 <input id="betPerPoint" type="hidden" value="0.01" />
 
@@ -685,6 +656,10 @@
           <label for="debugMeldActor">Mão / jogador do cenário</label>
           <select id="debugMeldActor"><option value="local">Minha mão</option><option value="current">Jogador do turno</option></select>
           <small style="color:#cbd5e1;max-width:300px">Compras, descarte e canastras usam este jogador, em qualquer turno. Só Congelar Jogo mantém a partida pausada; os outros comandos preservam o estado anterior.</small>
+          <div id="devCanastraSide" hidden>
+            <button type="button" data-side="local">Minha equipe</button>
+            <button type="button" data-side="opponent">Adversário</button>
+          </div>
           <div class="dev-canastras">
           <button onclick="debugMeld('suja')" style="font-size: 10px; padding: 6px; background: #ef4444">Canastra Suja</button>
           <button onclick="debugMeld('limpa')" style="font-size: 10px; padding: 6px; background: #22c55e">Canastra Limpa</button>

@@ -169,8 +169,9 @@ export function debugFriendMeld(state, friendId, meld, rules, scenario = 'solo')
   const steps = [];
   let friendBonus = null;
   if (dominationFeatureEnabled(state, 'plus') && ['limpa', 'real', 'asas'].includes(kind)) {
-    friendBonus = grantDominationFriendSharedBonus(state, 1, kind, 1, meldIndex);
-    drawDominadorSharedBonus(state, 1, kind, steps, rules, undefined, meldIndex);
+    if (!friend) drawDominadorSharedBonus(state, 1, kind, steps, rules, undefined, meldIndex);
+    friendBonus = grantDominationFriendSharedBonus(state, 1, kind, 1, meldIndex, rules, friend);
+    if (friend) drawDominadorSharedBonus(state, 1, kind, steps, rules, friend.name, meldIndex);
     // The live reward handler must see the bonus already granted by DevTools.
     // Persist the same-turn guard with the match so reload cannot draw twice.
     (state.dominationTurnTracking ||= {})[`${team.id}:${meldIndex}`] = {

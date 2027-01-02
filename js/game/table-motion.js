@@ -189,7 +189,20 @@ function releaseSlot(key) {
   reservations.delete(key);
 }
 
-export function openSlot(key, existing, incoming, duration) {
+export function friendReceipt(friend, hand, label, stolen, count) {
+  if (!friend || document.hidden) return;
+  const side = friend.seat === 'right' ? 'right' : 'left';
+  document.querySelector('.fx-receipt-'+side)?.remove();
+  const node = layer('fx-receipt fx-receipt-'+side, null, friend.name+' +'+count+' · '+label);
+  node.classList.toggle('is-stolen',stolen);
+  const inset = side === 'left' ? hand.left+hand.width : innerWidth-hand.left;
+  node.style[side] = px(Math.max(4,Math.min(innerWidth*.12,inset+6)));
+  node.style.top = px(Math.max(6,Math.min(innerHeight-38,hand.top+hand.height/2-15)));
+  animate(node,[{opacity:0,translate:enabled()?move(side==='left'?-8:8,0):'0 0'},
+    {opacity:1,translate:'0 0',offset:.12},{opacity:1,offset:.82},{opacity:0}],1800,0,true);
+}
+
+export function openSlot(key, existing, incoming, duration, freshAction=false) {
   if (!existing?.length || !incoming?.length || !enabled()) return;
   releaseSlot(key);
   const row = rowFor(key);
@@ -207,6 +220,13 @@ export function openSlot(key, existing, incoming, duration) {
     const id = node.dataset.motionId ?? base[node.dataset.cardIndex]?.id;
     prior.set(String(id),{node,rect:node.getBoundingClientRect()});
   }
+  // An accepted extension may already be visible when a BOT or snapshot
+  // replays the event. Never replace a complete row with empty flight slots.
+  if (freshAction) {
+    // A new remote action can arrive after the host refreshed the Pix score.
+    // Reserve its destinations even if the cards already reached the DOM.
+    for (const card of incoming) prior.delete(String(card.id));
+  } else if (incoming.every(c=>prior.has(String(c.id)))) return incoming.map(()=>null);
   const preview = row.cloneNode(false);
   preview.classList.add('fx-reserved');
   const slots = ordered.map((card,i)=>{
@@ -255,35 +275,6 @@ export function openSlot(key, existing, incoming, duration) {
     }
   }
   return incoming.map(c=>targets.get(c.id));
-}
-
-export function transferControl(from,lead,art) {
-  if (!enabled() || from*lead>=0) return false;
-  const broken = lead<0;
-  const old = byId('teamPanel'+(broken?2:1));
-  const current = byId('teamPanel'+(broken?1:2));
-  if (!current || !old) return false;
-  const badge = byId('statusDom'+(broken?1:2));
-  const a = old.getBoundingClientRect(), b = current.getBoundingClientRect();
-  const dx = a.left+a.width/2-b.left-b.width/2, dy = a.top-b.top;
-  const y = Math.max(24,b.top-34);
-  const token = layer('fx-transfer dom-crown');
-  token.style.left = px(b.left+b.width/2-23);
-  token.style.top = px(y-19);
-  for (const sign of [-1,1]) {
-    const half = document.createElement('i');
-    half.className = sign<0?'left':'right';
-    half.innerHTML = art;
-    token.append(half);
-    if (broken) animate(half,[{transform:'none'},{transform:'translate('+sign*7+'px,4px) rotate('+sign*21+'deg)'}],350,300);
-  }
-  animate(token,[{translate:move(dx,dy),opacity:0},{opacity:1,offset:.12},
-    {translate:move(dx*.48,Math.max(22-y,dy*.48-40)),scale:'1.24',offset:.49},
-    {translate:'0 0',scale:'.82',opacity:0}],690,0,true);
-  if (badge) animate(badge,[{translate:move(dx,dy),opacity:.75},{translate:move(dx*.52,dy*.5+10),opacity:.55,offset:.43},
-    {translate:'0 0',opacity:1}],660);
-  else flash(current.querySelector('.title-score-cluster')?.getBoundingClientRect(),colors.real,470);
-  return true;
 }
 
 let previous, finale, pending, counting;
@@ -552,4 +543,59 @@ export function countScores(board,scores,play) {
   reveals.forEach(node=>node.classList.add('fx-unscored'));
   section.addEventListener('click',finish,true);
   tick(performance.now());
+}
+
+// Measure surviving cards only on a change of order. New cards stay in their
+// final slots so incoming flights can target them before the next paint.
+const handSlides = new WeakMap();
+export function prepareHandSlide(existing,desired) {
+  if (!existing.size || !enabled() || Math.max(existing.size,desired.length)>18) return;
+  const nodes = desired.map(n=>existing.get(n.dataset.cardId)).filter(Boolean);
+  const before = nodes.map(n=>n.getBoundingClientRect());
+  return () => {
+    nodes.forEach(n=>handSlides.get(n)?.cancel());
+    const after = nodes.map(n=>n.getBoundingClientRect());
+    nodes.forEach((node,i)=>{
+      const dx = before[i].left-after[i].left, dy = before[i].top-after[i].top;
+      if (!before[i].width || !after[i].width || Math.abs(dx)+Math.abs(dy)<2) return;
+      handSlides.set(node,animate(node,[{translate:move(dx,dy)},{translate:'0 0'}],210));
+    });
+  };
+}
+
+export function passTurn(chip,game) {
+  const id=game.matchStartedAt+':'+game.currentPlayer;
+  const last=chip.dataset.turnSeat;
+  chip.dataset.turnSeat=id;
+  if (!last || last===id || game.finished || game.lastAction?.type==='undoMove' ||
+      !last.startsWith(game.matchStartedAt+':') || !enabled()) return;
+  const gleam=document.createElement('i');
+  gleam.className='turn-gleam';
+  gleam.setAttribute('aria-hidden','true');
+  chip.append(gleam);
+  animate(gleam,[{translate:'-110% 0'},{translate:'340% 0'}],540,0,true,'ease-in-out');
+  chip.classList.remove('turn-refill');
+  requestAnimationFrame(()=> {
+    if (chip.dataset.turnSeat===id) chip.classList.add('turn-refill');
+  });
+}
+
+export function awardPoints(panel,score,diff,serial) {
+  if (!enabled()) return;
+  const pr=panel.getBoundingClientRect(),sr=score.getBoundingClientRect();
+  if (!pr.width || !sr.width) return;
+  const x=pr.left+pr.width/2, y=pr.top+pr.height/2;
+  const target=move(sr.left+sr.width/2-x,sr.top+sr.height/2-y);
+  const fly=layer('floating-score',null,'+'+diff);
+  Object.assign(fly.style,{left:px(x),top:px(y),transform:'translate(-50%,-50%)'});
+  const flight=animate(fly,[
+    {opacity:0,translate:'0 6px'}, {opacity:1,translate:'0 0',offset:.14},
+    {opacity:1,translate:'0 -9px',offset:.4,easing:'cubic-bezier(.45,0,.68,.5)'},
+    {opacity:.85,translate:target,scale:'.52',offset:.95},
+    {opacity:0,translate:target,scale:'.5'}
+  ],950,0,true,'linear');
+  flight.finished.then(()=>{
+    if (score.isConnected && score._scoreAnimationId===serial && enabled())
+      animate(score,[{textShadow:'0 0 12px #fff4a2, 0 0 6px #ffb338'},{textShadow:'none'}],410);
+  },()=>{});
 }

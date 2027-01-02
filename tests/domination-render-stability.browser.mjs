@@ -9,6 +9,7 @@ const control = await readFile(new URL('../js/game/domination-moments.js', impor
 const pix = await readFile(new URL('../js/game/pix-goals.js', import.meta.url), 'utf8');
 const source = pix.slice(pix.indexOf('export function calculatePix'),pix.indexOf('const cents')).replace('export ','') + control.slice(control.indexOf('export const levels'), control.indexOf('export function controlChange')).replaceAll('export ', '') + app.slice(app.indexOf('function applyBossMeldUiSurface('), app.indexOf('\n}', start) + 2);
 const styles = await Promise.all(['base-menu', 'game', 'table-themes', 'domination', 'cards', 'hud', 'responsive', 'effects', 'card-readability'].map(name => readFile(new URL(`../styles/${name}.css`, import.meta.url), 'utf8')));
+const crestImage = (await readFile(new URL('../assets/images/obsidiana.svg',import.meta.url))).toString('base64');
 const browser = await chromium.launch({ headless: true, channel: 'msedge' });
 try {
   for (const [width, height, touch] of [[1440, 900, false], [768, 1024, true], [1024, 768, true], [390, 844, true], [844, 390, true], [568, 320, true]]) {
@@ -17,6 +18,7 @@ try {
       ${[1, 2].map(i => `<div class="grow"><div class="team-panel" id="teamPanel${i}"><div class="meld-title"></div><div class="meld-container" id="meldsP${i}"></div></div></div>`).join('')}
       </div></div></div>`);
     for (const css of styles) await page.addStyleTag({ content: css.replace(/@import\s+[^;]+;/g, '') });
+    await page.addStyleTag({content:'.brasao-frame{background-image:url(data:image/svg+xml;base64,'+crestImage+')}'});
     await page.evaluate(source => {
       const noop = () => {}, no = () => false;
       Object.assign(window, {
@@ -107,6 +109,22 @@ try {
       return failures;
     });
     assert.deepEqual(layout, [], 'brasão sem sobreposição em '+width+'x'+height);
+    await page.evaluate(async()=>{
+      const badge=document.getElementById('statusDom2');
+      const frame=badge.querySelector('.brasao-frame');
+      const image=new Image();
+      image.src=getComputedStyle(frame).backgroundImage.slice(5,-2);
+      await image.decode();
+      for (const score of [3150,850,1700]) {
+        state.teams[1].score=score; update();
+        if (badge.querySelectorAll('.brasao-outgoing').length!==1) throw Error('duplicate frame');
+      }
+      await Promise.all(badge.getAnimations({subtree:true}).map(a=>{a.finish();return a.finished;}));
+      if (badge.querySelector('.brasao-outgoing') || getComputedStyle(frame).backgroundPositionY!=='40%') throw Error('unexpected final frame');
+      document.body.classList.add('game-performance-lite');
+      state.teams[1].score=3500;update();
+      if (badge.querySelector('.brasao-outgoing') || frame.getAnimations().length) throw Error('lite');
+    });
     console.log(`OK stable render ${width}x${height}, touch=${touch}`);
     await page.close();
   }

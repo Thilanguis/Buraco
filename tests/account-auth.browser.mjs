@@ -53,7 +53,7 @@ try {
       if (url.pathname === '/history-stub.js') return route.fulfill({contentType:'text/javascript',body:historyStub});
       if (url.pathname === '/js/firebase.js') return route.fulfill({contentType:'text/javascript',body:dbStub});
       const path = url.pathname.slice(1);
-      if (!['js/account-auth.js','js/account-profile.js','js/account-page.js','js/history-store.js','js/history-totals.js','js/history-comparison.js','js/match-history.js','styles/account.css','styles/profile.css'].includes(path)) return route.abort();
+      if (!['js/career.js','js/account-auth.js','js/account-profile.js','js/account-page.js','js/history-store.js','js/history-totals.js','js/history-comparison.js','js/match-history.js','styles/account.css','styles/profile.css'].includes(path)) return route.abort();
       const source = (await readFile(new URL(path,root),'utf8'))
         .replace('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js','/auth-stub.js')
         .replace('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js','/history-stub.js');

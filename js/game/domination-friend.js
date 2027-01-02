@@ -291,8 +291,18 @@ export function grantDominationFriendExtraTurn(state, playerId, oldKind, newKind
 }
 
 // The Dominador's reward calculation supplies the same-turn tier difference.
-// This is an auxiliary draw only: it neither starts nor consumes a friend turn.
-export function grantDominationFriendSharedBonus(state, playerId, kind, count, meldIndex) {
+// The discard can be useful to one friend but not the other. Recheck the
+// victim's hand after every transfer, including the last stock card split.
+function friendBonusCard(state, recipient, team, rules, kind, trigger, meldIndex) {
+  const shared = state.dominationFriendShared;
+  if (shared.stock.length) return shared.stock.pop();
+  if (state.players[0].hand.length <= 1) return null;
+  if (shared.discard.length && (!rules || chooseFriendDiscardPickup(state, recipient, team, rules,
+    recipient.turnsRemaining === 1 || isDominationFriendEndgame(state), true))) return null;
+  return takeDominationBonusCard(state, kind, trigger, recipient.name, meldIndex);
+}
+
+export function grantDominationFriendSharedBonus(state, playerId, kind, count, meldIndex, rules, author = null) {
   const friend = activeDominationFriends(state)[0];
   if (state?.mode !== MODE || state.finished || state.surrender?.active || !friend?.active
     || playerId !== 1 || !BONUS[kind] || !Number.isInteger(count) || count <= 0
@@ -302,10 +312,14 @@ export function grantDominationFriendSharedBonus(state, playerId, kind, count, m
   const bonusKey = `bonus:${state.turnNumber || 0}:${meldIndex}`;
   if (shared.bonusIds.includes(bonusKey)) return null;
   shared.bonusIds.push(bonusKey);
-  const events = activeDominationFriends(state).map(recipient => {
+  const team = state.teams.find(t => t.id === state.players[1].teamId);
+  const recipients = activeDominationFriends(state);
+  if (author) recipients.sort((a,b) => Number(b.id === author.id) - Number(a.id === author.id));
+  const events = recipients.map(recipient => {
     const cards = [];
-    for (let i = 0; i < Math.min(count, BONUS[kind]) && shared.stock.length; i++) {
-      const card = shared.stock.pop();
+    for (let i = 0; i < Math.min(count, BONUS[kind]); i++) {
+      const card = friendBonusCard(state, recipient, team, rules, kind, author?.name || state.players[1].name, meldIndex);
+      if (!card) break;
       recipient.hand.push(card);
       cards.push({ ...card });
     }
@@ -608,14 +622,8 @@ export function executeDominationFriendTurn(state, turnId, rules, { owner = 'loc
   const draw = (count, kind = null, recipient = friend, meldIndex) => {
     const cards = [];
     for (let i = 0; i < count; i++) {
-      let card = shared.stock.pop();
-      if (!card) {
-        if (!kind) break;
-        if (shared.discard.length && chooseFriendDiscardPickup(state, recipient, team, rules,
-          recipient.turnsRemaining === 1 || isDominationFriendEndgame(state), true)) break;
-        card = takeDominationBonusCard(state, kind, friend.name, recipient.name, meldIndex);
-        if (!card) break;
-      }
+      const card = kind ? friendBonusCard(state, recipient, team, rules, kind, friend.name, meldIndex) : shared.stock.pop();
+      if (!card) break;
       recipient.hand.push(card);
       cards.push({ ...card });
     }

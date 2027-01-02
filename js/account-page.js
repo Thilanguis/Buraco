@@ -1,6 +1,7 @@
+import { mountCareer, playerLook } from './career.js';
 import { historyStats, resultFor } from './match-history.js';
 import { playerHistoryStats } from './history-totals.js';
-import { comparePlayers, comparisonPlayers, comparisonMatches } from './history-comparison.js';
+import { comparisonStats, rivalryRecords, comparePlayers, comparisonPlayers, comparisonMatches } from './history-comparison.js';
 
 const modes = {
   '1x1': '1×1 Clássico',
@@ -85,6 +86,7 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
         <div class="profile-stats"></div>
         <p class="profile-scope" role="status"></p>
       </section>
+      <details class="profile-career"></details>
       <section class="profile-recent" aria-labelledby="profileRecent">
         <div class="profile-list-header"><h2 id="profileRecent">Últimas partidas</h2><button type="button" data-history>Ver histórico</button></div>
         <p class="profile-recent-empty"></p><div class="profile-matches"></div>
@@ -105,6 +107,11 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
     </section>
     <section id="comparisonPanel" role="tabpanel" aria-labelledby="comparisonTab" hidden>
       <h2>Rivalidades e parcerias</h2>
+      <div class="rival-tabs" role="group" aria-label="Tipo de confronto">
+        <button type="button" data-rival="players" aria-pressed="true">Jogadores</button>
+        <button type="button" data-rival="bots" aria-pressed="false">Bots</button>
+        <button type="button" data-rival="boss" aria-pressed="false">Chefes</button>
+      </div>
       <div class="comparison-filters"><label>Jogador<select id="comparisonPlayer"></select></label><label>Relação na mesa<select id="comparisonRelation"><option value="opponents">Adversários</option><option value="partners">Parceiros de time</option></select></label><label>Modalidade<select id="comparisonMode"></select></label></div>
       <p class="comparison-scope" role="status"></p><div class="comparison-content"></div>
       <h3 class="comparison-history-title" hidden>Partidas com este jogador</h3>
@@ -294,6 +301,7 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
   }
 
   function renderOverview() {
+    mountCareer($('.profile-career'),account,matches,historyComplete);
     for (const button of categoriesGroup.children) button.setAttribute('aria-pressed', String(button.dataset.category === overviewCategory));
     const scoped = matches.filter((m) => m.category === overviewCategory);
     const stats = historyStats(scoped, account.uid);
@@ -456,26 +464,69 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
     }
     if (items.some(([value]) => value === previous)) select.value = previous;
   }
+  let rivalScope = 'players';
+  for (const btn of dialog.querySelectorAll('[data-rival]')) btn.onclick = () => {
+    rivalScope = btn.dataset.rival;
+    for (const tab of btn.parentElement.children) tab.setAttribute('aria-pressed', String(tab === btn));
+    pageIndexes.comparisonPanel = 0;
+    $('#comparisonRelation').value = 'opponents';
+    $('#comparisonMode').value = 'all';
+    renderComparison();
+  };
   function renderComparison() {
-    const people = comparisonPlayers(matches, account.uid);
-    options($('#comparisonPlayer'), people.length ? people.map((p) => [p.uid, p.name]) : [['', 'Nenhum jogador ainda']]);
-    $('#comparisonPlayer').disabled = !people.length;
-    const otherUid = $('#comparisonPlayer').value;
-    const related = comparisonMatches(matches, account.uid).filter((m) => m.participants.some((p) => p.uid === otherUid));
-    options($('#comparisonMode'), [['all', 'Todas'], ...availableModes(related)]);
-    const partners = $('#comparisonRelation').value === 'partners';
-    const stats = comparePlayers(matches, account.uid, otherUid, partners ? 'partners' : 'opponents', $('#comparisonMode').value);
-    const other = people.find((p) => p.uid === otherUid)?.name || 'Outro jogador';
+    const uid = account.uid;
+    const boss = rivalScope === 'boss', bots = rivalScope === 'bots';
+    const select = $('#comparisonPlayer'), mode = $('#comparisonMode'), relation = $('#comparisonRelation');
+    select.parentElement.firstChild.textContent = boss ? 'Chefe' : bots ? 'Bot' : 'Jogador';
+    relation.parentElement.hidden = boss;
+    mode.parentElement.firstChild.textContent = boss ? 'Parceiro' : 'Modalidade';
+    $('.comparison-filters').classList.toggle('vs-boss', boss);
+    const rows = matches.filter(m => m.category === rivalScope && resultFor(m,uid) !== 'unknown');
+    const botsIn = m => m.participants.filter(p => p.bot || /bot/i.test(p.name));
+    const people = boss ? availableModes(rows)
+      : bots ? [...new Set(rows.flatMap(m => botsIn(m).map(p => p.name)))].sort().map(name => [name,name])
+      : comparisonPlayers(matches,uid).map(p => [p.uid,p.name]);
+    options(select, people.length ? people : [['','Sem confrontos']]);
+    select.disabled = !people.length;
+    const id = select.value;
+    const other = people.find(p => p[0] === id)?.[1] || 'Outro jogador';
+    const partners = !boss && relation.value === 'partners';
+    let stats;
+    if (boss) {
+      const related = rows.filter(m => m.mode === id);
+      const partner = m => m.participants.find(p => p.uid !== uid);
+      const key = p => !p ? 'solo' : p.uid ? 'uid:'+p.uid : 'bot:'+p.name;
+      const duos = new Map();
+      for (const m of related) {
+        const p = partner(m);
+        if (!duos.has(key(p))) duos.set(key(p),p?.name || 'Solo');
+      }
+      options(mode,[['all','Todos'],...duos]);
+      stats = comparisonStats(related.filter(m => mode.value === 'all' || key(partner(m)) === mode.value),uid);
+    } else if (bots) {
+      const find = m => botsIn(m).find(p => p.name === id &&
+        (p.teamId === m.participants.find(q => q.uid === uid).teamId) === partners);
+      const related = rows.filter(find);
+      options(mode,[['all','Todas'],...availableModes(related)]);
+      stats = comparisonStats(related.filter(m => mode.value === 'all' || m.mode === mode.value),uid,find);
+    } else {
+      const related = comparisonMatches(matches,uid).filter(m => m.participants.some(p => p.uid === id));
+      options(mode,[['all','Todas'],...availableModes(related)]);
+      stats = comparePlayers(matches,uid,id,relation.value,mode.value);
+    }
     const content = $('.comparison-content');
     content.replaceChildren();
     if (stats.played) {
       const arena = node('div', 'comparison-arena');
+      const look = playerLook(uid,matches);
+      const home = boss ? 'Sua equipe' : account.name;
       for (const [name, value, caption] of [
-        [partners ? 'Vitórias' : account.name, stats.wins, partners ? '' : 'Vitórias do seu time'],
+        [partners ? 'Vitórias' : home, stats.wins, partners ? '' : look.title],
         ['Empates', stats.draws, ''],
-        [partners ? 'Derrotas' : other, stats.losses, partners ? '' : 'Vitórias do outro time'],
+        [partners ? 'Derrotas' : other, stats.losses, partners ? '' : boss ? 'Vitórias do chefe' : 'Vitórias do outro time'],
       ]) {
         const side = node('div', 'comparison-side');
+        if (!arena.children.length && !partners) side.dataset.frame = look.frame;
         side.append(node('span', 'comparison-name', name), node('strong', '', number(value)));
         if (caption) side.append(node('small', '', caption));
         arena.append(side);
@@ -493,14 +544,34 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
         bar.append(segment);
       }
       content.append(bar);
+      const recent = node('div','rival-recent');
+      recent.append(node('small','',partners ? 'Últimas partidas' : 'Últimos confrontos'));
+      for (const match of stats.matches.slice(0,5).reverse()) {
+        const result = resultFor(match,uid);
+        const btn = node('button',result,{win:'V',loss:'D',draw:'E'}[result]);
+        btn.type = 'button';
+        btn.title = results[result]+' em '+new Date(match.finishedAt).toLocaleDateString('pt-BR');
+        btn.setAttribute('aria-label','Abrir partida. '+btn.title);
+        btn.onclick = () => {
+          pageIndexes.comparisonPanel = 0;
+          renderMatchPage(stats.matches,'comparisonPanel');
+          const card = [...dialog.querySelectorAll('.comparison-matches .profile-match')].find(c=>c.dataset.matchId===match.matchId);
+          if (!card) return;
+          card.open = true;
+          card.querySelector('summary').focus({preventScroll:true});
+          card.scrollIntoView({block:'nearest'});
+        };
+        recent.append(btn);
+      }
+      content.append(recent);
       const streak = stats.streak;
       const plural = streak.count !== 1;
       const text = streak.outcome === 'draw'
           ? plural ? `${streak.count} empates consecutivos.` : 'Empate no último jogo.'
           : partners
             ? `${streak.count} ${streak.outcome === 'win' ? 'vitória' : 'derrota'}${plural ? 's seguidas' : ' seguida'} em parceria.`
-            : `${streak.outcome === 'win' ? account.name : other} venceu ${plural ? `os últimos ${streak.count} confrontos` : 'o último confronto'}.`;
-      const lead = stats.wins === stats.losses ? 'O confronto está empatado.' : `${stats.wins > stats.losses ? account.name : other} está na frente.`;
+            : `${streak.outcome === 'win' ? home : other} venceu ${plural ? `os últimos ${streak.count} confrontos` : 'o último confronto'}.`;
+      const lead = stats.wins === stats.losses ? 'O confronto está empatado.' : `${stats.wins > stats.losses ? home : other} está na frente.`;
       const streakText = partners ? text : `${lead} ${text}`;
       content.append(node('p', 'comparison-streak', historyComplete ? streakText : `Nos registros carregados. ${streakText}`));
       const table = node('table', 'comparison-table');
@@ -510,10 +581,13 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
         return tr;
       };
       const head = node('thead');
-      head.append(row('th', partners ? ['Pontos', 'Seu time'] : ['Pontos do time', account.name, other]));
+      head.append(row('th', partners ? ['Recordes', 'Seu time'] : ['Recordes', home, other]));
       const body = node('tbody');
       const format = (v) => (v === null ? '—' : number(v));
-      body.append(
+      const {win,loss} = rivalryRecords(stats.matches,uid);
+      body.append(row('td',['Vitórias seguidas',number(win.run),...(partners ? [] : [number(loss.run)])]));
+      if (!boss) body.append(
+        row('td', ['Maior vantagem final', format(win.margin), ...(partners ? [] : [format(loss.margin)])]),
         row('td', ['Maior placar', format(stats.mine.best), ...(partners ? [] : [format(stats.theirs.best)])]),
         row('td', ['Média por partida', format(stats.mine.average), ...(partners ? [] : [format(stats.theirs.average)])]),
       );
@@ -524,10 +598,11 @@ export function openAccountPage({ account, saveProfile, resetPassword, loadMatch
     $('.comparison-scope').textContent = [
       stats.played ? `${stats.played} ${stats.played === 1 ? 'partida encontrada' : 'partidas encontradas'}. Vitórias e placares são dos times.`
         : people.length ? 'Nenhuma partida nesta combinação.'
-        : loaded && !status ? 'Jogue uma partida competitiva com alguém que tenha conta para ver os confrontos aqui.' : '',
-      status, 'Somente partidas competitivas entre jogadores.',
+        : loaded && !status ? (boss || bots ? 'Nenhum confronto registrado nesta categoria.' : 'Jogue uma partida competitiva com alguém que tenha conta para ver os confrontos aqui.') : '',
+      status, boss ? 'Somente desafios contra chefes.' : bots ? 'Bots identificados pelo nome.' : 'Somente partidas competitivas entre jogadores.',
     ].filter(Boolean).join(' ');
     renderMatchPage(stats.matches, 'comparisonPanel');
+    $('.comparison-history-title').textContent = boss ? 'Desafios contra o chefe' : bots ? 'Partidas com este bot' : 'Partidas com este jogador';
     $('.comparison-history-title').hidden = !stats.played;
   }
   for (const id of ['comparisonPlayer', 'comparisonMode', 'comparisonRelation']) $('#' + id).onchange = () => {

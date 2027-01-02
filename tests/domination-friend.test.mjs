@@ -2184,7 +2184,7 @@ test('fluxo real do Dominador concede +1 por categoria nova, sem mudar compras o
     state,
     dominationFeatureEnabled,
     grantDominationFriendExtraTurn,
-    grantDominationFriendSharedBonus,
+    grantDominationFriendSharedBonus, friendMeldRules: rules,
     ensureCardId() {},
     packCard: (card) => ({ ...card }),
     sortHand() {},
@@ -2352,7 +2352,7 @@ test('bonus compartilhado respeita diferenca por turno, adversario, saida e limi
     state,
     dominationFeatureEnabled,
     grantDominationFriendExtraTurn,
-    grantDominationFriendSharedBonus,
+    grantDominationFriendSharedBonus, friendMeldRules: rules,
     ensureCardId() {},
     packCard: (card) => ({ ...card }),
     sortHand() {},
@@ -2620,7 +2620,7 @@ test('sorteio de cinco turnos cresce alem de cinco com conquistas do Dominador e
     state,
     dominationFeatureEnabled,
     grantDominationFriendExtraTurn,
-    grantDominationFriendSharedBonus,
+    grantDominationFriendSharedBonus, friendMeldRules: rules,
     ensureCardId() {},
     packCard: (card) => ({ ...card }),
     sortHand() {},
@@ -2851,4 +2851,64 @@ test('Lixo aproveitável pela segunda amiga preserva a mão do Escravo para o b�
   assert.deepEqual(event.steps.filter(e => e.type === 'friendSteal').map(e => e.friendId), [first.id]);
   assert.equal(s.players[0].hand.length, 2);
   assert.equal(s.dominationFriendShared.discard[0].id, 'useful_0');
+});
+
+test('BOT Dominadora com Monte próprio e Monte auxiliar vazio: roubo, voo e retrospectiva por amiga', async () => {
+  for (const size of [1,2,11]) {
+    const state = twoFriends();
+    state.variant = 'aberto';
+    state.domRecap = {steals:0,perfect:0,combos:0};
+    state.deadChunksTaken = [1,0];
+    state.players[1].name = 'BOT Luana';
+    state.players[0].hand = cards(Array(size).fill('K'),'♥','victim');
+    state.dominationFriendShared.stock = [];
+    state.dominationFriendShared.discard = cards(['8'],'♣','unused');
+    for (const friend of state.dominationFriends) friend.hand = [];
+    const flights = [];
+    const live = vm.createContext({
+      state, friendMeldRules:rules, grantDominationFriendExtraTurn, grantDominationFriendSharedBonus,
+      dominationFeatureEnabled, ensureCardId(){}, sortHand(){}, packCard:c=>({...c}), showMessage(){},
+      myPlayerIndex:0, window:{gameSessionId:1}, getDominationFriend, friendActionPresentations:new Map(),
+      renderDominationFriend(){}, document:{querySelector:()=>null,getElementById:()=>null},
+      cardElById:id=>({id,style:{}}), getRect:el=>el, impactAtRect(){},
+      opponentAnchorRect:(id,friendId)=>({id:friendId||id}),
+      flyRectToRect:async (card,from,to,face,_,opts)=>flights.push([card,from.id,to.id,face,opts.steal])
+    });
+    vm.runInContext('async '+appFunction('processDominationReward')+'\nasync '+appFunction('playRemoteAction')+'\n'+appFunction('playDominationFriendSharedDraw'),live);
+    const bonus=await live.processDominationReward(state.players[1],'simple','limpa',0);
+    const n=Math.min(size-1,2);
+    assert.equal(bonus.drawnCards.length,1);
+    assert.equal(state.players[0].hand.length,size-n);
+    assert.equal(state.domRecap.steals,n);
+    await live.playDominationFriendSharedDraw(bonus.friendBonus);
+    await live.playDominationFriendSharedDraw(bonus.friendBonus);
+    assert.equal(flights.length,n);
+    for(const [i,[card,from,to,face,steal]] of flights.entries()){
+      const friend=state.dominationFriends[i];
+      assert.deepEqual([from,to,face,steal],[friend.hand[0].id,friend.id,'front',true]);
+      assert.match(cardFrontHTML(card),/dom-bonus/);
+      const entry=state.domRecap.thefts[i];
+      assert.deepEqual([entry.trigger,entry.recipient,entry.source,entry.kind,entry.meldIndex,entry.card],
+        ['BOT Luana',friend.name,'friend','limpa',0,'K♥']);
+    }
+    assert.equal(grantDominationFriendSharedBonus(state,1,'limpa',1,0,rules),null);
+  }
+});
+
+test('canastra da Dominadora verifica o Lixo de cada amiga e divide a última carta do Monte',()=>{
+  for (const stock of [false,true]) {
+    const s=twoFriends();
+    s.variant='fechado';
+    s.players[0].hand=cards(['A','K','Q'],'♥','victim');
+    s.dominationFriendShared.stock=stock?cards(['J'],'♣','aux'):[];
+    s.dominationFriendShared.discard=cards(['4'],'♦','useful');
+    const [a,b]=s.dominationFriends;
+    a.hand=stock?[]:cards(['5','6'],'♦','pair');
+    b.hand=[];
+    const bonus=grantDominationFriendSharedBonus(s,1,'real',1,0,rules);
+    assert.equal(bonus.recipients[0].cards.length,Number(stock));
+    assert.equal(b.hand[0].domStealSource,'friend');
+    assert.equal(s.players[0].hand.length,2);
+    assert.equal(s.dominationFriendShared.discard.length,1);
+  }
 });

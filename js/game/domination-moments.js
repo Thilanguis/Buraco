@@ -1,4 +1,3 @@
-import { transferControl } from './table-motion.js';
 import {cardFrontHTML, deckFaceClass, suitClass} from './card-face.js';
 import { el, kinds, meldKind, teamName, recordTableMelds, appendTableRecap } from './table-recap.js';
 
@@ -142,6 +141,8 @@ export function recordMoments(state, before, score) {
   function closeTurn(run) {
     if (!run) return;
     if (run.gain > (stats.bestTurn?.gain || 0)) stats.bestTurn = run;
+    const gains = stats.careerGains ||= [0,0];
+    gains[run.side] = Math.max(gains[run.side],run.gain);
     if (state.isBetting && !state.boss) {
       const best = stats.pixBest ||= [0,0];
       best[run.side] = Math.max(best[run.side],run.gain);
@@ -206,6 +207,10 @@ export function recordMoments(state, before, score) {
     return;
   }
   // Legacy entries contain just the turn, margin and event.
+  const peaks = stats.careerPeaks ||= [0,0];
+  peaks[0] = Math.max(peaks[0],-from,-lead);
+  peaks[1] = Math.max(peaks[1],from,lead);
+  if (state.domRecap && peaks[1]>=bankruptcyLimit(state)) stats.sixCrowns=true;
   const history = stats.timeline ||= [[before.turn,from,'',...start]];
   let tag = '';
   if (state.domRecap && a.type === 'friendCall') {
@@ -641,11 +646,14 @@ function presentControl(change, state, sound) {
   const {broken,level,side,points} = change;
   const anchor = document.getElementById('teamPanel' + (side+1));
   if (!anchor) return;
-  const rect = anchor.getBoundingClientRect();
-  banner = el(document.body,'div','dom-ceremony' + (broken?' broken':''));
+  const panel = anchor.closest('.grow') || anchor;
+  // The evolving frame already announces the new level in this space.
+  if (!broken && panel.querySelector('.brasao-dominacao')) {
+    if (!reduced) sound?.(false,level);
+    return;
+  }
+  banner = el(panel,'div','dom-ceremony' + (broken?' broken':''));
   banner.setAttribute('role','status');
-  banner.style.left = Math.max(122,Math.min(innerWidth-122,rect.left+rect.width/2))+'px';
-  banner.style.top = Math.max(12,Math.min(innerHeight-85, rect.top+36))+'px';
   const crown = el(banner,'div','dom-crown');
   for (const side of ['left','right']) {
     const half = el(crown,'i',side);
@@ -665,8 +673,8 @@ function presentControl(change, state, sound) {
         shard.animate([{opacity:1},{transform:'translate('+(i-2.5)*9+'px,'+(18+i%3*6)+'px) rotate(150deg)',opacity:0}],{delay:300,duration:430,fill:'both'});
       }
     } else {
-      edge = el(document.body,'div','dom-edge');
-      Object.assign(edge.style,{top:rect.top+'px',left:rect.left+'px',width:rect.width+'px'});
+      edge = el(panel,'div','dom-edge');
+      Object.assign(edge.style,{position:'absolute',top:'0',left:'0',width:'100%'});
       el(edge,'i','').animate([{transform:'translateX(-100%)'},{transform:'translateX(340%)'}],{duration:740,fill:'both'});
       crown.animate([{transform:'scale(.4) translateY(10px)'},{transform:'scale('+(1.08+level*.035)+')',offset:.65},{transform:'none'}],{duration:450});
       el(banner,'i','dom-glint').animate([{transform:'translateX(-100%)'},{transform:'translateX(100%)'}],{duration:650,fill:'both'});
@@ -716,6 +724,9 @@ export function syncMoments(state, sound) {
     graph(dialog,state);
   }
   chartState = state;
+  // Wait for DevTools to release its temporary transaction lock before
+  // consuming the new control event. An explicit pause still suppresses it.
+  if (state.debugPaused && state.debugMutationFreezeId && state.lastAction?.type !== 'undoMove' && !state.pause?.paused) return;
   if (state.lastAction?.type === 'undoMove' || state.debugPaused || state.pause?.paused) {
     seen = control?.id;
     clearBanner();
@@ -725,11 +736,8 @@ export function syncMoments(state, sound) {
   seen = control.id;
   const change = controlChange(control.from,control.lead,state);
   if (document.visibilityState === 'hidden') return;
-  const transfer = control.from*control.lead<0 && transferControl(control.from,control.lead,crownArt);
-  if (!change) {
-    if (transfer) sound?.(control.lead<0,1);
-    return;
-  }
+  if (control.from * control.lead < 0) clearBanner();
+  if (!change) return;
   if (!change.broken && change.side === 1 && change.level === 6 && !crowned && control.firstCrown) {
     crowned = true;
     if (!lite()) return coronation(state,sound);

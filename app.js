@@ -28,6 +28,7 @@ import {
 import { decreeReactionSeconds, applyDominationDecree, canUseDominationDecree, dominationDecreeUsed, isDominationDiscardDecreeActive, shouldShowDominationDecreeDiscardLock } from './js/game/domination-decree.js';
 import { applyPauseVote, pauseBlocksPlay, stockIsExhausted, hasCooperativeStockGrace, createActionGate } from './js/game/match-control.js';
 import { db, deleteDoc, doc, onSnapshot, runTransaction, setDoc, updateDoc } from './js/firebase.js';
+import { mountMedals, showRivalry } from './js/career.js';
 import { activeAccount } from './js/account-auth.js';
 import { profileInLobby, roomMatchDocument, teamForSeat } from './js/account-profile.js';
 import { buildMatchSummary, prepareHistoryWrites } from './js/match-history.js';
@@ -2404,53 +2405,55 @@ function stealFlightFrames(fly, from, to, duration) {
 
 async function flyRectToRect(card, fromRect, toRect, face = 'front', silent = false,
   { signal, delay = 0, duration = ANIM_MS, className, steal = false, preview = false, lastCard = false } = {}) {
-  if (signal?.aborted) return;
+  if (signal?.aborted || ![fromRect,toRect].every(r=>r && r.width>0 && r.height>0 &&
+    [r.left,r.top,r.width,r.height].every(Number.isFinite))) return;
   const gameplayEpoch = window.devToolsGameplayEpoch || 0;
   if (!silent && !card?._silentAsAsBonus) playCardMove();
   if (steal && window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 150;
   const fly = makeFlyEl(steal ? { ...card, domStolen: true } : card, face);
-  if (className) fly.classList.add(className);
-  if (face==='front' && !preview && !steal && typeof tableMotion !== 'undefined') tableMotion.markFlight(card,fly,lastCard);
-  fly.setAttribute('aria-hidden', 'true');
-
-  // Desativa a transição do CSS que faz a carta pular
-  fly.style.transition = 'none';
-
-  // Lay out the face at its final size so rank and suit do not rescale on landing.
-  const landing = face === 'front' && !steal && toRect.flightFace && toRect.width && toRect.height;
-  if (landing) {
-    fly.classList.add(toRect.flightFace);
-    if (toRect.flightFace === 'mini') fly.style.zIndex = '9999';
-  }
-  const NATIVE_W = landing ? toRect.width : 60;
-  const NATIVE_H = landing ? toRect.height : 90;
-
-  fly.style.left = fromRect.left + 'px';
-  fly.style.top = fromRect.top + 'px';
-  fly.style.width = NATIVE_W + 'px';
-  fly.style.height = NATIVE_H + 'px';
-  if (delay) fly.style.opacity = '0';
-
-  // Escala matemática: a carta encolhe ou cresce sem deformar o conteúdo interno
-  const startScaleX = fromRect.width / NATIVE_W;
-  const startScaleY = fromRect.height / NATIVE_H;
-  const endScaleX = toRect.width / NATIVE_W;
-  const endScaleY = toRect.height / NATIVE_H;
-
-  const dx = toRect.left - fromRect.left;
-  const dy = toRect.top - fromRect.top;
-
-  const turn = toRect.turned ? ' rotate(90deg)' : '';
-  const anim = fly.animate(
-    steal ? stealFlightFrames(fly, fromRect, toRect, duration) : [
-      { transform: `translate(0px, 0px) scale(${startScaleX}, ${startScaleY})`, opacity: 1 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${endScaleX}, ${endScaleY})${turn}`, opacity: 1 },
-    ],
-    { duration, delay, easing: steal ? 'linear' : ANIM_EASE, fill: 'forwards' },
-  );
-  const cancel = () => anim.cancel();
-  signal?.addEventListener('abort', cancel, { once: true });
+  let anim;
+  const cancel = () => anim?.cancel();
   try {
+    if (className) fly.classList.add(className);
+    if (face==='front' && !preview && !steal && typeof tableMotion !== 'undefined') tableMotion.markFlight(card,fly,lastCard);
+    fly.setAttribute('aria-hidden', 'true');
+
+    // Desativa a transição do CSS que faz a carta pular
+    fly.style.transition = 'none';
+
+    // Lay out the face at its final size so rank and suit do not rescale on landing.
+    const landing = face === 'front' && !steal && toRect.flightFace && toRect.width && toRect.height;
+    if (landing) {
+      fly.classList.add(toRect.flightFace);
+      if (toRect.flightFace === 'mini') fly.style.zIndex = '9999';
+    }
+    const NATIVE_W = landing ? toRect.width : 60;
+    const NATIVE_H = landing ? toRect.height : 90;
+
+    fly.style.left = fromRect.left + 'px';
+    fly.style.top = fromRect.top + 'px';
+    fly.style.width = NATIVE_W + 'px';
+    fly.style.height = NATIVE_H + 'px';
+    if (delay) fly.style.opacity = '0';
+
+    // Escala matemática: a carta encolhe ou cresce sem deformar o conteúdo interno
+    const startScaleX = fromRect.width / NATIVE_W;
+    const startScaleY = fromRect.height / NATIVE_H;
+    const endScaleX = toRect.width / NATIVE_W;
+    const endScaleY = toRect.height / NATIVE_H;
+
+    const dx = toRect.left - fromRect.left;
+    const dy = toRect.top - fromRect.top;
+
+    const turn = toRect.turned ? ' rotate(90deg)' : '';
+    anim = fly.animate(
+      steal ? stealFlightFrames(fly, fromRect, toRect, duration) : [
+        { transform: `translate(0px, 0px) scale(${startScaleX}, ${startScaleY})`, opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${endScaleX}, ${endScaleY})${turn}`, opacity: 1 },
+      ],
+      { duration, delay, easing: steal ? 'linear' : ANIM_EASE, fill: 'forwards' },
+    );
+    signal?.addEventListener('abort', cancel, { once: true });
     await anim.finished;
     toRect.land?.();
     if (preview) await fly.animate([{opacity:1},{opacity:1,offset:.78},{opacity:0}], {duration:1150}).finished;
@@ -2522,7 +2525,7 @@ function meldElByKey(key) {
   return document.querySelector(`.meld-line[data-meld-key="${key}"]`);
 }
 
-function meldDropRect(key, offset = 0, incoming = null) {
+function meldDropRect(key, offset = 0, incoming = null, freshAction = false) {
   const meldEl = meldElByKey(key);
   const row = meldEl ? meldEl.querySelector('.meld-line-cards') : null;
   const r = row ? row.getBoundingClientRect() : null;
@@ -2531,7 +2534,7 @@ function meldDropRect(key, offset = 0, incoming = null) {
   if (incoming) {
     const [teamId, index] = key.split(':').map(Number);
     const meld = state.teams.find(t=>t.id===teamId)?.melds?.[index];
-    destination.slots = tableMotion.openSlot(key, meld, incoming, ANIM_MS);
+    destination.slots = tableMotion.openSlot(key, meld, incoming, ANIM_MS, freshAction);
   }
   return destination;
 }
@@ -2957,6 +2960,29 @@ function renderDominationTools() {
       if (options.some(([value]) => value === previous)) select.value = previous;
       select.dataset.options = key;
     }
+    const shortcuts = document.getElementById('devCanastraSide');
+    if (shortcuts) {
+      const me = state.players[myPlayerIndex];
+      const rival = me && state.players.find(p=>p.teamId!==me.teamId);
+      shortcuts.hidden = !rival || isBossMode(state) || state.finished;
+      if (!shortcuts.hidden) {
+        const refresh = () => {
+          const actor = debugTargetPlayer();
+          for (const btn of shortcuts.children) {
+            const away = btn.dataset.side==='opponent';
+            btn.setAttribute('aria-pressed',String(!!actor && (actor.teamId!==me.teamId)===away));
+            btn.onclick = () => {
+              select.value = away ? 'player:'+rival.id : 'local';
+              const scenario = document.getElementById('debugDomMeld');
+              if (scenario) scenario.value = 'solo';
+              refresh();
+            };
+          }
+        };
+        select.onchange = refresh;
+        refresh();
+      }
+    }
   }
 
   const button = document.getElementById('decreeBtn');
@@ -3335,7 +3361,7 @@ function playDominationFriendSharedDraw(event) {
     .then(() => {
       if (sessionId !== window.gameSessionId || state?.friendGameId !== gameIdentity || window.isClosingGame || state?.finished || !getDominationFriend(state, event.friendId)?.active) return;
       renderDominationFriend(state, myPlayerIndex);
-      return playRemoteAction({ type: 'drawStock', playerId: 'friend', friendId: event.friendId, reason: 'canastra', kind: event.kind, cards: event.cards });
+      return playRemoteAction({ type: event.cards[0]._isEndgameSteal ? 'friendSteal' : 'drawStock', playerId: 'friend', friendId: event.friendId, reason: 'canastra', kind: event.kind, cards: event.cards });
     })
     .catch((error) => console.warn('Falha visual na compra da amiga:', error));
   friendActionPresentations.set(key, promise);
@@ -5289,7 +5315,7 @@ async function processDominationReward(p, oldKind, newKind, meldIndex, added) {
     showMessage(`Bônus da ${{ limpa:'Limpa', real:'Real', asas:'Ás-a-Ás' }[newKind] || newKind} · ${sources.join(' e ')}.`);
   }
 
-  const friendBonus = grantDominationFriendSharedBonus(state, p.id, newKind, cardsToDraw, meldIndex);
+  const friendBonus = grantDominationFriendSharedBonus(state, p.id, newKind, cardsToDraw, meldIndex, friendMeldRules);
   return { tookDead, drawnCards: drawnCards.length > 0 ? drawnCards : null, friendBonus };
 }
 
@@ -9329,6 +9355,7 @@ function renderBossResult() {
   ];
   document.getElementById('bossResultStats').innerHTML = stats.map(([label, value]) => `<div class="boss-result-stat"><span>${label}</span><strong>${value}</strong></div>`).join('');
   appendClassicMoments(document.getElementById('bossResultRecap'), state);
+  if (typeof mountMedals === 'function') mountMedals(document.getElementById('bossResultRecap'),gameId+'_'+state.matchStartedAt,activeAccount?.uid,playMedalCue);
   section.style.display = 'flex';
 }
 
@@ -9336,6 +9363,14 @@ function playPixCue(tier) {
   if (!audioCtx || !audioUnlocked || isSystemMuted()) return;
   const t = audioCtx.currentTime;
   [660, 880, 1100, 1320].slice(0, tier+1).forEach((pitch,i) => playTone(pitch, t+i*.085, .22, .025));
+}
+
+function playMedalCue() {
+  if (!audioCtx || !audioUnlocked || isSystemMuted()) return;
+  const t = audioCtx.currentTime;
+  playTone(880,t,.28,.025);
+  playTone(1760,t,.18,.012);
+  playTone(1320,t+.12,.36,.022);
 }
 
 function playControlCue(broken, level) {
@@ -9478,7 +9513,10 @@ function renderAll() {
 
   // Exibe o contador de cartas no chip de status do topo esquerdo
   const currentChip = document.querySelector('.current-player-chip');
-  if (currentChip) currentChip.classList.toggle('is-my-turn', isMyTurnRightNow);
+  if (currentChip) {
+    currentChip.classList.toggle('is-my-turn', isMyTurnRightNow);
+    tableMotion.passTurn(currentChip,state);
+  }
   document.getElementById('stockCount').textContent = state.stock.length;
   renderCooperativeReinforcement({ document, state, playerId: state.players[myPlayerIndex]?.id,
     createHelp: createBossCombatHelp, onChoose: chooseCooperativeFinish, onUndo: window.executeUndo,
@@ -9896,6 +9934,7 @@ function renderHand() {
     const oldCards = new Map([...container.children].map((node) => [node.dataset.cardId, node]));
     const desired = [...nextCards.children];
     const orderChanged = desired.length !== container.children.length || desired.some((node, index) => node.dataset.cardId !== container.children[index]?.dataset.cardId);
+    const slide = orderChanged && typeof tableMotion !== 'undefined' ? tableMotion.prepareHandSlide(oldCards,desired) : null;
     if (orderChanged) handRoot.classList.add('hand-hover-reset');
     desired.forEach((fresh, index) => {
       const freshMarkup = fresh.innerHTML;
@@ -9932,6 +9971,7 @@ function renderHand() {
       oldCards.delete(fresh.dataset.cardId);
     });
     oldCards.forEach((node) => node.remove());
+    slide?.();
   };
   const localLabelEl = document.getElementById('localPlayerLabel'); // Captura o novo elemento
 
@@ -10923,7 +10963,11 @@ function renderMelds() {
         row.dataset.neheleniaMirror = 'JOGO ESPELHADO';
       }
       applyBossMeldEffectFrame(div, row, natureLabels);
-      if (state.mode === '1x1_dominacao') appendDominationMeldBadges(meta, meld, state.players[1]?.name, showMessage, state.players[0]?.name);
+      if (state.mode === '1x1_dominacao') {
+        const finish = t.id === state.players[1]?.teamId ? state.domRecap?.closed?.[midx] : null;
+        appendDominationMeldBadges(meta, meld, state.players[1]?.name, showMessage, state.players[0]?.name,
+          finish && finish.kind === mInfo?.kind ? finish : null);
+      }
       div.appendChild(meta);
       div.onclick = (ev) => {
         ev.stopPropagation(); // Impede o clique de vazar pro fundo da caixa
@@ -11047,27 +11091,8 @@ function renderMelds() {
     const diff = newScore - oldScore;
     const panelEl = document.getElementById(`teamPanel${teamIndex + 1}`);
 
-    if (panelEl && scoreEl) {
-      const pr = panelEl.getBoundingClientRect();
-      const sr = scoreEl.getBoundingClientRect();
-      const flyEl = document.createElement('div');
-      flyEl.className = 'floating-score';
-      flyEl.textContent = `+${diff}`;
-      flyEl.style.left = pr.left + pr.width / 2 + 'px';
-      flyEl.style.top = pr.top + pr.height / 2 + 'px';
-      document.body.appendChild(flyEl);
-
-      flyEl
-        .animate(
-          [
-            { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-            { transform: `translate(${sr.left - (pr.left + pr.width / 2)}px, ${sr.top - (pr.top + pr.height / 2)}px) scale(0.5)`, opacity: 0 },
-          ],
-          { duration: 1800, easing: 'ease-in' },
-        )
-        .finished.catch(() => {})
-        .then(() => flyEl.remove());
-    }
+    if (panelEl && scoreEl && typeof tableMotion !== 'undefined')
+      tableMotion.awardPoints(panelEl,scoreEl,diff,animationId);
 
     let startTime = null;
     const duration = 900;
@@ -11142,6 +11167,24 @@ function renderMelds() {
           status = document.getElementById(statusId);
         }
         if (status.dataset.level !== String(level)) {
+          const frame = status.querySelector('.brasao-frame');
+          const previous = Number(status.dataset.level);
+          status.querySelector('.brasao-outgoing')?.remove();
+          frame.getAnimations?.().forEach(a => a.cancel());
+          if (frame.animate && !document.hidden && !document.body.classList.contains('game-performance-lite') &&
+              !window.matchMedia('(prefers-reduced-motion: reduce)').matches && state.lastAction?.type !== 'undoMove') {
+            const old = frame.cloneNode(false);
+            old.className += ' brasao-outgoing brasao-lvl-' + previous;
+            frame.after(old);
+            const fade = old.animate([{opacity:1},{opacity:0,transform:'scaleX(.9)'}],
+              {duration:250,easing:'ease-in',fill:'forwards'});
+            fade.finished.then(()=>old.remove(),()=>old.remove());
+            frame.animate([
+              {opacity:0,transform:'scaleX(.82)'},
+              {opacity:1,transform:'scaleX(1.04)',offset:.68},
+              {opacity:1,transform:'none'}
+            ],{delay:125,duration:460,easing:'ease-out',fill:'backwards'});
+          }
           status.className = `brasao-dominacao ${levelClass}`;
           status.dataset.level = String(level);
           status.querySelectorAll('.coroa-slot').forEach((crown, i) => crown.classList.toggle('active', i < level));
@@ -11555,6 +11598,7 @@ function renderScores(scores, winner, animate = false, count = false) {
   } else appendClassicMoments(board, state);
   if (state.isBetting) appendPixRecap(board, state, finalPix, scores[0].team.id, scores[0].score === scores[1].score);
   tableMotion.countScores(board,scores,count);
+  if (typeof mountMedals === 'function') mountMedals(board,gameId+'_'+state.matchStartedAt,activeAccount?.uid,playMedalCue);
 }
 
 let turnScopedMessage = null;
@@ -11675,6 +11719,12 @@ async function playRemoteAction(a) {
     }
   };
 
+  const confirmFriendDraw = (label, stolen = false, count = 1) => {
+    if (isFriend && flightStillActive() && typeof tableMotion !== 'undefined') {
+      tableMotion.friendReceipt(getDominationFriend(state, a.friendId), handRect, label, stolen, count);
+    }
+  };
+
   const animateRemotePlayerDraws = async (draws = a.drawnCards) => {
     if (draws?.length) {
       for (let i = 0; i < draws.length; i++) {
@@ -11710,7 +11760,9 @@ async function playRemoteAction(a) {
           }
 
           await flyRectToRect(cardVisual, fromRect, handRect, isSteal ? 'front' : 'back', cardData?._silentAsAsBonus === true || (a.type === 'dominatorBonus' && a.kind === 'asas'), { steal: isSteal });
+          if (!flightStillActive()) return;
           impactAtRect(handRect);
+          if (isSteal) confirmFriendDraw('Roubo '+(cardData.joker ? 'Joker' : cardData.rank+cardData.suit), true);
 
           if (i < draws.length - 1) await new Promise((r) => setTimeout(r, 180));
         }
@@ -11832,6 +11884,7 @@ async function playRemoteAction(a) {
       if (stockRect) await flyRectToRect(isFriend ? a.cards[i] : fallbackCard, stockRect, handRect, 'back', a.reason === 'canastra' && a.kind === 'asas');
       if (!flightStillActive()) return;
       impactAtRect(handRect);
+      confirmFriendDraw('Monte', false, (a.drawIndex || 0) + i + 1);
       if (i < drawCount - 1) await new Promise((r) => setTimeout(r, 180)); // Pequeno delay pra ver as cartas separadas
     }
     await animateRemoteFinancedCards();
@@ -11843,7 +11896,10 @@ async function playRemoteAction(a) {
       const source = document.querySelector('#dominationFriendDiscard .friend-discard-face');
       if (!source || !flightStillActive()) return;
       await flyRectToRect(a.card || a.cards?.at(-1) || fallbackCard, getRect(source), handRect, 'front');
-      if (flightStillActive()) impactAtRect(handRect);
+      if (flightStillActive()) {
+        impactAtRect(handRect);
+        confirmFriendDraw('Lixo', false, a.cards?.length || 1);
+      }
       return;
     }
     if (a.discardPresentation) {
@@ -11970,16 +12026,20 @@ async function playRemoteAction(a) {
   if (a.type === 'meldExtend') {
     if (a.meldIndex == null || a.teamId == null) return;
     const key = `${a.teamId}:${a.meldIndex}`;
-    const base = meldDropRect(key, 0, a.cards);
-    if (!base) return;
+    let base = meldDropRect(key, 0, a.cards, true);
+    if (!base) {
+      const panel = document.getElementById(a.teamId === 0 ? 'meldsP1' : 'meldsP2');
+      if (panel?.offsetWidth) base = tableFlightRect(getRect(panel), 'left');
+    }
 
     const cards = a.cards && a.cards.length ? a.cards : [fallbackCard];
-    const targets = base.slots || dropRects(base, cards.length);
+    const targets = base ? base.slots || dropRects(base, cards.length) : [];
 
     await Promise.all(
       cards.map((c, i) => {
         c.id ||= `re_${Date.now()}_${i}`;
         const toRect = targets[i];
+        if (!toRect) return;
         return flyRectToRect(c, handRect, toRect, 'front').then(() => {
           if (flightStillActive()) impactAtRect(toRect);
         });
@@ -13306,6 +13366,7 @@ onSnapshot(gameRef, async (snap) => {
   if (!isNewRemoteAction) {
     if (state.turnNumber === 0 && !state.hasDrawnThisTurn && state.diceRolls && !window.diceAnnounced) {
       window.diceAnnounced = true;
+      if (!isDebugMode && typeof showRivalry === 'function') showRivalry(state,activeAccount?.uid);
       const starterName = state.players[state.currentPlayer].name;
       const maxRoll = Math.max(...state.diceRolls);
 

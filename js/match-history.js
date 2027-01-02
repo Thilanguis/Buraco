@@ -31,6 +31,7 @@ export function buildMatchSummary(gameId, state, scores) {
   // Quem bateu (winnerTeamId no motor) e quem venceu por pontos podem ser diferentes.
   const winnerTeamId = boss ? (state.boss?.result?.victory ? 0 : 1) : leaders.length === 1 ? leaders[0].team.id : null;
   return {
+    ...(state.domRecap || state.tableMoments ? { career: careerSummary(state,boss) } : {}),
     version: 1, matchId: historyIdentity(gameId, state), gameId,
     startedAt: state.matchStartedAt, finishedAt: state.matchFinishedAt,
     durationSeconds: Math.max(0, Math.round((state.matchFinishedAt - state.matchStartedAt) / 1000)),
@@ -45,6 +46,23 @@ export function buildMatchSummary(gameId, state, scores) {
       deadPenalty: s.penaltyMorto || 0, finishBonus: s.bonusBatida || 0,
       canastras: { suja: (s.sujaBonus || 0) / 100, limpa: (s.limpaBonus || 0) / 200, real: (s.realBonus || 0) / 500, asas: (s.asasBonus || 0) / 1000 } })),
   };
+}
+
+// Aggregate only public milestones. A replay, hands and turn snapshots stay out of history.
+function careerSummary(state,boss) {
+  const stats = state.domRecap || state.tableMoments;
+  const result = {};
+  if (stats.careerGains) result.gains = stats.careerGains;
+  if (!boss) {
+    const leads = (stats.timeline || []).map(entry=>entry[1]).filter(Number.isFinite);
+    result.peaks = [Math.max(0,...leads.map(n=>-n)),Math.max(0,...leads,stats.peak || 0)];
+    if (stats.careerPeaks) result.peaks = result.peaks.map((n,i)=>Math.max(n,stats.careerPeaks[i]));
+    if (state.domRecap) {
+      result.perfect = stats.perfect || 0;
+      result.sixCrowns = !!stats.sixCrowns;
+    }
+  }
+  return result;
 }
 
 export function resultFor(summary, uid) {

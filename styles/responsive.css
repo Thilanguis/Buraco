@@ -86,7 +86,7 @@
         }
         .brasao-dominacao {
           top: -61px;
-          width: min(182px, 98%);
+          width: min(182px, 76%);
           height: 51px;
           grid-template-rows: 15px 1fr 12px;
         }
